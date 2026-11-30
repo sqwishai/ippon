@@ -12,8 +12,6 @@
   <a href="LICENSE"><img alt="Apache-2.0 licence" src="https://img.shields.io/badge/license-Apache--2.0-2a78d6"></a>
 </p>
 
-Give your agent harness a System 1. Local decision models on your Mac's GPU, for text, images, audio and video.
-
 **TL;DR:**
 - Down to 15 ms for 100 tokens of text, 39 ms audio, 179 ms image and 828 ms video on an M5 Pro
 - 4x faster than the models' own code (up to 41x), 3.4x faster than llama.cpp (up to 24x), 55% faster
