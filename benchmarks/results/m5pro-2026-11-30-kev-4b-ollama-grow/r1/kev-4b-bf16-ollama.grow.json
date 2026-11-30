@@ -1,0 +1,432 @@
+{
+ "engine": "kev-4b-bf16-ollama",
+ "campaign": {
+  "kit_commit": "11db38e261e0002c83dc001a53bc52be6da0a0cc",
+  "library_commit": "4fb28674b3fc5257ff858c84e49f409d54889b39",
+  "generator_sha256": "28d704c69251dea8c62508ab9ee5ffa35224e4b4abdd15563ed462a1d1ea5725",
+  "date": "2026-11-30",
+  "machine": {
+   "chip": "Apple M5 Pro",
+   "architecture": "applegpu_g17s",
+   "memory_gib": 48,
+   "macos": "27.0.1",
+   "mlx": "0.32.4",
+   "ippon": "0.3.2",
+   "revision": "4fb28674",
+   "power": {
+    "mode": "2",
+    "ac": true
+   },
+   "kernel_rule": "m5-7"
+  },
+  "workloads": [
+   {
+    "name": "grow",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "grow"
+    ],
+    "pairs": [
+     [
+      "kev-4b-bf16-ollama",
+      "kev-4b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+   "file": "MODEL_BUILDS.json",
+   "sha256": "fbd38799cb96c9e7aa308a3d9a2095bac782e0e577a974a8f0c623bc0ae26463"
+  }
+ },
+ "meta": {
+  "runtime": "Ollama 0.40.13 serve (HTTP, its mlx runner)",
+  "ollama_version": "0.40.13",
+  "server_cmd": [
+   "ollama",
+   "serve"
+  ],
+  "server_env": {
+   "OLLAMA_HOST": "127.0.0.1:<free port>",
+   "OLLAMA_MODELS": "~/models/ollama",
+   "OLLAMA_KEEP_ALIVE": "-1",
+   "OLLAMA_MAX_LOADED_MODELS": "1",
+   "OLLAMA_NOPRUNE": "1",
+   "OLLAMA_NO_CLOUD": "1"
+  },
+  "model": "kev:4b-mlx-bf16",
+  "manifest_digest": "458360f7747d939ccabc5452f2960ff440477a9308fea3cebee45009d981a165",
+  "size_bytes": 8429659630,
+  "format": "safetensors",
+  "quantization": "BF16",
+  "renderer": "kev",
+  "capabilities": [
+   "decision"
+  ],
+  "parameters": "num_ctx                        73728",
+  "context_length": 73728,
+  "loaded_bytes": 8794819620,
+  "load_s": 1.0,
+  "runner_pid_found": true,
+  "transport": "native HTTP"
+ },
+ "device": {
+  "chip": "Apple M5 Pro",
+  "memory_bytes": 51539607552,
+  "gpu_cores": "20",
+  "macos": "27.0.1",
+  "macos_build": "26A434",
+  "python": "3.12.14",
+  "python_executable": "~/Desktop/sqwish-benchmarking/ippon-bench/benchmarks/envs/harness/bin/python",
+  "platform": "macOS-27.0.1-arm64-arm-64bit"
+ },
+ "start": {
+  "time": "2026-11-30T23:29:41+07:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by caffeinate, Hermes, runningboardd, runningboardd, runningboardd, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 6144.00M  used = 5002.81M  free = 1141.19M  (encrypted)",
+  "memory_free_pct": "46%",
+  "load_avg": [
+   2.54345703125,
+   2.5458984375,
+   2.47802734375
+  ]
+ },
+ "config": {
+  "http_transport_retries": 2,
+  "http_retry_backoff_s": 0.05,
+  "n": 20,
+  "warmup": 2,
+  "sizes": [
+   1000
+  ],
+  "questions": [
+   1
+  ],
+  "seed": 0,
+  "max_input": 73728,
+  "gap_s": 0.0,
+  "chars_per_token": 3.7,
+  "clients": 1,
+  "media": null,
+  "scenario": "grow",
+  "min_n": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0
+ },
+ "skipped_sizes": {},
+ "after_load": {
+  "self": {
+   "phys_footprint": 19759560,
+   "lifetime_max_phys_footprint": 19759560
+  },
+  "server": {
+   "phys_footprint": 9028393872,
+   "lifetime_max_phys_footprint": 10150370360
+  },
+  "engine": {
+   "server_phys_footprint": 13763328,
+   "runner_phys_footprint": 9028393872,
+   "total_phys_footprint": 9042157200
+  }
+ },
+ "requests": [
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 438.45,
+   "tokens": 1275,
+   "state_chars": 3924,
+   "request_sha256": "e261f5f733829ebbaa8ba03e5fd15516707139ae1e27a3e38f205a6fd6097aa7",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3678,
+     "no": 0.6322
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 61.88,
+   "tokens": 1323,
+   "state_chars": 4128,
+   "request_sha256": "ab7b2c5b261927ffb952401a51d29cc897bddab1f53f6a55eb535e8cd7a7a009",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3695,
+     "no": 0.6305000000000001
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1256
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 62.19,
+   "tokens": 1377,
+   "state_chars": 4340,
+   "request_sha256": "c627b2d7e8e3d95c9a1cceb0a0b4b70b77c529af7c905cbab1845c638c8f74a9",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3353,
+     "no": 0.6647000000000001
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1304
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 60.7,
+   "tokens": 1426,
+   "state_chars": 4561,
+   "request_sha256": "7971fa1c5ccdcd6c16f903930e4fbd65643872065f51a4c8752361b5f268db2c",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3416,
+     "no": 0.6584
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1358
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 2,
+   "ms": 61.12,
+   "tokens": 1483,
+   "state_chars": 4781,
+   "request_sha256": "7f245eb01e3b07578dac46214750d2d5e1d7d6550a77d5845d383c77b75acb59",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3523,
+     "no": 0.6476999999999999
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1407
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 3,
+   "ms": 65.19,
+   "tokens": 1542,
+   "state_chars": 4999,
+   "request_sha256": "ddbb584b89f171047c7ce118aa20cf9b0c430319a8e58f96258e54e11d82c4b1",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.408,
+     "no": 0.5920000000000001
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1464
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 4,
+   "ms": 62.82,
+   "tokens": 1603,
+   "state_chars": 5218,
+   "request_sha256": "6fef2202ac01534a07aca4f2844a979d3395166851fc5235e8891181ce5b3d75",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.356,
+     "no": 0.644
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1523
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 5,
+   "ms": 60.78,
+   "tokens": 1652,
+   "state_chars": 5439,
+   "request_sha256": "879ddfb7224e05c510b38df82a514c9b50a9cd102cb48c7398b13e549877e14f",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3713,
+     "no": 0.6287
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1584
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 6,
+   "ms": 61.51,
+   "tokens": 1706,
+   "state_chars": 5659,
+   "request_sha256": "e84eec272a18663d0bcc24fad262b4745bd9e5e0c041b74a9f2d07624742b503",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5182,
+     "no": 0.4818
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1633
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 7,
+   "ms": 61.29,
+   "tokens": 1752,
+   "state_chars": 5878,
+   "request_sha256": "043afb4a5b25363afa730a1b176fbdaaf68c1d133fc9dc9ef203be768103ebad",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.4987,
+     "no": 0.5013000000000001
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1687
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 8,
+   "ms": 43.18,
+   "tokens": 1794,
+   "state_chars": 6096,
+   "request_sha256": "8ef5a54b697b2eaf16677b80134c31911f6ecfdb8dc874fbf3b73af61bf8aa90",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5203,
+     "no": 0.4797
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 1733
+   }
+  }
+ ],
+ "set_aside": [],
+ "errors": [],
+ "complete": true,
+ "busy": [],
+ "activity_errors": [],
+ "end": {
+  "time": "2026-11-30T23:29:43+07:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by caffeinate, Hermes, runningboardd, runningboardd, runningboardd, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 6144.00M  used = 5002.81M  free = 1141.19M  (encrypted)",
+  "memory_free_pct": "44%",
+  "load_avg": [
+   2.54345703125,
+   2.5458984375,
+   2.47802734375
+  ]
+ },
+ "memory": {
+  "self": {
+   "phys_footprint": 20611528,
+   "lifetime_max_phys_footprint": 20660704
+  },
+  "server": {
+   "phys_footprint": 10621983632,
+   "lifetime_max_phys_footprint": 10621983632
+  },
+  "engine_peak_sampled": 10635828880,
+  "engine_now": {
+   "server_phys_footprint": 13845248,
+   "runner_phys_footprint": 10621983632,
+   "total_phys_footprint": 10635828880
+  }
+ },
+ "summary": {
+  "1000x1": {
+   "median_ms": 61.29,
+   "median_ci_ms": [
+    60.7,
+    62.82
+   ],
+   "n": 9,
+   "min_ms": 43.18,
+   "max_ms": 65.19,
+   "tokens": 1377
+  }
+ },
+ "stopped": {
+  "1000x1": "settled"
+ }
+}

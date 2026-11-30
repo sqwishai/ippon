@@ -1,0 +1,3972 @@
+{
+ "engine": "kev-4b-bf16-ollama",
+ "campaign": {
+  "kit_commit": "11db38e261e0002c83dc001a53bc52be6da0a0cc",
+  "library_commit": "4fb28674b3fc5257ff858c84e49f409d54889b39",
+  "generator_sha256": "28d704c69251dea8c62508ab9ee5ffa35224e4b4abdd15563ed462a1d1ea5725",
+  "date": "2026-11-30",
+  "machine": {
+   "chip": "Apple M5 Pro",
+   "architecture": "applegpu_g17s",
+   "memory_gib": 48,
+   "macos": "27.0.1",
+   "mlx": "0.32.4",
+   "ippon": "0.3.2",
+   "revision": "4fb28674",
+   "power": {
+    "mode": "2",
+    "ac": true
+   },
+   "kernel_rule": "m5-7"
+  },
+  "workloads": [
+   {
+    "name": "text",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1,50"
+    ],
+    "pairs": [
+     [
+      "kev-4b-bf16-ollama",
+      "kev-4b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "typical",
+    "options": [
+     "--sizes",
+     "500",
+     "--questions",
+     "3"
+    ],
+    "pairs": [
+     [
+      "kev-4b-bf16-ollama",
+      "kev-4b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "concurrent",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--clients",
+     "8"
+    ],
+    "pairs": [
+     [
+      "kev-4b-bf16-ollama",
+      "kev-4b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "repeat",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "repeat"
+    ],
+    "pairs": [
+     [
+      "kev-4b-bf16-ollama",
+      "kev-4b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "grow",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "grow"
+    ],
+    "pairs": [
+     [
+      "kev-4b-bf16-ollama",
+      "kev-4b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "burst",
+    "options": [
+     "--sizes",
+     "300",
+     "--questions",
+     "1",
+     "--clients",
+     "16"
+    ],
+    "pairs": [
+     [
+      "kev-4b-bf16-ollama",
+      "kev-4b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+   "file": "MODEL_BUILDS.json",
+   "sha256": "fbd38799cb96c9e7aa308a3d9a2095bac782e0e577a974a8f0c623bc0ae26463"
+  }
+ },
+ "meta": {
+  "runtime": "Ollama 0.40.13 serve (HTTP, its mlx runner)",
+  "ollama_version": "0.40.13",
+  "server_cmd": [
+   "ollama",
+   "serve"
+  ],
+  "server_env": {
+   "OLLAMA_HOST": "127.0.0.1:<free port>",
+   "OLLAMA_MODELS": "~/models/ollama",
+   "OLLAMA_KEEP_ALIVE": "-1",
+   "OLLAMA_MAX_LOADED_MODELS": "1",
+   "OLLAMA_NOPRUNE": "1",
+   "OLLAMA_NO_CLOUD": "1",
+   "OLLAMA_NUM_PARALLEL": "16"
+  },
+  "model": "kev:4b-mlx-bf16",
+  "manifest_digest": "458360f7747d939ccabc5452f2960ff440477a9308fea3cebee45009d981a165",
+  "size_bytes": 8429659630,
+  "format": "safetensors",
+  "quantization": "BF16",
+  "renderer": "kev",
+  "capabilities": [
+   "decision"
+  ],
+  "parameters": "num_ctx                        73728",
+  "context_length": 73728,
+  "loaded_bytes": 8794819620,
+  "load_s": 1.11,
+  "runner_pid_found": true,
+  "transport": "native HTTP"
+ },
+ "device": {
+  "chip": "Apple M5 Pro",
+  "memory_bytes": 51539607552,
+  "gpu_cores": "20",
+  "macos": "27.0.1",
+  "macos_build": "26A434",
+  "python": "3.12.14",
+  "python_executable": "~/Desktop/sqwish-benchmarking/ippon-bench/benchmarks/envs/harness/bin/python",
+  "platform": "macOS-27.0.1-arm64-arm-64bit"
+ },
+ "start": {
+  "time": "2026-11-30T23:26:48+07:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by Hermes, firefox, runningboardd, runningboardd, runningboardd, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120 (display sleep prevented by firefox)\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 6144.00M  used = 5010.81M  free = 1133.19M  (encrypted)",
+  "memory_free_pct": "45%",
+  "load_avg": [
+   2.3017578125,
+   2.50732421875,
+   2.458984375
+  ]
+ },
+ "config": {
+  "http_transport_retries": 2,
+  "http_retry_backoff_s": 0.05,
+  "n": 20,
+  "warmup": 2,
+  "sizes": [
+   1000
+  ],
+  "questions": [
+   1,
+   50
+  ],
+  "seed": 0,
+  "max_input": 73728,
+  "gap_s": 0.0,
+  "chars_per_token": 3.7,
+  "clients": 1,
+  "media": null,
+  "scenario": "fresh",
+  "min_n": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0
+ },
+ "skipped_sizes": {},
+ "after_load": {
+  "self": {
+   "phys_footprint": 19628488,
+   "lifetime_max_phys_footprint": 19628488
+  },
+  "server": {
+   "phys_footprint": 9031293864,
+   "lifetime_max_phys_footprint": 10153270304
+  },
+  "engine": {
+   "server_phys_footprint": 13648640,
+   "runner_phys_footprint": 9031293864,
+   "total_phys_footprint": 9044942504
+  }
+ },
+ "requests": [
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 554.09,
+   "tokens": 1218,
+   "state_chars": 3704,
+   "request_sha256": "fdec963f69ee1bd0c99ea6507f9c344a59a1abf926b778c4148faf72764ae91e",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3878,
+     "no": 0.6122000000000001
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 413.21,
+   "tokens": 1217,
+   "state_chars": 3704,
+   "request_sha256": "6db269afd727ee0ab2d90ef928beba6a3a2399ce7f2ae4bd556e66f531c79556",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3829,
+     "no": 0.6171
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 3
+   }
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 50,
+   "rep": 0,
+   "ms": 2454.62,
+   "tokens": 61156,
+   "state_chars": 3704,
+   "request_sha256": "ae89518fa4af654372f65e85e40752081e6b4a5d3678540cee526834a6d3cc76",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3959,
+     "no": 0.6041000000000001
+    },
+    "team": {
+     "billing": 0.4223,
+     "technical": 0.1751,
+     "shipping": 0.4026
+    },
+    "urgency": {
+     "0": 0.1326,
+     "1": 0.3977,
+     "2": 0.4697
+    },
+    "churn": {
+     "yes": 0.2545,
+     "no": 0.7455
+    },
+    "tone": {
+     "positive": 0.0136,
+     "neutral": 0.3414,
+     "negative": 0.645
+    },
+    "promised": {
+     "yes": 0.6324,
+     "no": 0.36760000000000004
+    },
+    "topic": {
+     "billing": 0.1389,
+     "access": 0.0584,
+     "delivery": 0.5761,
+     "defect": 0.0857,
+     "other": 0.1409
+    },
+    "satisfaction": {
+     "0": 0.3809,
+     "1": 0.5033,
+     "2": 0.1123,
+     "3": 0.0032,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7313,
+     "no": 0.26870000000000005
+    },
+    "channel": {
+     "email": 0.6002,
+     "phone": 0.2827,
+     "chat": 0.1171
+    },
+    "credited": {
+     "yes": 0.7821,
+     "no": 0.21789999999999998
+    },
+    "complexity": {
+     "0": 0.0334,
+     "1": 0.6331,
+     "2": 0.3336
+    },
+    "area": {
+     "payments": 0.0642,
+     "app": 0.1715,
+     "shipping": 0.6582,
+     "account": 0.1061
+    },
+    "deadline": {
+     "yes": 0.7561,
+     "no": 0.2439
+    },
+    "error": {
+     "yes": 0.5771,
+     "no": 0.42290000000000005
+    },
+    "next_step": {
+     "reply": 0.4511,
+     "escalate": 0.3879,
+     "refund": 0.1229,
+     "close": 0.0381
+    },
+    "duplicate_charge": {
+     "yes": 0.6642,
+     "no": 0.3358
+    },
+    "late_delivery": {
+     "yes": 0.7618,
+     "no": 0.23819999999999997
+    },
+    "damaged_item": {
+     "yes": 0.4459,
+     "no": 0.5541
+    },
+    "login_failure": {
+     "yes": 0.6242,
+     "no": 0.3758
+    },
+    "workaround": {
+     "yes": 0.4947,
+     "no": 0.5053000000000001
+    },
+    "escalated": {
+     "yes": 0.713,
+     "no": 0.28700000000000003
+    },
+    "replacement": {
+     "yes": 0.4255,
+     "no": 0.5745
+    },
+    "cancel_order": {
+     "yes": 0.1564,
+     "no": 0.8436
+    },
+    "cancel_plan": {
+     "yes": 0.1168,
+     "no": 0.8832
+    },
+    "invoice_correction": {
+     "yes": 0.9106,
+     "no": 0.08940000000000003
+    },
+    "multiple_users": {
+     "yes": 0.2426,
+     "no": 0.7574
+    },
+    "data_export": {
+     "yes": 0.1751,
+     "no": 0.8249
+    },
+    "account_security": {
+     "yes": 0.3272,
+     "no": 0.6728000000000001
+    },
+    "price_change": {
+     "yes": 0.9092,
+     "no": 0.09079999999999999
+    },
+    "repeat_contact": {
+     "yes": 0.8635,
+     "no": 0.13649999999999995
+    },
+    "follow_up": {
+     "yes": 0.617,
+     "no": 0.383
+    },
+    "resolved": {
+     "yes": 0.059,
+     "no": 0.9410000000000001
+    },
+    "outage": {
+     "yes": 0.4835,
+     "no": 0.5165
+    },
+    "owner": {
+     "customer": 0.1196,
+     "support": 0.3813,
+     "specialist": 0.4991
+    },
+    "evidence": {
+     "logs": 0.1402,
+     "payment": 0.182,
+     "tracking": 0.6778
+    },
+    "scope": {
+     "single": 0.7888,
+     "team": 0.0678,
+     "service": 0.1434
+    },
+    "remedy": {
+     "refund": 0.1457,
+     "fix": 0.3056,
+     "information": 0.5487
+    },
+    "stage": {
+     "new": 0.1252,
+     "investigating": 0.804,
+     "resolved": 0.0708
+    },
+    "payment_state": {
+     "pending": 0.2038,
+     "captured": 0.2535,
+     "refunded": 0.5427
+    },
+    "contact_reason": {
+     "failure": 0.3993,
+     "change": 0.2068,
+     "question": 0.394
+    },
+    "reply_style": {
+     "apology": 0.4574,
+     "instructions": 0.246,
+     "confirmation": 0.2966
+    },
+    "business_impact": {
+     "0": 0.4328,
+     "1": 0.3389,
+     "2": 0.2283
+    },
+    "frustration": {
+     "0": 0.0865,
+     "1": 0.3864,
+     "2": 0.5271
+    },
+    "resolution_progress": {
+     "0": 0.3912,
+     "1": 0.5515,
+     "2": 0.0573
+    },
+    "clarity": {
+     "0": 0.2083,
+     "1": 0.3058,
+     "2": 0.4859
+    },
+    "financial_impact": {
+     "0": 0.4885,
+     "1": 0.2901,
+     "2": 0.2214
+    },
+    "effort": {
+     "0": 0.277,
+     "1": 0.4227,
+     "2": 0.3004
+    },
+    "retention_risk": {
+     "0": 0.1694,
+     "1": 0.7891,
+     "2": 0.0415
+    },
+    "evidence_quality": {
+     "0": 0.352,
+     "1": 0.4658,
+     "2": 0.1822
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58861
+   }
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 50,
+   "rep": 1,
+   "ms": 2205.95,
+   "tokens": 61006,
+   "state_chars": 3704,
+   "request_sha256": "dd7a678f2b73c14916fad649f64ed12ffcb93c4c3ede76ce44bddbd72d206c83",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3922,
+     "no": 0.6078
+    },
+    "team": {
+     "billing": 0.4183,
+     "technical": 0.1731,
+     "shipping": 0.4086
+    },
+    "urgency": {
+     "0": 0.133,
+     "1": 0.3861,
+     "2": 0.4809
+    },
+    "churn": {
+     "yes": 0.2559,
+     "no": 0.7441
+    },
+    "tone": {
+     "positive": 0.0139,
+     "neutral": 0.3423,
+     "negative": 0.6438
+    },
+    "promised": {
+     "yes": 0.6327,
+     "no": 0.36729999999999996
+    },
+    "topic": {
+     "billing": 0.1302,
+     "access": 0.0576,
+     "delivery": 0.5848,
+     "defect": 0.0872,
+     "other": 0.1402
+    },
+    "satisfaction": {
+     "0": 0.3849,
+     "1": 0.498,
+     "2": 0.1135,
+     "3": 0.0032,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7163,
+     "no": 0.28369999999999995
+    },
+    "channel": {
+     "email": 0.6204,
+     "phone": 0.2647,
+     "chat": 0.1149
+    },
+    "credited": {
+     "yes": 0.7861,
+     "no": 0.21389999999999998
+    },
+    "complexity": {
+     "0": 0.0356,
+     "1": 0.6351,
+     "2": 0.3293
+    },
+    "area": {
+     "payments": 0.0648,
+     "app": 0.173,
+     "shipping": 0.6561,
+     "account": 0.1061
+    },
+    "deadline": {
+     "yes": 0.754,
+     "no": 0.246
+    },
+    "error": {
+     "yes": 0.5761,
+     "no": 0.42390000000000005
+    },
+    "next_step": {
+     "reply": 0.4495,
+     "escalate": 0.3845,
+     "refund": 0.1269,
+     "close": 0.039
+    },
+    "duplicate_charge": {
+     "yes": 0.6609,
+     "no": 0.33909999999999996
+    },
+    "late_delivery": {
+     "yes": 0.777,
+     "no": 0.22299999999999998
+    },
+    "damaged_item": {
+     "yes": 0.4473,
+     "no": 0.5527
+    },
+    "login_failure": {
+     "yes": 0.6178,
+     "no": 0.3822
+    },
+    "workaround": {
+     "yes": 0.4916,
+     "no": 0.5084
+    },
+    "escalated": {
+     "yes": 0.7047,
+     "no": 0.2953
+    },
+    "replacement": {
+     "yes": 0.4088,
+     "no": 0.5912
+    },
+    "cancel_order": {
+     "yes": 0.1561,
+     "no": 0.8439
+    },
+    "cancel_plan": {
+     "yes": 0.1138,
+     "no": 0.8862
+    },
+    "invoice_correction": {
+     "yes": 0.9148,
+     "no": 0.08520000000000005
+    },
+    "multiple_users": {
+     "yes": 0.2517,
+     "no": 0.7483
+    },
+    "data_export": {
+     "yes": 0.1758,
+     "no": 0.8242
+    },
+    "account_security": {
+     "yes": 0.3231,
+     "no": 0.6769000000000001
+    },
+    "price_change": {
+     "yes": 0.9084,
+     "no": 0.09160000000000001
+    },
+    "repeat_contact": {
+     "yes": 0.8603,
+     "no": 0.13970000000000005
+    },
+    "follow_up": {
+     "yes": 0.6082,
+     "no": 0.39180000000000004
+    },
+    "resolved": {
+     "yes": 0.0611,
+     "no": 0.9389
+    },
+    "outage": {
+     "yes": 0.489,
+     "no": 0.511
+    },
+    "owner": {
+     "customer": 0.124,
+     "support": 0.3808,
+     "specialist": 0.4952
+    },
+    "evidence": {
+     "logs": 0.1398,
+     "payment": 0.1814,
+     "tracking": 0.6788
+    },
+    "scope": {
+     "single": 0.7756,
+     "team": 0.0693,
+     "service": 0.1552
+    },
+    "remedy": {
+     "refund": 0.1479,
+     "fix": 0.3048,
+     "information": 0.5473
+    },
+    "stage": {
+     "new": 0.12,
+     "investigating": 0.8107,
+     "resolved": 0.0693
+    },
+    "payment_state": {
+     "pending": 0.2154,
+     "captured": 0.2531,
+     "refunded": 0.5315
+    },
+    "contact_reason": {
+     "failure": 0.3931,
+     "change": 0.212,
+     "question": 0.3949
+    },
+    "reply_style": {
+     "apology": 0.4492,
+     "instructions": 0.2479,
+     "confirmation": 0.303
+    },
+    "business_impact": {
+     "0": 0.4352,
+     "1": 0.3404,
+     "2": 0.2245
+    },
+    "frustration": {
+     "0": 0.0873,
+     "1": 0.3912,
+     "2": 0.5215
+    },
+    "resolution_progress": {
+     "0": 0.3913,
+     "1": 0.5503,
+     "2": 0.0583
+    },
+    "clarity": {
+     "0": 0.2134,
+     "1": 0.3073,
+     "2": 0.4793
+    },
+    "financial_impact": {
+     "0": 0.4897,
+     "1": 0.2948,
+     "2": 0.2155
+    },
+    "effort": {
+     "0": 0.2735,
+     "1": 0.4243,
+     "2": 0.3023
+    },
+    "retention_risk": {
+     "0": 0.1702,
+     "1": 0.7875,
+     "2": 0.0423
+    },
+    "evidence_quality": {
+     "0": 0.3425,
+     "1": 0.4759,
+     "2": 0.1817
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58713
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 438.45,
+   "tokens": 1217,
+   "state_chars": 3704,
+   "request_sha256": "6d247b8bd755026c018693b12cc148583c49e5c7e43882e1c90a16e3e7608136",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3941,
+     "no": 0.6059
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 4
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 432.44,
+   "tokens": 1217,
+   "state_chars": 3704,
+   "request_sha256": "249319ff3899d1ea4fd4e3ce8d17db329019e8cf332720983591cb2df9892939",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3958,
+     "no": 0.6042000000000001
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 4
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 2,
+   "ms": 432.24,
+   "tokens": 1216,
+   "state_chars": 3704,
+   "request_sha256": "28fc41c1ff9247d1f20db8faaad4890436f8dedb8fdae97fc1ba8672cc0b08ac",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3964,
+     "no": 0.6036
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 3
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 3,
+   "ms": 425.86,
+   "tokens": 1217,
+   "state_chars": 3704,
+   "request_sha256": "28a479e7822318239663c96fa3b016351d967db0da9cd1af7338736e01139c00",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3933,
+     "no": 0.6067
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 3
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 4,
+   "ms": 432.17,
+   "tokens": 1217,
+   "state_chars": 3704,
+   "request_sha256": "8026e6c1ef5ccb05401bed632f6e44ab6137f178dcc0407ba0af00dea09e1e4e",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.392,
+     "no": 0.608
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 4
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 5,
+   "ms": 434.06,
+   "tokens": 1215,
+   "state_chars": 3704,
+   "request_sha256": "fc674e3f94ef48b76f89fa8bcc60472d884fd3ed00cd1b77006c031955c18ebf",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3956,
+     "no": 0.6044
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 4
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 2,
+   "ms": 2208.24,
+   "tokens": 61056,
+   "state_chars": 3704,
+   "request_sha256": "f2cb8dc550cf7e3fec701a4cb1cf26ba51479647be6f3c18fd9ab2c2208358ff",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3936,
+     "no": 0.6064
+    },
+    "team": {
+     "billing": 0.4212,
+     "technical": 0.1688,
+     "shipping": 0.41
+    },
+    "urgency": {
+     "0": 0.1308,
+     "1": 0.3941,
+     "2": 0.4751
+    },
+    "churn": {
+     "yes": 0.2515,
+     "no": 0.7484999999999999
+    },
+    "tone": {
+     "positive": 0.0144,
+     "neutral": 0.3518,
+     "negative": 0.6338
+    },
+    "promised": {
+     "yes": 0.6254,
+     "no": 0.37460000000000004
+    },
+    "topic": {
+     "billing": 0.1366,
+     "access": 0.0568,
+     "delivery": 0.5814,
+     "defect": 0.0846,
+     "other": 0.1406
+    },
+    "satisfaction": {
+     "0": 0.3808,
+     "1": 0.5024,
+     "2": 0.1132,
+     "3": 0.0033,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7297,
+     "no": 0.2703
+    },
+    "channel": {
+     "email": 0.6109,
+     "phone": 0.2704,
+     "chat": 0.1188
+    },
+    "credited": {
+     "yes": 0.7843,
+     "no": 0.2157
+    },
+    "complexity": {
+     "0": 0.0362,
+     "1": 0.6355,
+     "2": 0.3283
+    },
+    "area": {
+     "payments": 0.0641,
+     "app": 0.1699,
+     "shipping": 0.6594,
+     "account": 0.1066
+    },
+    "deadline": {
+     "yes": 0.7628,
+     "no": 0.23719999999999997
+    },
+    "error": {
+     "yes": 0.5687,
+     "no": 0.4313
+    },
+    "next_step": {
+     "reply": 0.4488,
+     "escalate": 0.3861,
+     "refund": 0.1274,
+     "close": 0.0377
+    },
+    "duplicate_charge": {
+     "yes": 0.6637,
+     "no": 0.33630000000000004
+    },
+    "late_delivery": {
+     "yes": 0.7643,
+     "no": 0.23570000000000002
+    },
+    "damaged_item": {
+     "yes": 0.4347,
+     "no": 0.5653
+    },
+    "login_failure": {
+     "yes": 0.6071,
+     "no": 0.3929
+    },
+    "workaround": {
+     "yes": 0.4886,
+     "no": 0.5114000000000001
+    },
+    "escalated": {
+     "yes": 0.7093,
+     "no": 0.29069999999999996
+    },
+    "replacement": {
+     "yes": 0.3993,
+     "no": 0.6007
+    },
+    "cancel_order": {
+     "yes": 0.1561,
+     "no": 0.8439
+    },
+    "cancel_plan": {
+     "yes": 0.116,
+     "no": 0.884
+    },
+    "invoice_correction": {
+     "yes": 0.9143,
+     "no": 0.0857
+    },
+    "multiple_users": {
+     "yes": 0.2509,
+     "no": 0.7491
+    },
+    "data_export": {
+     "yes": 0.1732,
+     "no": 0.8268
+    },
+    "account_security": {
+     "yes": 0.3267,
+     "no": 0.6733
+    },
+    "price_change": {
+     "yes": 0.9131,
+     "no": 0.08689999999999998
+    },
+    "repeat_contact": {
+     "yes": 0.8652,
+     "no": 0.13480000000000003
+    },
+    "follow_up": {
+     "yes": 0.617,
+     "no": 0.383
+    },
+    "resolved": {
+     "yes": 0.0621,
+     "no": 0.9379
+    },
+    "outage": {
+     "yes": 0.4904,
+     "no": 0.5096
+    },
+    "owner": {
+     "customer": 0.1209,
+     "support": 0.3747,
+     "specialist": 0.5044
+    },
+    "evidence": {
+     "logs": 0.1384,
+     "payment": 0.1792,
+     "tracking": 0.6825
+    },
+    "scope": {
+     "single": 0.7859,
+     "team": 0.0687,
+     "service": 0.1453
+    },
+    "remedy": {
+     "refund": 0.145,
+     "fix": 0.3047,
+     "information": 0.5504
+    },
+    "stage": {
+     "new": 0.123,
+     "investigating": 0.807,
+     "resolved": 0.07
+    },
+    "payment_state": {
+     "pending": 0.2095,
+     "captured": 0.2534,
+     "refunded": 0.5371
+    },
+    "contact_reason": {
+     "failure": 0.3926,
+     "change": 0.2131,
+     "question": 0.3943
+    },
+    "reply_style": {
+     "apology": 0.4548,
+     "instructions": 0.2435,
+     "confirmation": 0.3018
+    },
+    "business_impact": {
+     "0": 0.4338,
+     "1": 0.34,
+     "2": 0.2262
+    },
+    "frustration": {
+     "0": 0.0861,
+     "1": 0.3866,
+     "2": 0.5273
+    },
+    "resolution_progress": {
+     "0": 0.3901,
+     "1": 0.5526,
+     "2": 0.0573
+    },
+    "clarity": {
+     "0": 0.2073,
+     "1": 0.303,
+     "2": 0.4898
+    },
+    "financial_impact": {
+     "0": 0.4883,
+     "1": 0.2958,
+     "2": 0.2159
+    },
+    "effort": {
+     "0": 0.2757,
+     "1": 0.426,
+     "2": 0.2983
+    },
+    "retention_risk": {
+     "0": 0.1699,
+     "1": 0.7883,
+     "2": 0.0418
+    },
+    "evidence_quality": {
+     "0": 0.3569,
+     "1": 0.4618,
+     "2": 0.1813
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58763
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 3,
+   "ms": 2221.49,
+   "tokens": 61006,
+   "state_chars": 3704,
+   "request_sha256": "cecb47aee62d20c527fc9ed51373baeb53e3946d8c8f5ad275dbc33fde25f19a",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3971,
+     "no": 0.6029
+    },
+    "team": {
+     "billing": 0.4133,
+     "technical": 0.1718,
+     "shipping": 0.4149
+    },
+    "urgency": {
+     "0": 0.1334,
+     "1": 0.3768,
+     "2": 0.4898
+    },
+    "churn": {
+     "yes": 0.2524,
+     "no": 0.7476
+    },
+    "tone": {
+     "positive": 0.0146,
+     "neutral": 0.3472,
+     "negative": 0.6383
+    },
+    "promised": {
+     "yes": 0.6281,
+     "no": 0.3719
+    },
+    "topic": {
+     "billing": 0.1293,
+     "access": 0.0572,
+     "delivery": 0.5873,
+     "defect": 0.0855,
+     "other": 0.1407
+    },
+    "satisfaction": {
+     "0": 0.3804,
+     "1": 0.5004,
+     "2": 0.1154,
+     "3": 0.0034,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.736,
+     "no": 0.264
+    },
+    "channel": {
+     "email": 0.6065,
+     "phone": 0.2759,
+     "chat": 0.1175
+    },
+    "credited": {
+     "yes": 0.7814,
+     "no": 0.21860000000000002
+    },
+    "complexity": {
+     "0": 0.0341,
+     "1": 0.6385,
+     "2": 0.3274
+    },
+    "area": {
+     "payments": 0.0642,
+     "app": 0.1678,
+     "shipping": 0.6623,
+     "account": 0.1057
+    },
+    "deadline": {
+     "yes": 0.7587,
+     "no": 0.24129999999999996
+    },
+    "error": {
+     "yes": 0.5744,
+     "no": 0.4256
+    },
+    "next_step": {
+     "reply": 0.4559,
+     "escalate": 0.3781,
+     "refund": 0.1285,
+     "close": 0.0375
+    },
+    "duplicate_charge": {
+     "yes": 0.6612,
+     "no": 0.3388
+    },
+    "late_delivery": {
+     "yes": 0.7698,
+     "no": 0.23019999999999996
+    },
+    "damaged_item": {
+     "yes": 0.445,
+     "no": 0.5549999999999999
+    },
+    "login_failure": {
+     "yes": 0.6139,
+     "no": 0.3861
+    },
+    "workaround": {
+     "yes": 0.4852,
+     "no": 0.5147999999999999
+    },
+    "escalated": {
+     "yes": 0.7021,
+     "no": 0.29790000000000005
+    },
+    "replacement": {
+     "yes": 0.3911,
+     "no": 0.6089
+    },
+    "cancel_order": {
+     "yes": 0.1614,
+     "no": 0.8386
+    },
+    "cancel_plan": {
+     "yes": 0.1154,
+     "no": 0.8846
+    },
+    "invoice_correction": {
+     "yes": 0.9137,
+     "no": 0.08630000000000004
+    },
+    "multiple_users": {
+     "yes": 0.2486,
+     "no": 0.7514000000000001
+    },
+    "data_export": {
+     "yes": 0.1741,
+     "no": 0.8259
+    },
+    "account_security": {
+     "yes": 0.329,
+     "no": 0.671
+    },
+    "price_change": {
+     "yes": 0.9069,
+     "no": 0.09309999999999996
+    },
+    "repeat_contact": {
+     "yes": 0.8635,
+     "no": 0.13649999999999995
+    },
+    "follow_up": {
+     "yes": 0.6182,
+     "no": 0.38180000000000003
+    },
+    "resolved": {
+     "yes": 0.0612,
+     "no": 0.9388
+    },
+    "outage": {
+     "yes": 0.4865,
+     "no": 0.5135000000000001
+    },
+    "owner": {
+     "customer": 0.127,
+     "support": 0.3782,
+     "specialist": 0.4948
+    },
+    "evidence": {
+     "logs": 0.1376,
+     "payment": 0.1753,
+     "tracking": 0.687
+    },
+    "scope": {
+     "single": 0.7907,
+     "team": 0.0666,
+     "service": 0.1427
+    },
+    "remedy": {
+     "refund": 0.1485,
+     "fix": 0.3034,
+     "information": 0.5481
+    },
+    "stage": {
+     "new": 0.1253,
+     "investigating": 0.8043,
+     "resolved": 0.0704
+    },
+    "payment_state": {
+     "pending": 0.2147,
+     "captured": 0.2561,
+     "refunded": 0.5292
+    },
+    "contact_reason": {
+     "failure": 0.3949,
+     "change": 0.2131,
+     "question": 0.3921
+    },
+    "reply_style": {
+     "apology": 0.4437,
+     "instructions": 0.2497,
+     "confirmation": 0.3067
+    },
+    "business_impact": {
+     "0": 0.4362,
+     "1": 0.3366,
+     "2": 0.2272
+    },
+    "frustration": {
+     "0": 0.0877,
+     "1": 0.39,
+     "2": 0.5222
+    },
+    "resolution_progress": {
+     "0": 0.3946,
+     "1": 0.5461,
+     "2": 0.0593
+    },
+    "clarity": {
+     "0": 0.2118,
+     "1": 0.3084,
+     "2": 0.4798
+    },
+    "financial_impact": {
+     "0": 0.4844,
+     "1": 0.2943,
+     "2": 0.2213
+    },
+    "effort": {
+     "0": 0.2765,
+     "1": 0.424,
+     "2": 0.2995
+    },
+    "retention_risk": {
+     "0": 0.1678,
+     "1": 0.7902,
+     "2": 0.042
+    },
+    "evidence_quality": {
+     "0": 0.3478,
+     "1": 0.4692,
+     "2": 0.1829
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58713
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 4,
+   "ms": 2300.37,
+   "tokens": 61106,
+   "state_chars": 3704,
+   "request_sha256": "be47b6b0cc224f46e8be6b8a16ec0f7487e1177918d8d2e09fa63cd755421caa",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3917,
+     "no": 0.6083000000000001
+    },
+    "team": {
+     "billing": 0.4095,
+     "technical": 0.1736,
+     "shipping": 0.4169
+    },
+    "urgency": {
+     "0": 0.1329,
+     "1": 0.3932,
+     "2": 0.4739
+    },
+    "churn": {
+     "yes": 0.2581,
+     "no": 0.7419
+    },
+    "tone": {
+     "positive": 0.0135,
+     "neutral": 0.3448,
+     "negative": 0.6417
+    },
+    "promised": {
+     "yes": 0.6337,
+     "no": 0.36629999999999996
+    },
+    "topic": {
+     "billing": 0.1316,
+     "access": 0.0574,
+     "delivery": 0.5884,
+     "defect": 0.0832,
+     "other": 0.1394
+    },
+    "satisfaction": {
+     "0": 0.3824,
+     "1": 0.5023,
+     "2": 0.1117,
+     "3": 0.0032,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7355,
+     "no": 0.26449999999999996
+    },
+    "channel": {
+     "email": 0.5972,
+     "phone": 0.2869,
+     "chat": 0.1159
+    },
+    "credited": {
+     "yes": 0.7851,
+     "no": 0.21489999999999998
+    },
+    "complexity": {
+     "0": 0.035,
+     "1": 0.6364,
+     "2": 0.3286
+    },
+    "area": {
+     "payments": 0.0633,
+     "app": 0.1699,
+     "shipping": 0.6601,
+     "account": 0.1067
+    },
+    "deadline": {
+     "yes": 0.7587,
+     "no": 0.24129999999999996
+    },
+    "error": {
+     "yes": 0.5719,
+     "no": 0.42810000000000004
+    },
+    "next_step": {
+     "reply": 0.4501,
+     "escalate": 0.3886,
+     "refund": 0.1245,
+     "close": 0.0369
+    },
+    "duplicate_charge": {
+     "yes": 0.6608,
+     "no": 0.33919999999999995
+    },
+    "late_delivery": {
+     "yes": 0.7605,
+     "no": 0.23950000000000005
+    },
+    "damaged_item": {
+     "yes": 0.4325,
+     "no": 0.5675
+    },
+    "login_failure": {
+     "yes": 0.6206,
+     "no": 0.37939999999999996
+    },
+    "workaround": {
+     "yes": 0.4908,
+     "no": 0.5092
+    },
+    "escalated": {
+     "yes": 0.7104,
+     "no": 0.28959999999999997
+    },
+    "replacement": {
+     "yes": 0.3959,
+     "no": 0.6041000000000001
+    },
+    "cancel_order": {
+     "yes": 0.1544,
+     "no": 0.8456
+    },
+    "cancel_plan": {
+     "yes": 0.1135,
+     "no": 0.8865
+    },
+    "invoice_correction": {
+     "yes": 0.9121,
+     "no": 0.08789999999999998
+    },
+    "multiple_users": {
+     "yes": 0.2569,
+     "no": 0.7431
+    },
+    "data_export": {
+     "yes": 0.1768,
+     "no": 0.8231999999999999
+    },
+    "account_security": {
+     "yes": 0.3333,
+     "no": 0.6667000000000001
+    },
+    "price_change": {
+     "yes": 0.9113,
+     "no": 0.0887
+    },
+    "repeat_contact": {
+     "yes": 0.8634,
+     "no": 0.13660000000000005
+    },
+    "follow_up": {
+     "yes": 0.6198,
+     "no": 0.3802
+    },
+    "resolved": {
+     "yes": 0.0596,
+     "no": 0.9404
+    },
+    "outage": {
+     "yes": 0.4863,
+     "no": 0.5137
+    },
+    "owner": {
+     "customer": 0.1209,
+     "support": 0.3794,
+     "specialist": 0.4998
+    },
+    "evidence": {
+     "logs": 0.138,
+     "payment": 0.1755,
+     "tracking": 0.6865
+    },
+    "scope": {
+     "single": 0.7824,
+     "team": 0.0692,
+     "service": 0.1485
+    },
+    "remedy": {
+     "refund": 0.1425,
+     "fix": 0.3034,
+     "information": 0.5541
+    },
+    "stage": {
+     "new": 0.1216,
+     "investigating": 0.8079,
+     "resolved": 0.0705
+    },
+    "payment_state": {
+     "pending": 0.2065,
+     "captured": 0.2462,
+     "refunded": 0.5473
+    },
+    "contact_reason": {
+     "failure": 0.3929,
+     "change": 0.2102,
+     "question": 0.3969
+    },
+    "reply_style": {
+     "apology": 0.4551,
+     "instructions": 0.2428,
+     "confirmation": 0.3021
+    },
+    "business_impact": {
+     "0": 0.435,
+     "1": 0.3379,
+     "2": 0.2271
+    },
+    "frustration": {
+     "0": 0.0851,
+     "1": 0.3806,
+     "2": 0.5343
+    },
+    "resolution_progress": {
+     "0": 0.3929,
+     "1": 0.5505,
+     "2": 0.0566
+    },
+    "clarity": {
+     "0": 0.2099,
+     "1": 0.3048,
+     "2": 0.4854
+    },
+    "financial_impact": {
+     "0": 0.4879,
+     "1": 0.2925,
+     "2": 0.2196
+    },
+    "effort": {
+     "0": 0.2771,
+     "1": 0.4229,
+     "2": 0.3
+    },
+    "retention_risk": {
+     "0": 0.1713,
+     "1": 0.7861,
+     "2": 0.0426
+    },
+    "evidence_quality": {
+     "0": 0.3532,
+     "1": 0.4634,
+     "2": 0.1834
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58812
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 9,
+   "ms": 2208.5,
+   "tokens": 61056,
+   "state_chars": 3704,
+   "request_sha256": "64f1b65a79c0c0a36818888e21c91cb2329aebb6fe93c777c5baeb6ef72145da",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3901,
+     "no": 0.6099
+    },
+    "team": {
+     "billing": 0.4049,
+     "technical": 0.1746,
+     "shipping": 0.4205
+    },
+    "urgency": {
+     "0": 0.1336,
+     "1": 0.3995,
+     "2": 0.4669
+    },
+    "churn": {
+     "yes": 0.255,
+     "no": 0.745
+    },
+    "tone": {
+     "positive": 0.0146,
+     "neutral": 0.3509,
+     "negative": 0.6344
+    },
+    "promised": {
+     "yes": 0.6288,
+     "no": 0.3712
+    },
+    "topic": {
+     "billing": 0.1286,
+     "access": 0.056,
+     "delivery": 0.5922,
+     "defect": 0.0842,
+     "other": 0.139
+    },
+    "satisfaction": {
+     "0": 0.374,
+     "1": 0.5064,
+     "2": 0.116,
+     "3": 0.0033,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7338,
+     "no": 0.2662
+    },
+    "channel": {
+     "email": 0.6004,
+     "phone": 0.2773,
+     "chat": 0.1223
+    },
+    "credited": {
+     "yes": 0.7808,
+     "no": 0.21919999999999995
+    },
+    "complexity": {
+     "0": 0.0348,
+     "1": 0.6381,
+     "2": 0.3271
+    },
+    "area": {
+     "payments": 0.0635,
+     "app": 0.1694,
+     "shipping": 0.6609,
+     "account": 0.1061
+    },
+    "deadline": {
+     "yes": 0.764,
+     "no": 0.236
+    },
+    "error": {
+     "yes": 0.5687,
+     "no": 0.4313
+    },
+    "next_step": {
+     "reply": 0.455,
+     "escalate": 0.384,
+     "refund": 0.1244,
+     "close": 0.0366
+    },
+    "duplicate_charge": {
+     "yes": 0.6634,
+     "no": 0.3366
+    },
+    "late_delivery": {
+     "yes": 0.7694,
+     "no": 0.23060000000000003
+    },
+    "damaged_item": {
+     "yes": 0.4362,
+     "no": 0.5638000000000001
+    },
+    "login_failure": {
+     "yes": 0.6102,
+     "no": 0.38980000000000004
+    },
+    "workaround": {
+     "yes": 0.486,
+     "no": 0.514
+    },
+    "escalated": {
+     "yes": 0.7129,
+     "no": 0.2871
+    },
+    "replacement": {
+     "yes": 0.3971,
+     "no": 0.6029
+    },
+    "cancel_order": {
+     "yes": 0.1546,
+     "no": 0.8454
+    },
+    "cancel_plan": {
+     "yes": 0.1138,
+     "no": 0.8862
+    },
+    "invoice_correction": {
+     "yes": 0.9109,
+     "no": 0.08909999999999996
+    },
+    "multiple_users": {
+     "yes": 0.2525,
+     "no": 0.7475
+    },
+    "data_export": {
+     "yes": 0.1718,
+     "no": 0.8282
+    },
+    "account_security": {
+     "yes": 0.3209,
+     "no": 0.6791
+    },
+    "price_change": {
+     "yes": 0.9096,
+     "no": 0.09040000000000004
+    },
+    "repeat_contact": {
+     "yes": 0.8687,
+     "no": 0.13129999999999997
+    },
+    "follow_up": {
+     "yes": 0.6173,
+     "no": 0.38270000000000004
+    },
+    "resolved": {
+     "yes": 0.0587,
+     "no": 0.9413
+    },
+    "outage": {
+     "yes": 0.4828,
+     "no": 0.5172
+    },
+    "owner": {
+     "customer": 0.1244,
+     "support": 0.3798,
+     "specialist": 0.4958
+    },
+    "evidence": {
+     "logs": 0.1326,
+     "payment": 0.1788,
+     "tracking": 0.6886
+    },
+    "scope": {
+     "single": 0.791,
+     "team": 0.0663,
+     "service": 0.1427
+    },
+    "remedy": {
+     "refund": 0.1458,
+     "fix": 0.3007,
+     "information": 0.5536
+    },
+    "stage": {
+     "new": 0.123,
+     "investigating": 0.8089,
+     "resolved": 0.068
+    },
+    "payment_state": {
+     "pending": 0.2075,
+     "captured": 0.2557,
+     "refunded": 0.5368
+    },
+    "contact_reason": {
+     "failure": 0.3863,
+     "change": 0.2103,
+     "question": 0.4033
+    },
+    "reply_style": {
+     "apology": 0.4489,
+     "instructions": 0.245,
+     "confirmation": 0.3061
+    },
+    "business_impact": {
+     "0": 0.4343,
+     "1": 0.3406,
+     "2": 0.2252
+    },
+    "frustration": {
+     "0": 0.0882,
+     "1": 0.3966,
+     "2": 0.5152
+    },
+    "resolution_progress": {
+     "0": 0.3943,
+     "1": 0.5497,
+     "2": 0.056
+    },
+    "clarity": {
+     "0": 0.2106,
+     "1": 0.3065,
+     "2": 0.4828
+    },
+    "financial_impact": {
+     "0": 0.4919,
+     "1": 0.2949,
+     "2": 0.2132
+    },
+    "effort": {
+     "0": 0.2765,
+     "1": 0.4252,
+     "2": 0.2983
+    },
+    "retention_risk": {
+     "0": 0.1693,
+     "1": 0.7889,
+     "2": 0.0419
+    },
+    "evidence_quality": {
+     "0": 0.3531,
+     "1": 0.4651,
+     "2": 0.1818
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58763
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 10,
+   "ms": 2200.84,
+   "tokens": 61056,
+   "state_chars": 3704,
+   "request_sha256": "7cac116f4691ff4ca8e93d530cf4250f49efb3e2804c3ed97c5dff1658aef324",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3975,
+     "no": 0.6025
+    },
+    "team": {
+     "billing": 0.4154,
+     "technical": 0.1725,
+     "shipping": 0.4121
+    },
+    "urgency": {
+     "0": 0.1342,
+     "1": 0.388,
+     "2": 0.4778
+    },
+    "churn": {
+     "yes": 0.2551,
+     "no": 0.7449
+    },
+    "tone": {
+     "positive": 0.0148,
+     "neutral": 0.3569,
+     "negative": 0.6283
+    },
+    "promised": {
+     "yes": 0.629,
+     "no": 0.371
+    },
+    "topic": {
+     "billing": 0.1341,
+     "access": 0.0576,
+     "delivery": 0.5828,
+     "defect": 0.085,
+     "other": 0.1406
+    },
+    "satisfaction": {
+     "0": 0.3849,
+     "1": 0.4973,
+     "2": 0.1141,
+     "3": 0.0033,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.728,
+     "no": 0.272
+    },
+    "channel": {
+     "email": 0.5958,
+     "phone": 0.2855,
+     "chat": 0.1187
+    },
+    "credited": {
+     "yes": 0.7803,
+     "no": 0.2197
+    },
+    "complexity": {
+     "0": 0.0367,
+     "1": 0.6323,
+     "2": 0.3309
+    },
+    "area": {
+     "payments": 0.0655,
+     "app": 0.1728,
+     "shipping": 0.6544,
+     "account": 0.1073
+    },
+    "deadline": {
+     "yes": 0.7526,
+     "no": 0.24739999999999995
+    },
+    "error": {
+     "yes": 0.5702,
+     "no": 0.42979999999999996
+    },
+    "next_step": {
+     "reply": 0.4429,
+     "escalate": 0.3856,
+     "refund": 0.1305,
+     "close": 0.041
+    },
+    "duplicate_charge": {
+     "yes": 0.6488,
+     "no": 0.35119999999999996
+    },
+    "late_delivery": {
+     "yes": 0.7787,
+     "no": 0.22130000000000005
+    },
+    "damaged_item": {
+     "yes": 0.4434,
+     "no": 0.5566
+    },
+    "login_failure": {
+     "yes": 0.6223,
+     "no": 0.37770000000000004
+    },
+    "workaround": {
+     "yes": 0.487,
+     "no": 0.513
+    },
+    "escalated": {
+     "yes": 0.7016,
+     "no": 0.2984
+    },
+    "replacement": {
+     "yes": 0.3977,
+     "no": 0.6023000000000001
+    },
+    "cancel_order": {
+     "yes": 0.1543,
+     "no": 0.8457
+    },
+    "cancel_plan": {
+     "yes": 0.1193,
+     "no": 0.8807
+    },
+    "invoice_correction": {
+     "yes": 0.9116,
+     "no": 0.08840000000000003
+    },
+    "multiple_users": {
+     "yes": 0.2567,
+     "no": 0.7433000000000001
+    },
+    "data_export": {
+     "yes": 0.1757,
+     "no": 0.8243
+    },
+    "account_security": {
+     "yes": 0.333,
+     "no": 0.667
+    },
+    "price_change": {
+     "yes": 0.9102,
+     "no": 0.08979999999999999
+    },
+    "repeat_contact": {
+     "yes": 0.8601,
+     "no": 0.13990000000000002
+    },
+    "follow_up": {
+     "yes": 0.6139,
+     "no": 0.3861
+    },
+    "resolved": {
+     "yes": 0.0625,
+     "no": 0.9375
+    },
+    "outage": {
+     "yes": 0.4854,
+     "no": 0.5146
+    },
+    "owner": {
+     "customer": 0.1299,
+     "support": 0.3789,
+     "specialist": 0.4911
+    },
+    "evidence": {
+     "logs": 0.1387,
+     "payment": 0.1773,
+     "tracking": 0.684
+    },
+    "scope": {
+     "single": 0.7793,
+     "team": 0.0712,
+     "service": 0.1495
+    },
+    "remedy": {
+     "refund": 0.1479,
+     "fix": 0.3004,
+     "information": 0.5517
+    },
+    "stage": {
+     "new": 0.1295,
+     "investigating": 0.7986,
+     "resolved": 0.0719
+    },
+    "payment_state": {
+     "pending": 0.2068,
+     "captured": 0.2534,
+     "refunded": 0.5398
+    },
+    "contact_reason": {
+     "failure": 0.3973,
+     "change": 0.2101,
+     "question": 0.3926
+    },
+    "reply_style": {
+     "apology": 0.4437,
+     "instructions": 0.2524,
+     "confirmation": 0.3038
+    },
+    "business_impact": {
+     "0": 0.4376,
+     "1": 0.3382,
+     "2": 0.2243
+    },
+    "frustration": {
+     "0": 0.0871,
+     "1": 0.3877,
+     "2": 0.5252
+    },
+    "resolution_progress": {
+     "0": 0.3963,
+     "1": 0.5438,
+     "2": 0.0599
+    },
+    "clarity": {
+     "0": 0.2153,
+     "1": 0.308,
+     "2": 0.4767
+    },
+    "financial_impact": {
+     "0": 0.4893,
+     "1": 0.2939,
+     "2": 0.2168
+    },
+    "effort": {
+     "0": 0.2801,
+     "1": 0.4272,
+     "2": 0.2927
+    },
+    "retention_risk": {
+     "0": 0.1684,
+     "1": 0.7883,
+     "2": 0.0433
+    },
+    "evidence_quality": {
+     "0": 0.36,
+     "1": 0.4582,
+     "2": 0.1818
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58762
+   }
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 11,
+   "ms": 2203.66,
+   "tokens": 61056,
+   "state_chars": 3704,
+   "request_sha256": "0e2ff34118058b524533422e9251640ee0b732ebc95b222760b231f5beb901b7",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3934,
+     "no": 0.6066
+    },
+    "team": {
+     "billing": 0.415,
+     "technical": 0.1702,
+     "shipping": 0.4148
+    },
+    "urgency": {
+     "0": 0.131,
+     "1": 0.3943,
+     "2": 0.4747
+    },
+    "churn": {
+     "yes": 0.2561,
+     "no": 0.7439
+    },
+    "tone": {
+     "positive": 0.0141,
+     "neutral": 0.3427,
+     "negative": 0.6432
+    },
+    "promised": {
+     "yes": 0.6305,
+     "no": 0.36950000000000005
+    },
+    "topic": {
+     "billing": 0.1304,
+     "access": 0.0564,
+     "delivery": 0.5878,
+     "defect": 0.0861,
+     "other": 0.1393
+    },
+    "satisfaction": {
+     "0": 0.3865,
+     "1": 0.4994,
+     "2": 0.1106,
+     "3": 0.0031,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7261,
+     "no": 0.27390000000000003
+    },
+    "channel": {
+     "email": 0.6033,
+     "phone": 0.2835,
+     "chat": 0.1132
+    },
+    "credited": {
+     "yes": 0.7901,
+     "no": 0.20989999999999998
+    },
+    "complexity": {
+     "0": 0.0362,
+     "1": 0.6369,
+     "2": 0.3269
+    },
+    "area": {
+     "payments": 0.0648,
+     "app": 0.1706,
+     "shipping": 0.6594,
+     "account": 0.1052
+    },
+    "deadline": {
+     "yes": 0.7544,
+     "no": 0.24560000000000004
+    },
+    "error": {
+     "yes": 0.5783,
+     "no": 0.42169999999999996
+    },
+    "next_step": {
+     "reply": 0.4555,
+     "escalate": 0.3802,
+     "refund": 0.1254,
+     "close": 0.0389
+    },
+    "duplicate_charge": {
+     "yes": 0.6595,
+     "no": 0.3405
+    },
+    "late_delivery": {
+     "yes": 0.7772,
+     "no": 0.2228
+    },
+    "damaged_item": {
+     "yes": 0.4351,
+     "no": 0.5649
+    },
+    "login_failure": {
+     "yes": 0.621,
+     "no": 0.379
+    },
+    "workaround": {
+     "yes": 0.4925,
+     "no": 0.5075000000000001
+    },
+    "escalated": {
+     "yes": 0.7058,
+     "no": 0.2942
+    },
+    "replacement": {
+     "yes": 0.3997,
+     "no": 0.6003000000000001
+    },
+    "cancel_order": {
+     "yes": 0.1609,
+     "no": 0.8391
+    },
+    "cancel_plan": {
+     "yes": 0.119,
+     "no": 0.881
+    },
+    "invoice_correction": {
+     "yes": 0.9128,
+     "no": 0.08720000000000006
+    },
+    "multiple_users": {
+     "yes": 0.2542,
+     "no": 0.7458
+    },
+    "data_export": {
+     "yes": 0.1771,
+     "no": 0.8229
+    },
+    "account_security": {
+     "yes": 0.3245,
+     "no": 0.6755
+    },
+    "price_change": {
+     "yes": 0.9087,
+     "no": 0.09130000000000005
+    },
+    "repeat_contact": {
+     "yes": 0.8657,
+     "no": 0.13429999999999997
+    },
+    "follow_up": {
+     "yes": 0.6145,
+     "no": 0.38549999999999995
+    },
+    "resolved": {
+     "yes": 0.0588,
+     "no": 0.9412
+    },
+    "outage": {
+     "yes": 0.4864,
+     "no": 0.5136000000000001
+    },
+    "owner": {
+     "customer": 0.1225,
+     "support": 0.3807,
+     "specialist": 0.4969
+    },
+    "evidence": {
+     "logs": 0.1389,
+     "payment": 0.1827,
+     "tracking": 0.6785
+    },
+    "scope": {
+     "single": 0.7798,
+     "team": 0.07,
+     "service": 0.1502
+    },
+    "remedy": {
+     "refund": 0.1464,
+     "fix": 0.3019,
+     "information": 0.5517
+    },
+    "stage": {
+     "new": 0.1227,
+     "investigating": 0.8088,
+     "resolved": 0.0686
+    },
+    "payment_state": {
+     "pending": 0.208,
+     "captured": 0.254,
+     "refunded": 0.538
+    },
+    "contact_reason": {
+     "failure": 0.3955,
+     "change": 0.2081,
+     "question": 0.3964
+    },
+    "reply_style": {
+     "apology": 0.447,
+     "instructions": 0.242,
+     "confirmation": 0.311
+    },
+    "business_impact": {
+     "0": 0.4372,
+     "1": 0.3376,
+     "2": 0.2251
+    },
+    "frustration": {
+     "0": 0.0854,
+     "1": 0.385,
+     "2": 0.5295
+    },
+    "resolution_progress": {
+     "0": 0.391,
+     "1": 0.5533,
+     "2": 0.0558
+    },
+    "clarity": {
+     "0": 0.2101,
+     "1": 0.3059,
+     "2": 0.484
+    },
+    "financial_impact": {
+     "0": 0.4859,
+     "1": 0.2909,
+     "2": 0.2232
+    },
+    "effort": {
+     "0": 0.2749,
+     "1": 0.4214,
+     "2": 0.3036
+    },
+    "retention_risk": {
+     "0": 0.1667,
+     "1": 0.7905,
+     "2": 0.0428
+    },
+    "evidence_quality": {
+     "0": 0.3558,
+     "1": 0.4609,
+     "2": 0.1832
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58762
+   }
+  }
+ ],
+ "set_aside": [
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 0,
+   "ms": 2284.2,
+   "tokens": 61056,
+   "state_chars": 3704,
+   "request_sha256": "8347a5e822123ef600c81d0d1ad68dfdabefbb5e640c836138d6c0ae7b5b8865",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3907,
+     "no": 0.6093
+    },
+    "team": {
+     "billing": 0.4161,
+     "technical": 0.1702,
+     "shipping": 0.4136
+    },
+    "urgency": {
+     "0": 0.1325,
+     "1": 0.3915,
+     "2": 0.476
+    },
+    "churn": {
+     "yes": 0.2553,
+     "no": 0.7446999999999999
+    },
+    "tone": {
+     "positive": 0.0137,
+     "neutral": 0.3412,
+     "negative": 0.6451
+    },
+    "promised": {
+     "yes": 0.6307,
+     "no": 0.36929999999999996
+    },
+    "topic": {
+     "billing": 0.1312,
+     "access": 0.0558,
+     "delivery": 0.5939,
+     "defect": 0.0801,
+     "other": 0.1389
+    },
+    "satisfaction": {
+     "0": 0.3806,
+     "1": 0.5013,
+     "2": 0.1145,
+     "3": 0.0032,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7242,
+     "no": 0.27580000000000005
+    },
+    "channel": {
+     "email": 0.5856,
+     "phone": 0.3083,
+     "chat": 0.1061
+    },
+    "credited": {
+     "yes": 0.7866,
+     "no": 0.21340000000000003
+    },
+    "complexity": {
+     "0": 0.035,
+     "1": 0.6436,
+     "2": 0.3214
+    },
+    "area": {
+     "payments": 0.0626,
+     "app": 0.1656,
+     "shipping": 0.6659,
+     "account": 0.1059
+    },
+    "deadline": {
+     "yes": 0.7609,
+     "no": 0.23909999999999998
+    },
+    "error": {
+     "yes": 0.572,
+     "no": 0.42800000000000005
+    },
+    "next_step": {
+     "reply": 0.4544,
+     "escalate": 0.3823,
+     "refund": 0.1231,
+     "close": 0.0401
+    },
+    "duplicate_charge": {
+     "yes": 0.6591,
+     "no": 0.3409
+    },
+    "late_delivery": {
+     "yes": 0.7766,
+     "no": 0.22340000000000004
+    },
+    "damaged_item": {
+     "yes": 0.4268,
+     "no": 0.5731999999999999
+    },
+    "login_failure": {
+     "yes": 0.6219,
+     "no": 0.3781
+    },
+    "workaround": {
+     "yes": 0.4855,
+     "no": 0.5145
+    },
+    "escalated": {
+     "yes": 0.7048,
+     "no": 0.2952
+    },
+    "replacement": {
+     "yes": 0.4026,
+     "no": 0.5973999999999999
+    },
+    "cancel_order": {
+     "yes": 0.1583,
+     "no": 0.8417
+    },
+    "cancel_plan": {
+     "yes": 0.1153,
+     "no": 0.8847
+    },
+    "invoice_correction": {
+     "yes": 0.9142,
+     "no": 0.08579999999999999
+    },
+    "multiple_users": {
+     "yes": 0.2492,
+     "no": 0.7508
+    },
+    "data_export": {
+     "yes": 0.174,
+     "no": 0.8260000000000001
+    },
+    "account_security": {
+     "yes": 0.3208,
+     "no": 0.6792
+    },
+    "price_change": {
+     "yes": 0.91,
+     "no": 0.08999999999999997
+    },
+    "repeat_contact": {
+     "yes": 0.8626,
+     "no": 0.13739999999999997
+    },
+    "follow_up": {
+     "yes": 0.6183,
+     "no": 0.38170000000000004
+    },
+    "resolved": {
+     "yes": 0.0593,
+     "no": 0.9407
+    },
+    "outage": {
+     "yes": 0.483,
+     "no": 0.517
+    },
+    "owner": {
+     "customer": 0.1276,
+     "support": 0.3813,
+     "specialist": 0.4912
+    },
+    "evidence": {
+     "logs": 0.1348,
+     "payment": 0.1762,
+     "tracking": 0.689
+    },
+    "scope": {
+     "single": 0.7791,
+     "team": 0.0705,
+     "service": 0.1504
+    },
+    "remedy": {
+     "refund": 0.1471,
+     "fix": 0.3019,
+     "information": 0.551
+    },
+    "stage": {
+     "new": 0.1231,
+     "investigating": 0.8084,
+     "resolved": 0.0685
+    },
+    "payment_state": {
+     "pending": 0.2137,
+     "captured": 0.2567,
+     "refunded": 0.5295
+    },
+    "contact_reason": {
+     "failure": 0.3989,
+     "change": 0.2125,
+     "question": 0.3886
+    },
+    "reply_style": {
+     "apology": 0.461,
+     "instructions": 0.2404,
+     "confirmation": 0.2987
+    },
+    "business_impact": {
+     "0": 0.431,
+     "1": 0.3396,
+     "2": 0.2293
+    },
+    "frustration": {
+     "0": 0.0884,
+     "1": 0.3877,
+     "2": 0.5239
+    },
+    "resolution_progress": {
+     "0": 0.3957,
+     "1": 0.5475,
+     "2": 0.0568
+    },
+    "clarity": {
+     "0": 0.2109,
+     "1": 0.3041,
+     "2": 0.485
+    },
+    "financial_impact": {
+     "0": 0.4893,
+     "1": 0.2945,
+     "2": 0.2163
+    },
+    "effort": {
+     "0": 0.274,
+     "1": 0.4236,
+     "2": 0.3024
+    },
+    "retention_risk": {
+     "0": 0.1666,
+     "1": 0.7928,
+     "2": 0.0407
+    },
+    "evidence_quality": {
+     "0": 0.3525,
+     "1": 0.4687,
+     "2": 0.1788
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58762
+   },
+   "busy": [
+    "process (144%)",
+    "process (60%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 1,
+   "ms": 2189.5,
+   "tokens": 61056,
+   "state_chars": 3704,
+   "request_sha256": "4a870e3ab60b7c45c328b7d4bdf5e7e90df750ca1936d648c7789613476a3e37",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3884,
+     "no": 0.6115999999999999
+    },
+    "team": {
+     "billing": 0.4138,
+     "technical": 0.1741,
+     "shipping": 0.4121
+    },
+    "urgency": {
+     "0": 0.1364,
+     "1": 0.394,
+     "2": 0.4696
+    },
+    "churn": {
+     "yes": 0.2485,
+     "no": 0.7515000000000001
+    },
+    "tone": {
+     "positive": 0.0143,
+     "neutral": 0.3501,
+     "negative": 0.6356
+    },
+    "promised": {
+     "yes": 0.6315,
+     "no": 0.36850000000000005
+    },
+    "topic": {
+     "billing": 0.1376,
+     "access": 0.0581,
+     "delivery": 0.5779,
+     "defect": 0.0834,
+     "other": 0.143
+    },
+    "satisfaction": {
+     "0": 0.3793,
+     "1": 0.5025,
+     "2": 0.1147,
+     "3": 0.0032,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7278,
+     "no": 0.2722
+    },
+    "channel": {
+     "email": 0.5926,
+     "phone": 0.2927,
+     "chat": 0.1146
+    },
+    "credited": {
+     "yes": 0.7797,
+     "no": 0.22030000000000005
+    },
+    "complexity": {
+     "0": 0.0357,
+     "1": 0.6316,
+     "2": 0.3326
+    },
+    "area": {
+     "payments": 0.0638,
+     "app": 0.17,
+     "shipping": 0.6571,
+     "account": 0.1091
+    },
+    "deadline": {
+     "yes": 0.7581,
+     "no": 0.2419
+    },
+    "error": {
+     "yes": 0.5688,
+     "no": 0.4312
+    },
+    "next_step": {
+     "reply": 0.4582,
+     "escalate": 0.3799,
+     "refund": 0.1239,
+     "close": 0.0381
+    },
+    "duplicate_charge": {
+     "yes": 0.6596,
+     "no": 0.34040000000000004
+    },
+    "late_delivery": {
+     "yes": 0.7609,
+     "no": 0.23909999999999998
+    },
+    "damaged_item": {
+     "yes": 0.4399,
+     "no": 0.5601
+    },
+    "login_failure": {
+     "yes": 0.6151,
+     "no": 0.3849
+    },
+    "workaround": {
+     "yes": 0.4894,
+     "no": 0.5105999999999999
+    },
+    "escalated": {
+     "yes": 0.711,
+     "no": 0.28900000000000003
+    },
+    "replacement": {
+     "yes": 0.4082,
+     "no": 0.5918
+    },
+    "cancel_order": {
+     "yes": 0.1528,
+     "no": 0.8472
+    },
+    "cancel_plan": {
+     "yes": 0.1144,
+     "no": 0.8855999999999999
+    },
+    "invoice_correction": {
+     "yes": 0.9142,
+     "no": 0.08579999999999999
+    },
+    "multiple_users": {
+     "yes": 0.2548,
+     "no": 0.7452
+    },
+    "data_export": {
+     "yes": 0.1735,
+     "no": 0.8265
+    },
+    "account_security": {
+     "yes": 0.3272,
+     "no": 0.6728000000000001
+    },
+    "price_change": {
+     "yes": 0.91,
+     "no": 0.08999999999999997
+    },
+    "repeat_contact": {
+     "yes": 0.8628,
+     "no": 0.1372
+    },
+    "follow_up": {
+     "yes": 0.6175,
+     "no": 0.38249999999999995
+    },
+    "resolved": {
+     "yes": 0.0597,
+     "no": 0.9403
+    },
+    "outage": {
+     "yes": 0.4888,
+     "no": 0.5112
+    },
+    "owner": {
+     "customer": 0.1165,
+     "support": 0.3825,
+     "specialist": 0.5011
+    },
+    "evidence": {
+     "logs": 0.1348,
+     "payment": 0.1737,
+     "tracking": 0.6915
+    },
+    "scope": {
+     "single": 0.7891,
+     "team": 0.0669,
+     "service": 0.1441
+    },
+    "remedy": {
+     "refund": 0.1403,
+     "fix": 0.3025,
+     "information": 0.5573
+    },
+    "stage": {
+     "new": 0.1227,
+     "investigating": 0.8064,
+     "resolved": 0.0709
+    },
+    "payment_state": {
+     "pending": 0.2089,
+     "captured": 0.2551,
+     "refunded": 0.5361
+    },
+    "contact_reason": {
+     "failure": 0.3938,
+     "change": 0.2095,
+     "question": 0.3968
+    },
+    "reply_style": {
+     "apology": 0.4588,
+     "instructions": 0.2445,
+     "confirmation": 0.2967
+    },
+    "business_impact": {
+     "0": 0.4378,
+     "1": 0.3361,
+     "2": 0.2262
+    },
+    "frustration": {
+     "0": 0.0866,
+     "1": 0.3889,
+     "2": 0.5245
+    },
+    "resolution_progress": {
+     "0": 0.3899,
+     "1": 0.5537,
+     "2": 0.0563
+    },
+    "clarity": {
+     "0": 0.2033,
+     "1": 0.3033,
+     "2": 0.4934
+    },
+    "financial_impact": {
+     "0": 0.4891,
+     "1": 0.2949,
+     "2": 0.216
+    },
+    "effort": {
+     "0": 0.2807,
+     "1": 0.4257,
+     "2": 0.2936
+    },
+    "retention_risk": {
+     "0": 0.169,
+     "1": 0.788,
+     "2": 0.043
+    },
+    "evidence_quality": {
+     "0": 0.349,
+     "1": 0.4694,
+     "2": 0.1816
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58763
+   },
+   "busy": [
+    "process (60%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 5,
+   "ms": 2331.05,
+   "tokens": 61006,
+   "state_chars": 3704,
+   "request_sha256": "ed073808de07a5df33aa2f3061a19f4924161665d04cf1cc4062d61ae5f45eec",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3916,
+     "no": 0.6084
+    },
+    "team": {
+     "billing": 0.4147,
+     "technical": 0.1687,
+     "shipping": 0.4167
+    },
+    "urgency": {
+     "0": 0.1371,
+     "1": 0.3887,
+     "2": 0.4742
+    },
+    "churn": {
+     "yes": 0.2543,
+     "no": 0.7457
+    },
+    "tone": {
+     "positive": 0.0157,
+     "neutral": 0.3596,
+     "negative": 0.6247
+    },
+    "promised": {
+     "yes": 0.6288,
+     "no": 0.3712
+    },
+    "topic": {
+     "billing": 0.1324,
+     "access": 0.0568,
+     "delivery": 0.5864,
+     "defect": 0.0846,
+     "other": 0.1398
+    },
+    "satisfaction": {
+     "0": 0.3781,
+     "1": 0.5021,
+     "2": 0.1161,
+     "3": 0.0033,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.727,
+     "no": 0.273
+    },
+    "channel": {
+     "email": 0.6075,
+     "phone": 0.2792,
+     "chat": 0.1133
+    },
+    "credited": {
+     "yes": 0.7789,
+     "no": 0.22109999999999996
+    },
+    "complexity": {
+     "0": 0.036,
+     "1": 0.6407,
+     "2": 0.3233
+    },
+    "area": {
+     "payments": 0.0655,
+     "app": 0.1692,
+     "shipping": 0.6601,
+     "account": 0.1052
+    },
+    "deadline": {
+     "yes": 0.7524,
+     "no": 0.24760000000000004
+    },
+    "error": {
+     "yes": 0.5758,
+     "no": 0.4242
+    },
+    "next_step": {
+     "reply": 0.4546,
+     "escalate": 0.3786,
+     "refund": 0.1264,
+     "close": 0.0405
+    },
+    "duplicate_charge": {
+     "yes": 0.6594,
+     "no": 0.3406
+    },
+    "late_delivery": {
+     "yes": 0.7735,
+     "no": 0.22650000000000003
+    },
+    "damaged_item": {
+     "yes": 0.4396,
+     "no": 0.5604
+    },
+    "login_failure": {
+     "yes": 0.6152,
+     "no": 0.38480000000000003
+    },
+    "workaround": {
+     "yes": 0.4874,
+     "no": 0.5126
+    },
+    "escalated": {
+     "yes": 0.7026,
+     "no": 0.2974
+    },
+    "replacement": {
+     "yes": 0.386,
+     "no": 0.614
+    },
+    "cancel_order": {
+     "yes": 0.1572,
+     "no": 0.8428
+    },
+    "cancel_plan": {
+     "yes": 0.1173,
+     "no": 0.8827
+    },
+    "invoice_correction": {
+     "yes": 0.9135,
+     "no": 0.08650000000000002
+    },
+    "multiple_users": {
+     "yes": 0.2495,
+     "no": 0.7505
+    },
+    "data_export": {
+     "yes": 0.1708,
+     "no": 0.8291999999999999
+    },
+    "account_security": {
+     "yes": 0.3252,
+     "no": 0.6748000000000001
+    },
+    "price_change": {
+     "yes": 0.9096,
+     "no": 0.09040000000000004
+    },
+    "repeat_contact": {
+     "yes": 0.864,
+     "no": 0.136
+    },
+    "follow_up": {
+     "yes": 0.6174,
+     "no": 0.38260000000000005
+    },
+    "resolved": {
+     "yes": 0.0612,
+     "no": 0.9388
+    },
+    "outage": {
+     "yes": 0.492,
+     "no": 0.508
+    },
+    "owner": {
+     "customer": 0.1285,
+     "support": 0.3766,
+     "specialist": 0.4949
+    },
+    "evidence": {
+     "logs": 0.1361,
+     "payment": 0.1784,
+     "tracking": 0.6855
+    },
+    "scope": {
+     "single": 0.7814,
+     "team": 0.0705,
+     "service": 0.1481
+    },
+    "remedy": {
+     "refund": 0.1454,
+     "fix": 0.3015,
+     "information": 0.5531
+    },
+    "stage": {
+     "new": 0.1259,
+     "investigating": 0.8036,
+     "resolved": 0.0706
+    },
+    "payment_state": {
+     "pending": 0.2088,
+     "captured": 0.2544,
+     "refunded": 0.5368
+    },
+    "contact_reason": {
+     "failure": 0.3925,
+     "change": 0.2115,
+     "question": 0.396
+    },
+    "reply_style": {
+     "apology": 0.4503,
+     "instructions": 0.2475,
+     "confirmation": 0.3022
+    },
+    "business_impact": {
+     "0": 0.4405,
+     "1": 0.34,
+     "2": 0.2195
+    },
+    "frustration": {
+     "0": 0.0903,
+     "1": 0.3949,
+     "2": 0.5148
+    },
+    "resolution_progress": {
+     "0": 0.3964,
+     "1": 0.5454,
+     "2": 0.0582
+    },
+    "clarity": {
+     "0": 0.2108,
+     "1": 0.3065,
+     "2": 0.4827
+    },
+    "financial_impact": {
+     "0": 0.4866,
+     "1": 0.297,
+     "2": 0.2164
+    },
+    "effort": {
+     "0": 0.2782,
+     "1": 0.4255,
+     "2": 0.2963
+    },
+    "retention_risk": {
+     "0": 0.173,
+     "1": 0.7847,
+     "2": 0.0423
+    },
+    "evidence_quality": {
+     "0": 0.359,
+     "1": 0.4604,
+     "2": 0.1807
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58713
+   },
+   "busy": [
+    "process (50%)",
+    "process (130%)",
+    "process (60%)",
+    "process (94%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 6,
+   "ms": 2251.92,
+   "tokens": 61156,
+   "state_chars": 3704,
+   "request_sha256": "df3cff1c622911ed4d308f442ba223ff98d5420b24e561b8703f12a93bb71861",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3908,
+     "no": 0.6092
+    },
+    "team": {
+     "billing": 0.4168,
+     "technical": 0.171,
+     "shipping": 0.4122
+    },
+    "urgency": {
+     "0": 0.1344,
+     "1": 0.3961,
+     "2": 0.4696
+    },
+    "churn": {
+     "yes": 0.2567,
+     "no": 0.7433000000000001
+    },
+    "tone": {
+     "positive": 0.0137,
+     "neutral": 0.3394,
+     "negative": 0.6469
+    },
+    "promised": {
+     "yes": 0.6309,
+     "no": 0.3691
+    },
+    "topic": {
+     "billing": 0.1302,
+     "access": 0.0557,
+     "delivery": 0.5963,
+     "defect": 0.0798,
+     "other": 0.1381
+    },
+    "satisfaction": {
+     "0": 0.3857,
+     "1": 0.4992,
+     "2": 0.1118,
+     "3": 0.003,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7282,
+     "no": 0.27180000000000004
+    },
+    "channel": {
+     "email": 0.6009,
+     "phone": 0.2882,
+     "chat": 0.1109
+    },
+    "credited": {
+     "yes": 0.7834,
+     "no": 0.21660000000000001
+    },
+    "complexity": {
+     "0": 0.0349,
+     "1": 0.6367,
+     "2": 0.3284
+    },
+    "area": {
+     "payments": 0.0633,
+     "app": 0.1674,
+     "shipping": 0.6652,
+     "account": 0.1041
+    },
+    "deadline": {
+     "yes": 0.7597,
+     "no": 0.24029999999999996
+    },
+    "error": {
+     "yes": 0.5747,
+     "no": 0.4253
+    },
+    "next_step": {
+     "reply": 0.4625,
+     "escalate": 0.3782,
+     "refund": 0.1221,
+     "close": 0.0373
+    },
+    "duplicate_charge": {
+     "yes": 0.6667,
+     "no": 0.33330000000000004
+    },
+    "late_delivery": {
+     "yes": 0.7624,
+     "no": 0.23760000000000003
+    },
+    "damaged_item": {
+     "yes": 0.437,
+     "no": 0.563
+    },
+    "login_failure": {
+     "yes": 0.6161,
+     "no": 0.3839
+    },
+    "workaround": {
+     "yes": 0.4865,
+     "no": 0.5135000000000001
+    },
+    "escalated": {
+     "yes": 0.7095,
+     "no": 0.2905
+    },
+    "replacement": {
+     "yes": 0.4114,
+     "no": 0.5886
+    },
+    "cancel_order": {
+     "yes": 0.1583,
+     "no": 0.8417
+    },
+    "cancel_plan": {
+     "yes": 0.1149,
+     "no": 0.8851
+    },
+    "invoice_correction": {
+     "yes": 0.9134,
+     "no": 0.08660000000000001
+    },
+    "multiple_users": {
+     "yes": 0.253,
+     "no": 0.747
+    },
+    "data_export": {
+     "yes": 0.1742,
+     "no": 0.8258
+    },
+    "account_security": {
+     "yes": 0.3233,
+     "no": 0.6767000000000001
+    },
+    "price_change": {
+     "yes": 0.9111,
+     "no": 0.08889999999999998
+    },
+    "repeat_contact": {
+     "yes": 0.8675,
+     "no": 0.13249999999999995
+    },
+    "follow_up": {
+     "yes": 0.6154,
+     "no": 0.38460000000000005
+    },
+    "resolved": {
+     "yes": 0.0589,
+     "no": 0.9411
+    },
+    "outage": {
+     "yes": 0.4873,
+     "no": 0.5126999999999999
+    },
+    "owner": {
+     "customer": 0.1213,
+     "support": 0.383,
+     "specialist": 0.4956
+    },
+    "evidence": {
+     "logs": 0.1364,
+     "payment": 0.1749,
+     "tracking": 0.6887
+    },
+    "scope": {
+     "single": 0.792,
+     "team": 0.0654,
+     "service": 0.1426
+    },
+    "remedy": {
+     "refund": 0.1459,
+     "fix": 0.2962,
+     "information": 0.558
+    },
+    "stage": {
+     "new": 0.1208,
+     "investigating": 0.8087,
+     "resolved": 0.0705
+    },
+    "payment_state": {
+     "pending": 0.2097,
+     "captured": 0.2538,
+     "refunded": 0.5365
+    },
+    "contact_reason": {
+     "failure": 0.3862,
+     "change": 0.2079,
+     "question": 0.4059
+    },
+    "reply_style": {
+     "apology": 0.4625,
+     "instructions": 0.2438,
+     "confirmation": 0.2937
+    },
+    "business_impact": {
+     "0": 0.4382,
+     "1": 0.338,
+     "2": 0.2238
+    },
+    "frustration": {
+     "0": 0.0843,
+     "1": 0.3852,
+     "2": 0.5305
+    },
+    "resolution_progress": {
+     "0": 0.3886,
+     "1": 0.556,
+     "2": 0.0554
+    },
+    "clarity": {
+     "0": 0.2104,
+     "1": 0.3057,
+     "2": 0.4838
+    },
+    "financial_impact": {
+     "0": 0.4934,
+     "1": 0.2943,
+     "2": 0.2123
+    },
+    "effort": {
+     "0": 0.2786,
+     "1": 0.424,
+     "2": 0.2973
+    },
+    "retention_risk": {
+     "0": 0.1701,
+     "1": 0.7878,
+     "2": 0.0421
+    },
+    "evidence_quality": {
+     "0": 0.3554,
+     "1": 0.4621,
+     "2": 0.1825
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58861
+   },
+   "busy": [
+    "process (62%)",
+    "process (66%)",
+    "process (60%)",
+    "process (83%)",
+    "process (99%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 7,
+   "ms": 2207.69,
+   "tokens": 61156,
+   "state_chars": 3704,
+   "request_sha256": "7a6703af9873395295d9a7be325a277e65a66293169368744b1fb19b30ce835d",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.3955,
+     "no": 0.6045
+    },
+    "team": {
+     "billing": 0.4211,
+     "technical": 0.1675,
+     "shipping": 0.4114
+    },
+    "urgency": {
+     "0": 0.1334,
+     "1": 0.3984,
+     "2": 0.4683
+    },
+    "churn": {
+     "yes": 0.2493,
+     "no": 0.7507
+    },
+    "tone": {
+     "positive": 0.0143,
+     "neutral": 0.3457,
+     "negative": 0.64
+    },
+    "promised": {
+     "yes": 0.6276,
+     "no": 0.37239999999999995
+    },
+    "topic": {
+     "billing": 0.1364,
+     "access": 0.0559,
+     "delivery": 0.5836,
+     "defect": 0.0831,
+     "other": 0.1409
+    },
+    "satisfaction": {
+     "0": 0.3773,
+     "1": 0.5048,
+     "2": 0.1144,
+     "3": 0.0032,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7342,
+     "no": 0.26580000000000004
+    },
+    "channel": {
+     "email": 0.611,
+     "phone": 0.2779,
+     "chat": 0.1111
+    },
+    "credited": {
+     "yes": 0.7886,
+     "no": 0.21140000000000003
+    },
+    "complexity": {
+     "0": 0.0353,
+     "1": 0.6347,
+     "2": 0.33
+    },
+    "area": {
+     "payments": 0.0639,
+     "app": 0.1698,
+     "shipping": 0.6596,
+     "account": 0.1067
+    },
+    "deadline": {
+     "yes": 0.7644,
+     "no": 0.23560000000000003
+    },
+    "error": {
+     "yes": 0.5694,
+     "no": 0.4306
+    },
+    "next_step": {
+     "reply": 0.4575,
+     "escalate": 0.3791,
+     "refund": 0.1255,
+     "close": 0.0379
+    },
+    "duplicate_charge": {
+     "yes": 0.6576,
+     "no": 0.34240000000000004
+    },
+    "late_delivery": {
+     "yes": 0.7661,
+     "no": 0.2339
+    },
+    "damaged_item": {
+     "yes": 0.4377,
+     "no": 0.5623
+    },
+    "login_failure": {
+     "yes": 0.6184,
+     "no": 0.38160000000000005
+    },
+    "workaround": {
+     "yes": 0.4874,
+     "no": 0.5126
+    },
+    "escalated": {
+     "yes": 0.7102,
+     "no": 0.28979999999999995
+    },
+    "replacement": {
+     "yes": 0.3993,
+     "no": 0.6007
+    },
+    "cancel_order": {
+     "yes": 0.1533,
+     "no": 0.8467
+    },
+    "cancel_plan": {
+     "yes": 0.1111,
+     "no": 0.8889
+    },
+    "invoice_correction": {
+     "yes": 0.9137,
+     "no": 0.08630000000000004
+    },
+    "multiple_users": {
+     "yes": 0.2446,
+     "no": 0.7554
+    },
+    "data_export": {
+     "yes": 0.1721,
+     "no": 0.8279
+    },
+    "account_security": {
+     "yes": 0.3216,
+     "no": 0.6784
+    },
+    "price_change": {
+     "yes": 0.9098,
+     "no": 0.09019999999999995
+    },
+    "repeat_contact": {
+     "yes": 0.8654,
+     "no": 0.13460000000000005
+    },
+    "follow_up": {
+     "yes": 0.6126,
+     "no": 0.38739999999999997
+    },
+    "resolved": {
+     "yes": 0.0591,
+     "no": 0.9409
+    },
+    "outage": {
+     "yes": 0.4833,
+     "no": 0.5166999999999999
+    },
+    "owner": {
+     "customer": 0.123,
+     "support": 0.3855,
+     "specialist": 0.4914
+    },
+    "evidence": {
+     "logs": 0.1348,
+     "payment": 0.1857,
+     "tracking": 0.6795
+    },
+    "scope": {
+     "single": 0.7908,
+     "team": 0.0635,
+     "service": 0.1457
+    },
+    "remedy": {
+     "refund": 0.1454,
+     "fix": 0.3031,
+     "information": 0.5515
+    },
+    "stage": {
+     "new": 0.1197,
+     "investigating": 0.8092,
+     "resolved": 0.0711
+    },
+    "payment_state": {
+     "pending": 0.2138,
+     "captured": 0.2551,
+     "refunded": 0.5311
+    },
+    "contact_reason": {
+     "failure": 0.3831,
+     "change": 0.2083,
+     "question": 0.4086
+    },
+    "reply_style": {
+     "apology": 0.4585,
+     "instructions": 0.2418,
+     "confirmation": 0.2997
+    },
+    "business_impact": {
+     "0": 0.4387,
+     "1": 0.3387,
+     "2": 0.2226
+    },
+    "frustration": {
+     "0": 0.0885,
+     "1": 0.3895,
+     "2": 0.522
+    },
+    "resolution_progress": {
+     "0": 0.393,
+     "1": 0.5512,
+     "2": 0.0558
+    },
+    "clarity": {
+     "0": 0.2023,
+     "1": 0.2988,
+     "2": 0.4988
+    },
+    "financial_impact": {
+     "0": 0.4875,
+     "1": 0.2994,
+     "2": 0.2131
+    },
+    "effort": {
+     "0": 0.2791,
+     "1": 0.4266,
+     "2": 0.2943
+    },
+    "retention_risk": {
+     "0": 0.1696,
+     "1": 0.7895,
+     "2": 0.0409
+    },
+    "evidence_quality": {
+     "0": 0.357,
+     "1": 0.4592,
+     "2": 0.1838
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58861
+   },
+   "busy": [
+    "process (60%)",
+    "process (92%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 50,
+   "rep": 8,
+   "ms": 2200.71,
+   "tokens": 61006,
+   "state_chars": 3704,
+   "request_sha256": "5a9ec9c0ba31674d9b08083ec350e967183717993a4a90721877cb5cec738e7c",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.4002,
+     "no": 0.5998
+    },
+    "team": {
+     "billing": 0.4177,
+     "technical": 0.167,
+     "shipping": 0.4153
+    },
+    "urgency": {
+     "0": 0.1342,
+     "1": 0.391,
+     "2": 0.4747
+    },
+    "churn": {
+     "yes": 0.2549,
+     "no": 0.7451
+    },
+    "tone": {
+     "positive": 0.0145,
+     "neutral": 0.3539,
+     "negative": 0.6316
+    },
+    "promised": {
+     "yes": 0.628,
+     "no": 0.372
+    },
+    "topic": {
+     "billing": 0.1319,
+     "access": 0.0563,
+     "delivery": 0.5906,
+     "defect": 0.0826,
+     "other": 0.1386
+    },
+    "satisfaction": {
+     "0": 0.3802,
+     "1": 0.5013,
+     "2": 0.1149,
+     "3": 0.0032,
+     "4": 0.0004
+    },
+    "reference": {
+     "yes": 0.7261,
+     "no": 0.27390000000000003
+    },
+    "channel": {
+     "email": 0.6007,
+     "phone": 0.2839,
+     "chat": 0.1154
+    },
+    "credited": {
+     "yes": 0.7906,
+     "no": 0.20940000000000003
+    },
+    "complexity": {
+     "0": 0.0357,
+     "1": 0.6433,
+     "2": 0.3209
+    },
+    "area": {
+     "payments": 0.0644,
+     "app": 0.1689,
+     "shipping": 0.6628,
+     "account": 0.1039
+    },
+    "deadline": {
+     "yes": 0.7589,
+     "no": 0.24109999999999998
+    },
+    "error": {
+     "yes": 0.5705,
+     "no": 0.4295
+    },
+    "next_step": {
+     "reply": 0.4556,
+     "escalate": 0.379,
+     "refund": 0.1258,
+     "close": 0.0396
+    },
+    "duplicate_charge": {
+     "yes": 0.6606,
+     "no": 0.33940000000000003
+    },
+    "late_delivery": {
+     "yes": 0.7784,
+     "no": 0.22160000000000002
+    },
+    "damaged_item": {
+     "yes": 0.4377,
+     "no": 0.5623
+    },
+    "login_failure": {
+     "yes": 0.6156,
+     "no": 0.38439999999999996
+    },
+    "workaround": {
+     "yes": 0.4921,
+     "no": 0.5079
+    },
+    "escalated": {
+     "yes": 0.704,
+     "no": 0.29600000000000004
+    },
+    "replacement": {
+     "yes": 0.4152,
+     "no": 0.5848
+    },
+    "cancel_order": {
+     "yes": 0.1572,
+     "no": 0.8428
+    },
+    "cancel_plan": {
+     "yes": 0.1174,
+     "no": 0.8826
+    },
+    "invoice_correction": {
+     "yes": 0.9114,
+     "no": 0.08860000000000001
+    },
+    "multiple_users": {
+     "yes": 0.2511,
+     "no": 0.7489
+    },
+    "data_export": {
+     "yes": 0.1704,
+     "no": 0.8296
+    },
+    "account_security": {
+     "yes": 0.3306,
+     "no": 0.6694
+    },
+    "price_change": {
+     "yes": 0.9105,
+     "no": 0.08950000000000002
+    },
+    "repeat_contact": {
+     "yes": 0.8648,
+     "no": 0.1352
+    },
+    "follow_up": {
+     "yes": 0.6131,
+     "no": 0.3869
+    },
+    "resolved": {
+     "yes": 0.0619,
+     "no": 0.9381
+    },
+    "outage": {
+     "yes": 0.4842,
+     "no": 0.5158
+    },
+    "owner": {
+     "customer": 0.1293,
+     "support": 0.3807,
+     "specialist": 0.49
+    },
+    "evidence": {
+     "logs": 0.1325,
+     "payment": 0.1773,
+     "tracking": 0.6902
+    },
+    "scope": {
+     "single": 0.7714,
+     "team": 0.0749,
+     "service": 0.1537
+    },
+    "remedy": {
+     "refund": 0.1529,
+     "fix": 0.3025,
+     "information": 0.5446
+    },
+    "stage": {
+     "new": 0.124,
+     "investigating": 0.8049,
+     "resolved": 0.0711
+    },
+    "payment_state": {
+     "pending": 0.2083,
+     "captured": 0.2573,
+     "refunded": 0.5345
+    },
+    "contact_reason": {
+     "failure": 0.389,
+     "change": 0.2157,
+     "question": 0.3953
+    },
+    "reply_style": {
+     "apology": 0.4516,
+     "instructions": 0.2418,
+     "confirmation": 0.3065
+    },
+    "business_impact": {
+     "0": 0.4274,
+     "1": 0.3406,
+     "2": 0.232
+    },
+    "frustration": {
+     "0": 0.0856,
+     "1": 0.3908,
+     "2": 0.5237
+    },
+    "resolution_progress": {
+     "0": 0.3966,
+     "1": 0.5431,
+     "2": 0.0603
+    },
+    "clarity": {
+     "0": 0.2118,
+     "1": 0.3068,
+     "2": 0.4814
+    },
+    "financial_impact": {
+     "0": 0.4851,
+     "1": 0.2964,
+     "2": 0.2185
+    },
+    "effort": {
+     "0": 0.2751,
+     "1": 0.424,
+     "2": 0.301
+    },
+    "retention_risk": {
+     "0": 0.1702,
+     "1": 0.7871,
+     "2": 0.0427
+    },
+    "evidence_quality": {
+     "0": 0.3525,
+     "1": 0.4664,
+     "2": 0.1812
+    }
+   },
+   "problems": [],
+   "extra": {
+    "prompt_eval_cached_count": 58713
+   },
+   "busy": [
+    "process (52%)",
+    "process (92%)",
+    "process (95%)",
+    "process (98%)"
+   ]
+  }
+ ],
+ "errors": [],
+ "complete": true,
+ "busy": [],
+ "activity_errors": [],
+ "end": {
+  "time": "2026-11-30T23:27:24+07:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by Hermes, runningboardd, runningboardd, runningboardd, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 6144.00M  used = 5010.81M  free = 1133.19M  (encrypted)",
+  "memory_free_pct": "42%",
+  "load_avg": [
+   2.54052734375,
+   2.5439453125,
+   2.4736328125
+  ]
+ },
+ "memory": {
+  "self": {
+   "phys_footprint": 20988384,
+   "lifetime_max_phys_footprint": 21037560
+  },
+  "server": {
+   "phys_footprint": 17088749128,
+   "lifetime_max_phys_footprint": 19078962760
+  },
+  "engine_peak_sampled": 18257584168,
+  "engine_now": {
+   "server_phys_footprint": 14189312,
+   "runner_phys_footprint": 17088749128,
+   "total_phys_footprint": 17102938440
+  }
+ },
+ "summary": {
+  "1000x1": {
+   "median_ms": 432.34,
+   "median_ci_ms": [
+    425.86,
+    438.45
+   ],
+   "n": 6,
+   "min_ms": 425.86,
+   "max_ms": 438.45,
+   "tokens": 1217
+  },
+  "1000x50": {
+   "median_ms": 2208.37,
+   "median_ci_ms": [
+    2200.84,
+    2300.37
+   ],
+   "n": 6,
+   "min_ms": 2200.84,
+   "max_ms": 2300.37,
+   "tokens": 61056
+  }
+ },
+ "stopped": {
+  "1000x1": "settled",
+  "1000x50": "settled"
+ }
+}

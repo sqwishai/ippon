@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sqwishai/ippon",
+  "title": "ippon",
+  "description": "Ask local decision models on your Mac and get every answer's probability",
+  "repository": {
+    "url": "https://github.com/sqwishai/ippon",
+    "source": "github"
+  },
+  "version": "0.3.3",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "ippon",
+      "version": "0.3.3",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "valueHint": "model",
+          "description": "A model downloaded with ippon pull, such as kettei-core:q8",
+          "default": "kettei-core:q8",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}
