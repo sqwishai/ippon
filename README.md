@@ -14,6 +14,7 @@
 
 Give your agent harness a System 1. Local decision models on your Mac's GPU, for text, images, audio and video.
 
+**TL;DR:**
 - Down to 15 ms for 100 tokens of text, 39 ms audio, 179 ms image and 828 ms video on an M5 Pro
 - 4x faster than the models' own code (up to 41x), 3.4x faster than llama.cpp (up to 24x), 55% faster
   than oMLX (up to 11x) and 34% faster than Ollama (up to 2.9x), on average over every model and workload we timed
