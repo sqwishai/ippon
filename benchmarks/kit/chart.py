@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from html import escape
 from pathlib import Path
 
@@ -201,22 +201,28 @@ def hero_svg(
     return "".join(parts)
 
 
-def memory(campaign: str = s.MEMORY_CAMPAIGN) -> list[tuple[str, float, int, int]]:
-    """Ollama's highest memory against ippon's on the same builds, as the geometric mean over the memory campaign's
-    Ollama pairs, each server's highest footprint over every workload of the round: (runtime, ratio, builds, builds),
-    ippon first at 1, the hero chart's rows. oMLX runs the same MLX checkpoints as ippon and needs about 10% more, which
-    the README says in a sentence rather than a bar."""
-    folder = s.ROOT / "benchmarks/results" / campaign
+def memory(campaigns: Sequence[str] = s.MEMORY_CAMPAIGNS) -> list[tuple[str, float, int, int]]:
+    """Ollama's highest memory against ippon's on the same builds, as the geometric mean over the Ollama pairs of
+    `campaigns`, each pair from the first campaign that ran both its arms, and each server's highest footprint over
+    every workload of that campaign's rounds: (runtime, ratio, builds, builds), ippon first at 1, the hero chart's rows.
+    oMLX runs the same MLX checkpoints as ippon and needs about 10% more, which the README says in a sentence rather
+    than a bar."""
+    folders = [s.ROOT / "benchmarks/results" / campaign for campaign in campaigns]
 
-    def peak(engine: str) -> float:
+    def peak(folder: Path, engine: str) -> float:
         runs = [json.loads(f.read_text()) for f in folder.glob(f"r*/{engine}.*.json")]
         return max(r["memory"]["server"]["lifetime_max_phys_footprint"] for r in runs if r.get("complete"))
 
-    present = {f.name.rpartition(".")[0].rpartition(".")[0] for f in folder.glob("r*/*.json")}
+    def present(folder: Path) -> set[str]:  # the engines with a workload's file: <engine>.<workload>.json
+        return {f.name.rpartition(".")[0].rpartition(".")[0] for f in folder.glob("r*/*.json")}
+
     ratios: dict[str, list[float]] = {}
     for group, _, other, ours in s.PAIRS:
-        if group == "ollama" and other in present and ours in present:
-            ratios.setdefault("Ollama", []).append(peak(other) / peak(ours))
+        if group != "ollama":
+            continue
+        ran = next((folder for folder in folders if {other, ours} <= present(folder)), None)
+        if ran is not None:
+            ratios.setdefault("Ollama", []).append(peak(ran, other) / peak(ran, ours))
     rows = [(name, s.gmean(v) or 1.0, len(v), len(v)) for name, v in ratios.items()]
     return [("ippon", 1.0, 0, 0), *sorted(rows, key=lambda row: row[1])]
 
