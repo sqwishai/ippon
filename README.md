@@ -43,7 +43,7 @@ Paste the prompt below into Claude Code, Codex, Cursor, OpenCode, Pi or Hermes. 
 decision model that fits what you want judged and your Mac, and shows it answering.
 
 <details>
-<summary><kbd>Copy: give it to your agent to run ippon</kbd></summary>
+<summary><b>Copy the prompt</b></summary>
 
 ```text
 Set up ippon on this Mac, the runtime for local decision models at
