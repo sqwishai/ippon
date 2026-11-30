@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`ippon opencode` works with OpenCode 2** - OpenCode 2 runs every session through a background service of its
+  own, started with another environment, so the session's commands and MCP servers never saw the server ippon
+  started for it. Its `ippon decide --server` then started a second server, and without `ippon setup` OpenCode had
+  no ippon tools. `ippon opencode` now starts OpenCode 2 on a private server (`--standalone`) that has the
+  session's environment. Older OpenCode starts as before.
+
 ## 0.3.3 (30 November 2026)
 
 - **`ippon update` updates ippon** - it upgrades ippon the way it was installed, with uv for the installer's

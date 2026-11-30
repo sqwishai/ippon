@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -129,13 +130,26 @@ def _codex(mcp: list[str], args: Sequence[str], env: Mapping[str, str], folder: 
     return Plan(argv)
 
 
+def _opencode_service() -> bool:
+    """Whether this OpenCode hands its sessions to a background service, as OpenCode 2 does: one started on its own,
+    whose environment is not the session's, so neither IPPON_URL, the session's `ippon` nor OPENCODE_CONFIG_CONTENT
+    reaches the session's commands and MCP servers. `opencode --standalone` runs a private server in the session's
+    environment instead. False for an older OpenCode, or one whose version can't be read, which then starts as it is."""
+    try:
+        said = subprocess.run(["opencode", "--version"], capture_output=True, text=True, timeout=10, check=False).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    major = re.search(r"(\d+)\.\d+", said)  # "opencode v2.4.3", or "2.4.3"
+    return major is not None and int(major.group(1)) >= 2
+
+
 def _opencode(mcp: list[str], args: Sequence[str], env: Mapping[str, str], folder: Path) -> Plan:
     # OpenCode 1.x reads `mcp.NAME` and `plugin` and its later versions still do, migrating them
     config: dict[str, Any] = {
         "$schema": "https://opencode.ai/config.json",
         "mcp": {"ippon": _opencode_server(mcp)},
     }
-    made = Plan(["opencode", *args])
+    made = Plan(["opencode", *(["--standalone"] if _opencode_service() else []), *args])
     made.env["OPENCODE_CONFIG_CONTENT"] = json.dumps(config)
     return made
 

@@ -507,6 +507,9 @@ import json, os, shutil, sys
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import url2pathname
+if sys.argv[1:] == ["--version"]:  # the version an agent's launch asks for first (OpenCode's)
+    print(os.environ.get("FAKE_VERSION", ""))
+    sys.exit(0)
 config = json.loads(os.environ.get("OPENCODE_CONFIG_CONTENT", "{{}}"))
 plugins = [url2pathname(urlparse(p).path) for p in config.get("plugin", [])]
 paths = [a for a in sys.argv[1:] if os.path.isfile(a)] + plugins
@@ -618,8 +621,12 @@ def test_ippon_codex_gives_codex_the_tools_for_one_session(
 def test_ippon_opencode_gives_opencode_the_tools_for_one_session(
     running: tuple[str, Batcher, Decider], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """OpenCode 2 runs a session's commands and MCP servers in a background service of its own, started with another
+    environment, so the session runs on a private server (--standalone) that has this one: IPPON_URL, its `ippon` and
+    the MCP server reach them only there."""
+    monkeypatch.setenv("FAKE_VERSION", "opencode v2.4.3")
     recorded = launched("opencode", running, tmp_path, monkeypatch)
-    assert recorded["argv"] == ["--resume", "a b"]
+    assert recorded["argv"] == ["--standalone", "--resume", "a b"]
     config = json.loads(recorded["env"]["OPENCODE_CONFIG_CONTENT"])
     assert set(config) == {"$schema", "mcp"}  # the MCP server and nothing else
     ippon = config["mcp"]["ippon"]
