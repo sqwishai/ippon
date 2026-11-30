@@ -130,6 +130,7 @@ README_CAMPAIGNS = (
     "m5pro-2026-11-24-strands-12b",  # Strands-Decider-12B beside AWS Strands' server on MPS
     "m5pro-2026-11-30-kev-4b-ollama",  # Kev-4B on Ollama's own build beside ippon on the creator's checkpoint
     "m5pro-2026-11-30-kev-4b-ollama-grow",  # its grow pair again: ippon's arm overlapped a busy process the first time
+    "m5pro-2026-12-01-kev-9b-ollama",  # Kev-9B on Ollama's own build beside ippon on the creator's checkpoint
 )
 HEADLINE_MODELS = 4  # the speed headline names the first four of README_ORDER that were timed
 README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<model>-light.svg and -dark.svg there

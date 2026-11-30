@@ -122,7 +122,7 @@ requests after it, and the runtimes take turns. The recorded runs are in
 ## Memory beside other runtimes
 
 On the same builds, ippon's highest memory footprint is lower than Ollama's and oMLX's on every build. On average it
-is 45% less than Ollama's and 9% less than oMLX's (the geometric mean over each runtime's builds). A decision model
+is 35% less than Ollama's and 9% less than oMLX's (the geometric mean over each runtime's builds). A decision model
 runs beside the agent that calls it, so the highest memory it uses while it answers matters as much as its speed.
 
 | Build | Highest, ippon | Highest, other runtime |
@@ -132,13 +132,18 @@ runs beside the agent that calls it, so the highest memory it uses while it answ
 | d1-2B, Ollama's MXFP8 | 4.4 GB | Ollama 6.4 GB |
 | d3-mini, checkpoint | 10.6 GB | oMLX 11.7 GB |
 | d3-flash, checkpoint | 17.6 GB | oMLX 19.4 GB |
+| Kev 4B, Ollama's BF16 (ippon on the creator's checkpoint) | 17.2 GB | Ollama 19.1 GB |
+| Kev 9B, Ollama's BF16 (ippon on the creator's checkpoint) | 20.3 GB | Ollama 26.7 GB |
 
 "Highest" is the largest physical footprint (`lifetime_max_phys_footprint`) that each server reaches over the
 typical, repeat, grow, 16-client and image-again workloads. Each workload runs in a fresh server. ippon's footprint
 includes the contexts and media that it keeps to answer the next call sooner. Workload by workload, ippon's footprint
 is higher only in d1-2B's MXFP8 text sessions (repeat, grow and 16 clients), by 4 to 7%. The round ran on an Apple M5
 Pro, 48 GB, with macOS 27.0.1, MLX 0.32.4, Ollama 0.40.13 and oMLX 0.7.2.
-[The round](../benchmarks/results/m5pro-2026-11-19-memory) has the recorded runs.
+[The round](../benchmarks/results/m5pro-2026-11-19-memory) has the recorded runs. The Kev rows come from their speed
+campaigns, where one server answers all of Kev's workloads (text with 1 and 50 questions, typical, 8 clients, repeat,
+grow and 16 clients), so each is that server's highest over the whole session
+([Kev 4B](../benchmarks/results/m5pro-2026-11-30-kev-4b-ollama), [Kev 9B](../benchmarks/results/m5pro-2026-12-01-kev-9b-ollama)).
 
 <!-- README round: benchmarks/kit/summarize.py -->
 ## Every model and runtime
@@ -186,6 +191,7 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | Strands-Decider-E4B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 673.9 | 286.0 | +2.4x | 6/6 | 0.006200 |
 | Strands-Decider-12B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 1,613.9 | 1,112.5 | +45% | 6/6 | 0.005600 |
 | Kev-4B · Ollama BF16 | Ollama 0.40.13 | 432.3 | 339.8 | +27% | 6/6 | 0.006420 |
+| Kev-9B · Ollama BF16 | Ollama 0.40.13 | 708.7 | 612.3 | +16% | 6/6 | 0.005700 |
 
 ### 50-question request time
 
@@ -222,6 +228,7 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | Strands-Decider-E4B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 3,410.7 | 1,838.2 | 14.7 | 27.2 | +86% | 450/450 | 0.014700 |
 | Strands-Decider-12B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 8,133.0 | 5,207.9 | 6.1 | 9.6 | +56% | 391/400 | 0.075200 |
 | Kev-4B · Ollama BF16 | Ollama 0.40.13 | 2,208.4 | 753.9 | 22.6 | 66.3 | +2.9x | 296/300 | 0.013156 |
+| Kev-9B · Ollama BF16 | Ollama 0.40.13 | 3,791.0 | 1,340.9 | 13.2 | 37.3 | +2.8x | 350/350 | 0.014452 |
 
 Matching top answers do not establish numerical parity, and the maximum probability gap is an absolute difference. These comparisons measure runtime agreement, not task accuracy.
 
@@ -505,6 +512,15 @@ The other runtime over native HTTP, one request, and ippon over native HTTP. 1 p
 - 50 questions, per-round speed change +2.9x.
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-30-kev-4b-ollama/r1/kev-4b-bf16-ollama.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-30-kev-4b-ollama/r1/kev-4b-ippon-serve.json)
+
+#### Kev-9B · Ollama BF16 against Ollama 0.40.13
+
+The other runtime over native HTTP, one request, and ippon over native HTTP. 1 paired round, 6 to 14 timed requests per arm per workload.
+
+- 1 question, per-round speed change +15.8%.
+- 50 questions, per-round speed change +2.8x.
+- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-01-kev-9b-ollama/r1/kev-9b-bf16-ollama.json)
+- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-01-kev-9b-ollama/r1/kev-9b-ippon-serve.json)
 
 ### Kettei Core and Kettei Dot on ippon
 
