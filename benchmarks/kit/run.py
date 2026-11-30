@@ -122,9 +122,9 @@ OLLAMA = {  # Ollama's own MLX builds (setup.sh ollama): name, name:tag in its s
     "d1-omni-2B-bf16": ("d1-omni:2b-mlx-bf16", 32768),
     "d1-2B-mxfp8": ("d1:2b-mxfp8", 32768),  # Ollama's d1:2b is LiquidAI/d1-2B
     "d1-omni-2B-mxfp8": ("d1-omni:2b-mxfp8", 32768),  # Ollama's d1-omni:2b is LiquidAI/d1-Omni-2B
-    # Ollama's Kev 4B: jaredpalmer/kev-4b@6cfce5c2 merged (its head and temperature match head.pt), in a layout
-    # ippon does not load, so it is timed against ippon on the creator's checkpoint (kev-4b-ippon-serve)
-    "kev-4b-bf16": ("kev:4b-mlx-bf16", 73728),
+    # Ollama's Kev: the creator's checkpoints at the revisions ippon pins, merged (each head and temperature match
+    # its head.pt), in a layout ippon does not load, so each is timed against ippon on the creator's checkpoint
+    **{f"kev-{size}-bf16": (f"kev:{size}-mlx-bf16", 73728) for size in ("4b", "9b")},
 }
 MPS = {"PYTORCH_MPS_HIGH_WATERMARK_RATIO": "1.0", "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.8"}
 

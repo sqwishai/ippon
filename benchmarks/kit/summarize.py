@@ -42,8 +42,9 @@ PAIRS = [
     ("ollama", "d1-2B · Ollama MXFP8", "d1-2B-mxfp8-ollama", "d1-2B-mxfp8-ollama-ippon-serve"),
     ("ollama", "d1-Omni-2B · Ollama MXFP8", "d1-omni-2B-mxfp8-ollama", "d1-omni-2B-mxfp8-ollama-ippon-serve"),
     ("ollama", "d3-flash · Ollama MXFP8", "d3-flash-mxfp8-ollama", "d3-flash-mxfp8-ollama-ippon-serve"),
-    # Ollama's Kev-4B is the creator's checkpoint merged, in a layout ippon does not load: ippon runs the creator's
+    # Ollama's Kev builds are the creators' checkpoints merged, in a layout ippon does not load, so ippon runs those
     ("ollama", "Kev-4B · Ollama BF16", "kev-4b-bf16-ollama", "kev-4b-ippon-serve"),
+    ("ollama", "Kev-9B · Ollama BF16", "kev-9b-bf16-ollama", "kev-9b-ippon-serve"),
     ("omlx", "d3-flash · checkpoint", "d3-flash-omlx", "d3-flash-ippon-serve"),
     ("maker", "d1-2B · BF16", "d1-2B-tf", "d1-2B-ippon"),
     ("maker", "d1-Omni-2B · BF16", "d1-omni-2B-tf", "d1-omni-2B-ippon"),
