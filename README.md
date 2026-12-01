@@ -13,7 +13,8 @@
 </p>
 
 **TL;DR:**
-- Down to 15 ms for 100 tokens of text, 39 ms audio, 179 ms image and 828 ms video on an M5 Pro
+- Down to 15 ms for 100 tokens of text, 39 ms for 10 s of audio, 249 ms for a 1 MP image and under 1 s for a 4 s
+  720p video, on an M5 Pro
 - 4x faster than the models' own code (up to 41x), 3.4x faster than llama.cpp (up to 24x), 55% faster
   than oMLX (up to 11x) and 34% faster than Ollama (up to 2.9x), on average over every model and workload we timed
 - The same probabilities as the models' own code, where Ollama drifts up to 16x further
