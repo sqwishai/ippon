@@ -21,6 +21,9 @@
 - **`ippon status` counts connections, not clients** - a `--states` run with `--batch 64` holds 64, which read as
   64 clients. The skill and `--batch`'s help say to leave it out with `--server`, which a shared server answers as
   fast.
+- **The agent skill says how to grow a state** - keep its earlier text exactly as it was, with the new part last. An
+  OpenCode agent sorting issues after every comment put a stage label after the comments, so only 31% of Kettei
+  Core's tokens came from earlier requests. Laid out with the new part last, the same job reused 74%, on an M5 Pro.
 - **`ippon opencode` works with OpenCode 2** - OpenCode 2 runs every session through a background service of its
   own, started with another environment, so the session's commands and MCP servers never saw the server ippon
   started for it. Its `ippon decide --server` then started a second server, and without `ippon setup` OpenCode had
