@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.4 (1 December 2026)
+
 - **`ippon mcp` answers pings while its tool calls are busy** - past 16 calls at once, the 17th held the line it
   reads, so a host's ping went unanswered and the host could take ippon for hung. Calls now wait for a slot in
   their own threads.
