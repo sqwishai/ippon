@@ -40,6 +40,8 @@ CLIENTS = 8  # the concurrent workload's clients sending at once
 WORKLOADS = {
     "text": ("", ["--sizes", "1000", "--questions", "1,50"], ((1000, 1), (1000, 50))),
     "typical": (".typical", ["--sizes", "500", "--questions", "3"], ((500, 3),)),
+    # one question about a short message, the quickest call a model makes
+    "short": (".short", ["--sizes", "100", "--questions", "1"], ((100, 1),)),
     "concurrent": (f".c{CLIENTS}", ["--sizes", "1000", "--questions", "1", "--clients", str(CLIENTS)], ((1000, 1),)),
     "image": (".image", ["--sizes", "100", "--questions", "3", "--media", "image"], ((100, 3),)),
     "video": (".video", ["--sizes", "100", "--questions", "3", "--media", "video"], ((100, 3),)),

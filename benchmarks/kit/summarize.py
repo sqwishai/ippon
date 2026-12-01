@@ -82,6 +82,7 @@ BLOCKS = {
 # The README's other workloads (readme_round.py --workloads): each one's result-file suffix and what it compares.
 MORE = {
     "typical": (".typical", "milliseconds for a typical call: about 500 tokens, 3 questions"),
+    "short": (".short", "milliseconds for one question about a 100-token message"),
     "concurrent": (".c8", "requests per second, 8 clients at once"),
     "image": (".image", "milliseconds for 3 questions about an image"),
     "video": (".video", "milliseconds for 3 questions about a 4-second video"),
