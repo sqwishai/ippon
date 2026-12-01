@@ -89,7 +89,6 @@ import importlib
 import json
 import math
 import queue
-import resource
 import select
 import shutil
 import signal
@@ -113,7 +112,7 @@ from typing import Any, cast
 
 import mlx.core as mx
 
-from . import decide_api, locate, names, profiles, terminal
+from . import decide_api, locate, names, processes, profiles, terminal
 from .admission import budget
 from .batches import answer_each
 from .decider import Decider, free_memory
@@ -1121,22 +1120,6 @@ def answered_line(
     return "\n".join(terminal.fitted(parts, colour, width) for parts in lines)
 
 
-# The open-file limit a server raises its own to (or its hard limit, if lower), 10,240 being macOS's OPEN_MAX: macOS
-# starts apps, and the shells in their terminals, at 256. A server at 256 held 244 connections (8 agents asking 64 at a
-# time on an M5 Pro) and reset every other one, the clients' requests and `ippon status`'s check each second among them
-OPEN_FILES = 10240
-
-
-def room_for_connections() -> None:
-    """This process's soft open-file limit raised to OPEN_FILES, or its hard limit if that is lower. A limit that can't
-    be raised is left as it is."""
-    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
-    want = OPEN_FILES if hard == resource.RLIM_INFINITY else min(OPEN_FILES, hard)
-    if soft < want:
-        with suppress(ValueError, OSError):
-            resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
-
-
 def make_server(
     decider: Decider | Models,
     host: str = "127.0.0.1",
@@ -1161,7 +1144,7 @@ def make_server(
     request body may hold, compressed or decoded (default: `device.max_body`, by this Mac's memory)."""
     if timeout_s is not None and timeout_s <= 0:
         raise ValueError("timeout_s is above 0, or None for no deadline")
-    room_for_connections()
+    processes.room_for_connections()
     origins, key = frozenset(allow_origins), api_key or None
     body_limit = max_body if max_body is not None else device_max_body()
     if body_limit <= 0:

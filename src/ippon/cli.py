@@ -1358,7 +1358,8 @@ def _start(args: argparse.Namespace) -> int:
         print(f"ippon: the server at {others[0].url} serves other models, so {args.named} starts beside it")
     ready, started = daemon.ensure(wanted, key, args.start_timeout)
     if not started:
-        daemon.match(daemon.Client(ready.url, key).models(), args.named, wanted.precision, wanted.reads)
+        with daemon.Client(ready.url, key) as client:
+            daemon.match(client.models(), args.named, wanted.precision, wanted.reads)
         show(
             f"ippon is already serving {args.named} at {ready.url} (pid {ready.pid})"
             " · `ippon status` says what, `ippon stop` stops it"
@@ -1552,7 +1553,8 @@ def _stop(args: argparse.Namespace) -> int:
 def _connections(server: daemon.Server) -> int:
     """The clients connected to `server` now, besides this one; 0 for a server that doesn't say."""
     try:
-        status = daemon.Client(server.url, _api_key()).call("/v1/status", timeout=daemon.DESCRIBE_TIMEOUT_S)
+        with daemon.Client(server.url, _api_key()) as client:
+            status = client.call("/v1/status", timeout=daemon.DESCRIBE_TIMEOUT_S)
     except DecisionError:
         return 0
     return int(status["traffic"]["connections"])

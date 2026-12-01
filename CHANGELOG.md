@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **`ippon mcp` answers pings while its tool calls are busy** - past 16 calls at once, the 17th held the line it
+  reads, so a host's ping went unanswered and the host could take ippon for hung. Calls now wait for a slot in
+  their own threads.
+- **Fewer ways to stall or fail on a busy Mac** - a client waiting for a server to start asks `/health` again after
+  a reset rather than giving up; one-shot clients (`ippon status` each second, server checks) close their
+  connections; a `--states` run asking more at once than its open-file limit holds raises it; and an agent's own
+  command that `ippon setup` runs (`claude mcp add` ...) stops after 60 s, with the command to run by hand, instead
+  of waiting forever on a question.
 - **A shared server keeps every answer under heavy load** - 8 subagents each running `ippon decide --states ...
   --batch 64 --server` lost 39% of their answers and `ippon status` flickered to "not answering". `ippon serve`
   started from a terminal inherited macOS's limit of 256 open files, so at 244 connections it reset every new one.

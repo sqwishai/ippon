@@ -431,11 +431,25 @@ def _unlink(link: Path, target: Path) -> bool:
     return False
 
 
+# how long an agent's own command (`claude mcp add`, `hermes mcp remove` ...) may take: one asking a question no one
+# answers (a first-run login, a changed prompt) would hold `ippon setup` still
+AGENT_COMMAND_S = 60.0
+
+
 def _run(argv: Sequence[str], must: bool = False, answer: str | None = None) -> bool:
     """Whether an agent's command succeeded (False when it isn't installed), given `answer` on stdin. With `must`, a
     failure is an error that gives the command's own output, so setup never says it added what the agent refused."""
     try:
-        done = subprocess.run(list(argv), check=False, capture_output=True, text=True, input=answer)
+        done = subprocess.run(
+            list(argv), check=False, capture_output=True, text=True, input=answer, timeout=AGENT_COMMAND_S
+        )
+    except subprocess.TimeoutExpired:
+        if must:
+            raise RuntimeUnavailable(
+                f"`{' '.join(argv)}` didn't finish within {AGENT_COMMAND_S:g} s (it may be asking a question): run it "
+                "yourself, then run this again"
+            ) from None
+        return False
     except FileNotFoundError:
         if must:
             raise RuntimeUnavailable(

@@ -19,6 +19,7 @@ import http.client
 import json
 import os
 import random
+import resource
 import shlex
 import signal
 import socket
@@ -323,6 +324,12 @@ class Client:
         self.url, self.key = url.rstrip("/"), key or None
         self._connections = threading.local()
 
+    def __enter__(self) -> Client:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
     def close(self) -> None:
         """Close this thread's connection. Other threads' connections end with those threads or their own close()."""
         connection: http.client.HTTPConnection | None = getattr(self._connections, "connection", None)
@@ -398,7 +405,7 @@ class Client:
         default: the server reads requests that arrive together in one batch (serve.Batcher), which is up to a fifth
         faster and makes every one of them, and any other caller's, wait for the whole batch (policy.IN_FLIGHT)."""
 
-        workers: list[http.client.HTTPConnection] = []  # each worker's connection, kept for all of its lines
+        workers: set[http.client.HTTPConnection] = set()  # each worker's connection, kept for all of its lines
         guard = threading.Lock()
 
         def one(body: Mapping[str, Any]) -> dict[str, Any] | DecisionError:
@@ -427,11 +434,13 @@ class Client:
             finally:
                 if (mine := getattr(self._connections, "connection", None)) is not None:
                     with guard:
-                        workers.append(mine)
+                        workers.add(mine)
 
         # the caller's own connection (its model check) would idle beside the workers', and status would count the
         # client twice for the server's read timeout
         self.close()
+        if in_flight + 64 > resource.getrlimit(resource.RLIMIT_NOFILE)[0]:  # a connection each, and room for the rest
+            processes.room_for_connections()
         try:
             with ThreadPoolExecutor(in_flight) as pool:
                 pending: deque[Future[dict[str, Any] | DecisionError]] = deque()
@@ -443,7 +452,7 @@ class Client:
                     yield pending.popleft().result()
         finally:  # the workers' connections, once every line is answered or the caller stops early
             with guard:
-                for connection in set(workers):
+                for connection in workers:
                     connection.close()
 
 
@@ -573,7 +582,13 @@ def ready(server: Server, key: str | None, timeout: float | None, started: Start
     seconds (None: as long as it is starting). A server that ends first raises its error (`started`: one this
     process started, whose log and exit code say why); one still starting past `timeout` raises Unavailable."""
     deadline = None if timeout is None else time.monotonic() + timeout
-    client = Client(server.url, key)
+    with Client(server.url, key) as client:
+        return _ready(server, client, timeout, deadline, started)
+
+
+def _ready(
+    server: Server, client: Client, timeout: float | None, deadline: float | None, started: Started | None
+) -> Server:
     while True:
         if started is not None and started.process.poll() is not None:
             raise _failure(started)
@@ -584,10 +599,8 @@ def ready(server: Server, key: str | None, timeout: float | None, started: Start
             if identity == "gone":
                 raise Unavailable(f"the server on {server.url} (pid {server.pid}) stopped while it started")
         now = _recorded(server.port, server.pid) or server
-        if now.status == "serving":
-            health = client.call("/health", timeout=2.0)
-            if isinstance(health, dict) and health.get("status") == "ok":
-                return now
+        if now.status == "serving" and client.healthy():  # one that resets or stalls once is asked again
+            return now
         if deadline is not None and time.monotonic() > deadline:
             first = server.models[0][0] if server.models else "its first model"
             raise Unavailable(
@@ -632,7 +645,8 @@ def _serves(server: Server, wanted: Wanted, key: str | None) -> bool:
     other options (another compute precision or settings file), is no server for them. When its list can't be read
     (still loading, or it needs another key), its record decides by name alone (`find`)."""
     try:
-        listed = Client(server.url, key).models()
+        with Client(server.url, key) as client:
+            listed = client.models()
     except DecisionError:
         recorded = [ServedModel(name, loads) for name, loads in server.models]
         return all(any(m.answers(asked) for m in recorded) for asked in wanted.models)
@@ -752,10 +766,10 @@ def describe(server: Server, key: str | None = None) -> dict[str, Any]:
     DESCRIBE_TIMEOUT_S, so a server that is stopped or stuck shows as that, never holds `ippon status` still."""
     result = server.to_json()
     try:
-        client = Client(server.url, key)
-        listed = client.call("/v1/models", timeout=DESCRIBE_TIMEOUT_S)["data"]
-        result["models"] = [ServedModel.from_json(m).to_json() for m in listed]
-        result["memory"] = client.call("/v1/status", timeout=DESCRIBE_TIMEOUT_S)
+        with Client(server.url, key) as client:
+            listed = client.call("/v1/models", timeout=DESCRIBE_TIMEOUT_S)["data"]
+            result["models"] = [ServedModel.from_json(m).to_json() for m in listed]
+            result["memory"] = client.call("/v1/status", timeout=DESCRIBE_TIMEOUT_S)
     except Unavailable as error:
         result["models"] = [ServedModel(name, model).to_json() for name, model in server.models]
         stuck = Unavailable(  # it said it serves, yet no reply in time

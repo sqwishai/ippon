@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import json
 import os
+import resource
 import subprocess
 import sys
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -32,3 +34,20 @@ def run_json(command: list[str], out: Path, name: str, env: dict[str, str] | Non
     if done.returncode != 0:
         raise DecisionError(f"{name} failed:\n{done.stderr.strip()[-2000:]}")
     return dict(json.loads(out.read_text()))
+
+
+# The open-file limit a server, and a --states run asking more at once than its limit holds, raise their own to (or
+# the hard limit, if lower), 10,240 being macOS's OPEN_MAX. macOS starts apps, and the shells in their terminals, at
+# 256: a server at 256 held 244 connections (8 agents asking 64 at a time on an M5 Pro) and reset every other one, the
+# clients' requests and `ippon status`'s check each second among them
+OPEN_FILES = 10240
+
+
+def room_for_connections() -> None:
+    """This process's soft open-file limit raised to OPEN_FILES, or its hard limit if that is lower. A limit that can't
+    be raised is left as it is."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    want = OPEN_FILES if hard == resource.RLIM_INFINITY else min(OPEN_FILES, hard)
+    if soft < want:
+        with suppress(ValueError, OSError):
+            resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))

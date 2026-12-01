@@ -398,8 +398,8 @@ def test_a_server_raises_its_open_file_limit() -> None:
     """macOS starts apps, and the shells in their terminals, at 256 open files: a server at that limit reset every
     connection past its 244th, `ippon status`'s check each second among them. A server raises its own."""
     script = (
-        "import resource; from ippon import serve; soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE); "
-        "resource.setrlimit(resource.RLIMIT_NOFILE, (64, hard)); serve.room_for_connections(); "
+        "import resource; from ippon import processes; soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE); "
+        "resource.setrlimit(resource.RLIMIT_NOFILE, (64, hard)); processes.room_for_connections(); "
         "print(resource.getrlimit(resource.RLIMIT_NOFILE)[0])"
     )
     raised = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True).stdout

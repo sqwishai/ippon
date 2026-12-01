@@ -262,7 +262,8 @@ class Session:
             self.send(_failed(None, -32600, "JSON-RPC batches are not supported"))
             return
         if isinstance(message, dict) and message.get("method") == "tools/call" and "id" in message:
-            self._slots.acquire()  # at most WORKERS at once: the rest wait here, in order
+            # its own thread, which waits there for one of WORKERS slots: the reader goes on answering, so a ping
+            # sent while every slot is busy is answered at once, where a host takes an unanswered one for a hung server
             threading.Thread(target=self._in_thread, args=(message,), daemon=True).start()
             return
         answer = self.answer(message)
@@ -270,12 +271,10 @@ class Session:
             self.send(answer)
 
     def _in_thread(self, message: dict[str, Any]) -> None:
-        try:
+        with self._slots:  # at most WORKERS answered at once
             answer = self.answer(message)
             if answer is not None:
                 self.send(answer)
-        finally:
-            self._slots.release()
 
     def answer(self, message: Any) -> dict[str, Any] | None:
         """The response to a request; None for a notification (or a client's response), which gets none."""
@@ -409,7 +408,8 @@ class Session:
     def list_models(self, arguments: dict[str, Any]) -> dict[str, Any]:
         server: dict[str, Any] | None = None
         if self.url:
-            server = {"url": self.url, "models": [m.to_json() for m in daemon.Client(self.url, self.key).models()]}
+            with daemon.Client(self.url, self.key) as client:
+                server = {"url": self.url, "models": [m.to_json() for m in client.models()]}
         elif (found := daemon.find(self.wanted, self.key)) is not None:  # the server `decide` would use
             server = daemon.describe(found, self.key)
         builds = listing(lambda n: {"media": sorted(n.media), "downloaded": downloaded(n.build.load)})
