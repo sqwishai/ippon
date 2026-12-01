@@ -167,7 +167,6 @@ creator's fp32 reference (Jeff 1.1 Medium against the creator's bf16). The
 |---|---:|---:|---|
 | Jeff 1.1 Qwen 4B (`jeff-qwen-4b`) | 0.0033 | 0.01 | verified |
 | Jeff 1.1 Medium (`jeff`) | 0.0474 | 0.057 | verified against the creator's bf16 on the Mac's GPU, where the creator's own bf16 on the CPU is 0.0565 away. 16 of the 18 requests are within 0.011, and the states of about 3,000 and 6,000 tokens are 0.0474 and 0.0304 away |
-| Kev 0.8B (`kev-0.8b`) | 0.0026 | 0.020 | verified |
 | Kev 4B (`kev-4b`) | 0.0023 | 0.010 | verified |
 | Kev 9B (`kev-9b`) | 0.0027 | 0.011 | verified |
 | GLiDE 2B (`glide-2b`) | 0.0022 | 0.016 | verified |

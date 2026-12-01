@@ -1,4 +1,4 @@
-"""Kev (Jared Palmer; Apache-2.0): a LoRA adapter on a Qwen3.5 base (Qwen/Qwen3.5-{0.8B,4B,9B}-Base) with a pointer
+"""Kev (Jared Palmer; Apache-2.0): a LoRA adapter on a Qwen3.5 base (Qwen/Qwen3.5-{4B,9B}-Base) with a pointer
 head, read as the creator's server reads it (github.com/jaredpalmer/kev: model.py, api.py and checkpoint.py), checked
 token for token against it:
 

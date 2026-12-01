@@ -497,24 +497,9 @@ MODELS = (
         ),
     ),
     Model(
-        "Kev 0.8B",
-        APACHE,
-        place=18,
-        builds=(
-            Build(
-                "jaredpalmer/kev-0.8b@bf75a6a8848ea6960ff2ed108d9ed44c2941174f",
-                Size(1.8, "bf16, its base included"),
-                "verified",
-                "0.0026, bound 0.020",
-                name="kev-0.8b:bf16",
-                reference="kev/kev-0.8b.json.gz",
-            ),
-        ),
-    ),
-    Model(
         "Kev 4B",
         APACHE,
-        place=19,
+        place=18,
         builds=(
             Build(
                 "jaredpalmer/kev-4b@6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
@@ -529,7 +514,7 @@ MODELS = (
     Model(
         "Kev 9B",
         APACHE,
-        place=20,
+        place=19,
         builds=(
             Build(
                 "jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0",
@@ -589,7 +574,7 @@ MODELS = (
     Model(
         "Strands-Decider-E2B",
         APACHE,
-        place=21,
+        place=20,
         resident_gb=3.8,
         builds=(
             Build(

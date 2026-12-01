@@ -253,7 +253,7 @@ weights computed in fp32, Ollama moves up to 0.378 at 4,096 tokens and ippon mov
 - **Models** - These models load by short name (`ippon pull kettei-core`). They are Sqwish's Kettei Core and Dot,
   Cloudflare's Clef-Flash 9B, vllm-sr's d3-mini and d3-flash, Liquid AI's d1-2B and d1-Omni-2B, Perplexity's
   pplx-decider flash v1.3, Torchcast Decision 4B, H2O-Lightning-4B, Base Labs' elephant-1, Fastino's GLiDE 2B and
-  GLiDE 9B, Jonathan Geuter's Jeff-1.1-Medium and Jeff-1.1-Qwen-4B, Jared Palmer's Kev 0.8B, Kev 4B and Kev 9B,
+  GLiDE 9B, Jonathan Geuter's Jeff-1.1-Medium and Jeff-1.1-Qwen-4B, Jared Palmer's Kev 4B and Kev 9B,
   AutoTrust's AutoTrust-Decider-Mini-9B, and StrandsAgents' Strands-Decider-E2B, Strands-Decider-E4B and
   Strands-Decider-12B. Clef-Flash, d1, d3, pplx-decider, Torchcast, H2O and elephant-1 read images. Their image answers
   are checked for d1, d3, pplx-decider, Torchcast, H2O and elephant-1, and their image prompts for Clef-Flash.

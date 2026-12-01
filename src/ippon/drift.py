@@ -58,8 +58,6 @@ MEASURED: dict[str, Level] = {
     "kettei-core:q6": "noticeable",  # 19.3 points, 0 of 20
     "kettei-dot:q4": "a lot",  # 48.0 points, 4 of 20
     "kettei-dot:q6": "noticeable",  # 23.5 points, 2 of 20
-    "kev-0.8b:q4": "noticeable",  # 19.5 points, 3 of 20
-    "kev-0.8b:q6": "close",  # 8.8 points, 0 of 20
     "kev-4b:q4": "noticeable",  # 21.6 points, 5 of 20
     "kev-4b:q6": "noticeable",  # 5.3 points, 1 of 20
     "kev-9b:q4": "a lot",  # 29.9 points, 1 of 20

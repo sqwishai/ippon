@@ -17,7 +17,7 @@ from ippon.schema import parse_request
 from ippon.tokenizer import Tokenizer
 from media_references import load
 
-REFERENCE = Path(__file__).resolve().parents[1] / "references" / "kev" / "kev-0.8b.json.gz"
+REFERENCE = Path(__file__).resolve().parents[1] / "references" / "kev" / "kev-4b.json.gz"
 
 
 def kev_format(head: Head | None = None) -> KevFormat:

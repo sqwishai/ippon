@@ -59,7 +59,6 @@ that ippon has not measured counts as noticeable at 6 bits and as a lot below, b
 | `jeff-qwen-4b` | close (7.7 points, top answer changed on 0 of 18) | a lot (77.9 points, top answer changed on 6 of 18) |
 | `kettei-core` | noticeable (19.3 points, top answer changed on 0 of 20) | a lot (74.5 points, top answer changed on 3 of 20) |
 | `kettei-dot` | noticeable (23.5 points, top answer changed on 2 of 20) | a lot (48.0 points, top answer changed on 4 of 20) |
-| `kev-0.8b` | close (8.8 points, top answer changed on 0 of 20) | noticeable (19.5 points, top answer changed on 3 of 20) |
 | `kev-4b` | noticeable (5.3 points, top answer changed on 1 of 20) | noticeable (21.6 points, top answer changed on 5 of 20) |
 | `kev-9b` | close (3.9 points, top answer changed on 0 of 20) | a lot (29.9 points, top answer changed on 1 of 20) |
 | `pplx-flash` | noticeable (6.6 points, top answer changed on 1 of 15) | noticeable (16.0 points, top answer changed on 0 of 15) |

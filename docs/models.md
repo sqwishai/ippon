@@ -20,7 +20,7 @@ the creator's code gives on the [standard requests](../references/requests/stand
 | `fastino/glide` | fastino/GLiDE-2B and GLiDE-9B (text) | Qwen3.5 with non-causal full attention (the 9B reading 2 blocks of middle layers twice), 255-code readout | every question's prompt whole, in shared batches | prompts verified (20 of 21, as the creator's code takes a choice's criteria as a map only, against Fastino's `glide` package). Answers 0.0022 and 0.0063 from its fp32 (bounds 0.016, 0.011) |
 | `jgeuter/jeff` | jgeuter/Jeff-1.1-Medium (Gemma 4 12B) and Jeff-1.1-Qwen-4B (Qwen3.5 4B), text | the base with a merged LoRA and a decision head, its full-attention layers reading the prompt both ways | every question its own prompt | Medium: answers 0.0474 from the creator's bf16 (bound 0.057), no fp32 reference. Qwen-4B: answers 0.0033 from its fp32 (bound 0.01) |
 | `strands/decider` | StrandsAgents/strands-decider-{E2B,E4B,12B}-gemma4-v2-2611 (text) | Gemma 4 (E2B/E4B per-layer embeddings and KV-shared layers; 12B dense), every layer in prefix-bidirectional mode with no sliding window, 255-code readout (`readout.safetensors`) | the state read once both ways, then each question over the state and both ways within itself; E2B/E4B keep their per-layer embedding tables on host | prompts verified (430 of 430 text golden requests on E2B, E4B and 12B). Answers against the creator's bf16 golden vectors: E2B 0.0031 mean TV (max 0.025, 180/180 top-1), E4B 0.0037 mean TV (max 0.024, 90/90 top-1), 12B 0.0039 mean TV (max 0.034, 89/90 top-1 up to 32.7K tokens) |
-| `jaredpalmer/kev` | jaredpalmer/kev-0.8b, kev-4b and kev-9b (Qwen3.5 bases), text | Qwen3.5 with a LoRA adapter and a pointer head | the state read once, every question its own causal row after it | answers 0.0026, 0.0023 and 0.0027 from fp32 (bounds 0.020, 0.010, 0.011) |
+| `jaredpalmer/kev` | jaredpalmer/kev-4b and kev-9b (Qwen3.5 bases), text | Qwen3.5 with a LoRA adapter and a pointer head | the state read once, every question its own causal row after it | answers 0.0023 and 0.0027 from fp32 (bounds 0.010, 0.011) |
 
 Sqwish Labs' Kettei Core and Kettei Dot run on ippon. Both have verified prompts on 20 accepted requests. Their answers
 differ from the SDK's fp32 by at most 0.0067 and 0.0026 (bounds 0.037 and 0.032).
@@ -201,15 +201,6 @@ runs, but a check that its note names is still open or past its bound.
 | Load | Weights | Checked |
 |---|---:|---|
 | `jgeuter/Jeff-1.1-Qwen-4B@5401940b5a8c959cba82187ebfa2dce5a21abc0a` | 9.1 GB (bf16) | verified (0.0033, bound 0.01) |
-
-### Kev 0.8B
-
-`ippon pull kev-0.8b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[jaredpalmer/kev-0.8b](https://huggingface.co/jaredpalmer/kev-0.8b), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `jaredpalmer/kev-0.8b@bf75a6a8848ea6960ff2ed108d9ed44c2941174f` | 1.8 GB (bf16, its base included) | verified (0.0026, bound 0.020) |
 
 ### Kev 4B
 
