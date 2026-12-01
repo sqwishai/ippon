@@ -38,8 +38,8 @@ jobs:
         run: cargo fmt --check && cargo clippy --release --locked -- -D warnings
       - name: Types  # once, on the development Python (.python-version): numpy's stubs differ by Python version
         run: uv run mypy
-      - name: Tests
-        run: uv run pytest -q
+      - name: Tests  # on every core: 976 tests in 11 s instead of 76 s on an M5 Pro (pytest-xdist)
+        run: uv run pytest -q -n auto
       - name: Generated docs match their sources
         # The README's speed section and charts, docs/benchmarks.md and docs/models.md are generated from the
         # committed results and verified.py (AGENTS.md); regenerating them must change nothing.
@@ -66,7 +66,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked
-      - run: uv run pytest -q
+      - run: uv run pytest -q -n auto
 
   package:
     name: Package

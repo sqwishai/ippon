@@ -49,10 +49,14 @@ def main() -> None:
     if subprocess.run(metal, cwd=ROOT, check=False).returncode:
         raise SystemExit("Metal isn't available here, so the GPU tests would be skipped: nothing pushed")
     with tempfile.TemporaryDirectory() as folder:
-        report = Path(folder) / "pytest.xml"
-        run(["uv", "run", "pytest", "-q", f"--junitxml={report}"])
+        # the tests that need no GPU on every core (976 in 11 s instead of 76 s on an M5 Pro), then the GPU's one at a
+        # time, so no two of them share the GPU
+        cpu, gpu = Path(folder) / "cpu.xml", Path(folder) / "gpu.xml"
+        run(["uv", "run", "pytest", "-q", "-n", "auto", "-m", "not metal and not nax", f"--junitxml={cpu}"])
+        run(["uv", "run", "pytest", "-q", "-m", "metal or nax", f"--junitxml={gpu}"])
         counts = [
             {key: int(suite.get(key, 0)) for key in ("tests", "failures", "errors", "skipped")}
+            for report in (cpu, gpu)
             for suite in ElementTree.parse(report).getroot().iter("testsuite")
         ]
         passed = sum(c["tests"] - c["failures"] - c["errors"] - c["skipped"] for c in counts)
