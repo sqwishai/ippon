@@ -122,7 +122,7 @@ requests after it, and the runtimes take turns. The recorded runs are in
 ## Memory beside other runtimes
 
 On the same builds, ippon's highest memory footprint is lower than Ollama's and oMLX's on every build. On average it
-is 35% less than Ollama's and 9% less than oMLX's (the geometric mean over each runtime's builds). A decision model
+is 45% less than Ollama's and 9% less than oMLX's (the geometric mean over each runtime's builds). A decision model
 runs beside the agent that calls it, so the highest memory it uses while it answers matters as much as its speed.
 
 | Build | Highest, ippon | Highest, other runtime |
@@ -132,18 +132,13 @@ runs beside the agent that calls it, so the highest memory it uses while it answ
 | d1-2B, Ollama's MXFP8 | 4.4 GB | Ollama 6.4 GB |
 | d3-mini, checkpoint | 10.6 GB | oMLX 11.7 GB |
 | d3-flash, checkpoint | 17.6 GB | oMLX 19.4 GB |
-| Kev 4B, Ollama's BF16 (ippon on the creator's checkpoint) | 17.2 GB | Ollama 19.1 GB |
-| Kev 9B, Ollama's BF16 (ippon on the creator's checkpoint) | 20.3 GB | Ollama 26.7 GB |
 
 "Highest" is the largest physical footprint (`lifetime_max_phys_footprint`) that each server reaches over the
 typical, repeat, grow, 16-client and image-again workloads. Each workload runs in a fresh server. ippon's footprint
 includes the contexts and media that it keeps to answer the next call sooner. Workload by workload, ippon's footprint
 is higher only in d1-2B's MXFP8 text sessions (repeat, grow and 16 clients), by 4 to 7%. The round ran on an Apple M5
 Pro, 48 GB, with macOS 27.0.1, MLX 0.32.4, Ollama 0.40.13 and oMLX 0.7.2.
-[The round](../benchmarks/results/m5pro-2026-11-19-memory) has the recorded runs. The Kev rows come from their speed
-campaigns, where one server answers all of Kev's workloads (text with 1 and 50 questions, typical, 8 clients, repeat,
-grow and 16 clients), so each is that server's highest over the whole session
-([Kev 4B](../benchmarks/results/m5pro-2026-11-30-kev-4b-ollama), [Kev 9B](../benchmarks/results/m5pro-2026-12-01-kev-9b-ollama)).
+[The round](../benchmarks/results/m5pro-2026-11-19-memory) has the recorded runs.
 
 <!-- README round: benchmarks/kit/summarize.py -->
 ## Every model and runtime

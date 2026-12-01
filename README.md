@@ -17,7 +17,7 @@
 - 4x faster than the models' own code (up to 41x), 3.4x faster than llama.cpp (up to 24x), 55% faster
   than oMLX (up to 11x) and 34% faster than Ollama (up to 2.9x), on average over every model and workload we timed
 - The same probabilities as the models' own code, where Ollama drifts up to 16x further
-- 35% less memory than Ollama on average (up to 68% less)
+- 45% less memory than Ollama on average (up to 68% less)
 - On the work agents do all day the lead grows, up to 19x faster than llama.cpp as a chat grows
 - Works inside Claude Code, Codex, Cursor, OpenCode, Pi and Hermes, with an MCP server for the rest, and nothing
   leaves your Mac
@@ -645,13 +645,13 @@ With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 122 m
 
 ## Memory
 
-A decision model runs beside your agent, its editor and a browser full of tabs. On the same builds, Ollama needs 54%
+A decision model runs beside your agent, its editor and a browser full of tabs. On the same builds, Ollama needs 80%
 more memory than ippon at its peak while answering. oMLX, which runs the same MLX checkpoints as ippon, needs 10% more.
 ippon's peak includes the contexts it keeps to answer the next call sooner.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-memory-dark.svg">
-  <img alt="On average, the most memory used while answering, relative to ippon on the same builds. Ollama needs 54% more" src="docs/assets/readme-memory-light.svg" width="830">
+  <img alt="On average, the most memory used while answering, relative to ippon on the same builds. Ollama needs 80% more" src="docs/assets/readme-memory-light.svg" width="830">
 </picture>
 
 Ollama's bar averages its highest memory on each build it shares with ippon, over the typical, repeat, grow,

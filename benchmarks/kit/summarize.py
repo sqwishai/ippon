@@ -135,9 +135,9 @@ README_CAMPAIGNS = (
 )
 HEADLINE_MODELS = 4  # the speed headline names the first four of README_ORDER that were timed
 README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<model>-light.svg and -dark.svg there
-# The README's memory chart: each Ollama pair from the first of these that ran it, ippon at fix 1 beside Ollama and
-# oMLX, then Kev beside Ollama's own builds
-MEMORY_CAMPAIGNS = ("m5pro-2026-11-19-memory", "m5pro-2026-11-30-kev-4b-ollama", "m5pro-2026-12-01-kev-9b-ollama")
+# The README's memory chart: ippon beside Ollama and oMLX on the same builds, from the memory round. Kev's Ollama
+# builds are merged checkpoints that ippon does not load, so they are not the same builds and stay out
+MEMORY_CAMPAIGNS = ("m5pro-2026-11-19-memory",)
 # JevBench's headline Capability Score (https://benchmarkheaven.com/jev-models).
 # Exact releases absent from that board follow the ranked models; older releases are not substitutes.
 README_ORDER = (
