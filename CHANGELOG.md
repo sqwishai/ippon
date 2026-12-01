@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **A shared server keeps every answer under heavy load** - 8 subagents each running `ippon decide --states ...
+  --batch 64 --server` lost 39% of their answers and `ippon status` flickered to "not answering". `ippon serve`
+  started from a terminal inherited macOS's limit of 256 open files, so at 244 connections it reset every new one.
+  It now raises its own limit to 10,240, and checks for a caller that hung up with `poll`, which has no limit at
+  1,024. A `--states` run keeps one connection per worker for all its lines, waits out a full queue (503
+  `overloaded`) and sends a request that got no complete response again, each after a jittered pause; a server that
+  refuses the connection still fails at once. A send that found its connection closed no longer crashes the run.
+  The same 8 clients now get all 4,800 answers, and status answers every second.
+- **`ippon status` counts connections, not clients** - a `--states` run with `--batch 64` holds 64, which read as
+  64 clients. The skill and `--batch`'s help say to leave it out with `--server`, which a shared server answers as
+  fast.
 - **`ippon opencode` works with OpenCode 2** - OpenCode 2 runs every session through a background service of its
   own, started with another environment, so the session's commands and MCP servers never saw the server ippon
   started for it. Its `ippon decide --server` then started a second server, and without `ippon setup` OpenCode had

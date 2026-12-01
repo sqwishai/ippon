@@ -1328,7 +1328,7 @@ def _status_parts(live: bool) -> tuple[list[str], list[str]]:
             # a client that opens a connection for each request (curl, most scripts) holds none between them, yet
             # one asking now is connected
             connected = max(traffic["connections"], asking)
-            heading = f"{connected} client{'' if connected == 1 else 's'} connected · {asking} asking"
+            heading = f"{connected} connection{'' if connected == 1 else 's'} · {asking} asking"
             clients = traffic.get("by_client") or {}
             if live:
                 under += ["", heading, *_client_bars(clients, colour)] if clients else ["", heading]
@@ -1947,7 +1947,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     deciding.add_argument(
         "--batch",
         type=int,
-        help=f"with --states: lines asked at once (default {policy.MAX_BATCH}, {policy.IN_FLIGHT} with --server)",
+        help=f"with --states: lines asked at once (default {policy.MAX_BATCH}; with --server {policy.IN_FLIGHT}, which "
+        "a shared server answers fastest: more add waiting, not speed)",
     )
     deciding.add_argument(
         "--json",

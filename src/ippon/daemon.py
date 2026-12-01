@@ -18,6 +18,7 @@ import fcntl
 import http.client
 import json
 import os
+import random
 import shlex
 import signal
 import socket
@@ -35,7 +36,7 @@ from typing import IO, Any
 from urllib.parse import urlsplit
 
 from . import __version__, errors, names, processes
-from .errors import DecisionError, InvalidRequest, ModelNotFound, Unavailable, UnsupportedModel
+from .errors import DecisionError, InvalidRequest, ModelNotFound, Overloaded, Unavailable, UnsupportedModel
 from .options import precision_argv
 from .policy import IN_FLIGHT
 from .served import CLIENT_ENV, CLIENT_HEADER, DEFAULT_PORT, LOOPBACK, ServedModel, is_loopback, reach, url_of
@@ -45,6 +46,13 @@ API_KEY_ENV = "IPPON_API_KEY"  # the API key clients send and a server started w
 START_TIMEOUT_S = 120.0  # seconds a client waits for a server it started to record itself
 POLL_S = 0.1  # seconds between looks at a server that is starting or stopping
 HTTP_TIMEOUT_S = 300.0  # a short call's wait (status, models); a decision waits for its answer (serve has no deadline)
+# how long one request of a --states run waits in all for a server whose queue is full (503 overloaded) to take it:
+# eight runs asking 64 at a time hold 512 requests against a queue of 256 (policy.MAX_QUEUE), so a shared server
+# refuses some until the others are answered
+OVERLOADED_WAIT_S = 300.0
+# the pauses before a --states request that got no complete response is sent again: many connections opened at once
+# can overflow the kernel's queue of connections waiting to be accepted (128 on macOS), which resets a few of them
+RESENDS_S = (0.1, 0.2, 0.4, 0.8, 1.6)
 DESCRIBE_TIMEOUT_S = 3.0  # `describe`'s wait: a live server answers it from its HTTP threads in ms, however busy
 STOP_TIMEOUT_S = 30.0  # seconds `stop` waits for a server to answer what waits and unload, before it is killed
 # keep-alive of a server a client starts (`ensure`: mcp, decide --server): a server nobody started by hand gives back
@@ -337,18 +345,29 @@ class Client:
                 connection = http.client.HTTPConnection(urlsplit(self.url).netloc, timeout=timeout)
                 self._connections.connection = connection
             connection.timeout = timeout
-            if connection.sock is not None:
+            if connection.sock is None:
+                connection.connect()  # outside the send's suppress: a reset or refused connect is an error of its own
+            else:
                 connection.sock.settimeout(timeout)
             # A rejected upload can close early, with a useful error response still buffered.
             with suppress(BrokenPipeError, ConnectionResetError):
                 connection.request("GET" if data is None else "POST", path, body=data, headers=headers)
+            if connection.sock is None:  # the send failed and closed the socket, so no response can follow
+                raise ConnectionResetError("the connection closed before the request was sent")
             with connection.getresponse() as response:
                 payload = response.read()
+                if response.will_close:  # the server ends it (a refusal, Connection: close): the next call reconnects
+                    self.close()
                 if not 200 <= response.status < 300:
                     raise _error(response.status, payload, self.url)
                 return json.loads(payload)
         except DecisionError:
             raise
+        except ConnectionRefusedError:
+            self.close()
+            gone = Unavailable(f"no ippon server answers at {self.url}: start it (`ippon serve`), or check the address")
+            gone.retry_after = None  # not busy but gone, so a --states run gives up at once rather than ask again
+            raise gone from None
         except (ValueError, TypeError) as error:
             self.close()
             raise Unavailable(f"invalid JSON response from {self.url}: {error}") from None
@@ -379,25 +398,53 @@ class Client:
         default: the server reads requests that arrive together in one batch (serve.Batcher), which is up to a fifth
         faster and makes every one of them, and any other caller's, wait for the whole batch (policy.IN_FLIGHT)."""
 
+        workers: list[http.client.HTTPConnection] = []  # each worker's connection, kept for all of its lines
+        guard = threading.Lock()
+
         def one(body: Mapping[str, Any]) -> dict[str, Any] | DecisionError:
+            """`body`'s response or its error, on this worker's own connection. A server whose queue is full asks for
+            the request again later (Retry-After), so it is sent again then, for up to OVERLOADED_WAIT_S; one that gave
+            no complete response is asked again after each of RESENDS_S, a server that refused the connection not at
+            all. Each wait is jittered, so workers refused together don't come back together."""
+            waited, resends = 0.0, iter(RESENDS_S)
             try:
-                return self.decide(body, diagnostics)
+                while True:
+                    try:
+                        return self.decide(body, diagnostics)
+                    except Overloaded as full:
+                        wait = float(full.retry_after or 1)
+                        if waited + wait > OVERLOADED_WAIT_S:
+                            return full
+                        waited += wait
+                    except Unavailable as lost:
+                        resend = next(resends, None) if lost.retry_after is not None else None
+                        if resend is None:
+                            return lost
+                        wait = resend
+                    time.sleep(wait * random.uniform(0.5, 1.5))
             except DecisionError as error:
                 return error
             finally:
-                self.close()  # this worker's connection, which no later call would use
+                if (mine := getattr(self._connections, "connection", None)) is not None:
+                    with guard:
+                        workers.append(mine)
 
         # the caller's own connection (its model check) would idle beside the workers', and status would count the
         # client twice for the server's read timeout
         self.close()
-        with ThreadPoolExecutor(in_flight) as pool:
-            pending: deque[Future[dict[str, Any] | DecisionError]] = deque()
-            for body in bodies:
-                pending.append(pool.submit(one, body))
-                if len(pending) == in_flight:
+        try:
+            with ThreadPoolExecutor(in_flight) as pool:
+                pending: deque[Future[dict[str, Any] | DecisionError]] = deque()
+                for body in bodies:
+                    pending.append(pool.submit(one, body))
+                    if len(pending) == in_flight:
+                        yield pending.popleft().result()
+                while pending:
                     yield pending.popleft().result()
-            while pending:
-                yield pending.popleft().result()
+        finally:  # the workers' connections, once every line is answered or the caller stops early
+            with guard:
+                for connection in set(workers):
+                    connection.close()
 
 
 def match(

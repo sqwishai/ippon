@@ -90,7 +90,8 @@ class Unavailable(DecisionError):
     """A server that can't answer: it is closing, or its model thread has stopped."""
 
     kind, exit_code = "unavailable", 9
-    http_status, retry_after = 503, "1"
+    http_status = 503
+    retry_after: str | None = "1"  # None on a client's error for a server that refused the connection: gone, not busy
 
 
 class ModelNotFound(DecisionError):

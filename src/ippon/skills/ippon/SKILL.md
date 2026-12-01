@@ -47,7 +47,8 @@ tokens.
    `ippon decide ... --server`. For many states, run `ippon decide MODEL request.json --states states.jsonl` once. It
    asks about every line in one run, and a running server that has the model answers them. Never loop one command
    per state. Give each subagent that shares the server its own name (`IPPON_CLIENT=NAME ippon decide ...`), so
-   `ippon status` shows them apart. A `--states` run writes each answer as it comes back, in the states' order, so
+   `ippon status` shows them apart, and leave `--batch` out with `--server`: the server batches what its clients send,
+   and asking more at once adds waiting, not speed. A `--states` run writes each answer as it comes back, in the states' order, so
    output with fewer lines than the states is a run still going, even when standard error is empty. Wait for the
    command to exit. Done when every answer is back and none says `truncated`. For servers, HTTP and
    errors, run `ippon skills ippon serving`.

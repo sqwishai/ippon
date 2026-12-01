@@ -89,6 +89,7 @@ import importlib
 import json
 import math
 import queue
+import resource
 import select
 import shutil
 import signal
@@ -1120,6 +1121,22 @@ def answered_line(
     return "\n".join(terminal.fitted(parts, colour, width) for parts in lines)
 
 
+# The open-file limit a server raises its own to (or its hard limit, if lower), 10,240 being macOS's OPEN_MAX: macOS
+# starts apps, and the shells in their terminals, at 256. A server at 256 held 244 connections (8 agents asking 64 at a
+# time on an M5 Pro) and reset every other one, the clients' requests and `ippon status`'s check each second among them
+OPEN_FILES = 10240
+
+
+def room_for_connections() -> None:
+    """This process's soft open-file limit raised to OPEN_FILES, or its hard limit if that is lower. A limit that can't
+    be raised is left as it is."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    want = OPEN_FILES if hard == resource.RLIM_INFINITY else min(OPEN_FILES, hard)
+    if soft < want:
+        with suppress(ValueError, OSError):
+            resource.setrlimit(resource.RLIMIT_NOFILE, (want, hard))
+
+
 def make_server(
     decider: Decider | Models,
     host: str = "127.0.0.1",
@@ -1144,6 +1161,7 @@ def make_server(
     request body may hold, compressed or decoded (default: `device.max_body`, by this Mac's memory)."""
     if timeout_s is not None and timeout_s <= 0:
         raise ValueError("timeout_s is above 0, or None for no deadline")
+    room_for_connections()
     origins, key = frozenset(allow_origins), api_key or None
     body_limit = max_body if max_body is not None else device_max_body()
     if body_limit <= 0:
@@ -1293,9 +1311,12 @@ def make_server(
 
         def _hung_up(self) -> bool:
             """Whether the caller has closed its connection (EOF, or reset), looking without reading or waiting: a
-            socket with a timeout (READ_TIMEOUT_S) waits that long in recv for bytes, whatever its flags, so `select`
-            looks first."""
-            if not select.select([self.connection], [], [], 0)[0]:
+            socket with a timeout (READ_TIMEOUT_S) waits that long in recv for bytes, whatever its flags, so `poll`
+            looks first. Not `select`, which refuses a socket numbered 1,024 or more, as a server's are past that many
+            open files (OPEN_FILES)."""
+            looking = select.poll()
+            looking.register(self.connection, select.POLLIN)
+            if not looking.poll(0):
                 return False  # nothing to read: still there
             try:
                 return not self.connection.recv(1, socket.MSG_PEEK)

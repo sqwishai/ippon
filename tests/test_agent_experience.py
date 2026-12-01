@@ -484,7 +484,7 @@ def test_cli_remote_decision_and_status_use_the_existing_server(
     assert status["models"][0]["loaded"] is True
     assert "memory" in status
     assert cli.main(["status", "--once"]) == 0  # the two decisions above, both answered: none in progress
-    assert " clients connected · 0 asking" in (said := capsys.readouterr().out)
+    assert " connections · 0 asking" in (said := capsys.readouterr().out)
     assert " · 9 answered" in said  # three requests of 3 questions each
     # a server still starting answers nothing yet: status says so, and lists what it was started with
     with socket.socket() as free:

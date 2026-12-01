@@ -11,6 +11,7 @@ import io
 import json
 import queue
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -368,6 +369,41 @@ def test_a_failure_outside_any_request_fails_its_batch_only(monkeypatch: pytest.
             batcher.submit(REQUEST).result(30)
         assert batcher.alive
         assert batcher.submit(REQUEST).result(30).response["answers"] == toy().systemone(REQUEST)["answers"]
+
+
+def test_a_states_run_asking_more_than_the_queue_holds_gets_every_answer() -> None:
+    """A --states run asking more at once than a shared server's queue holds is refused (503 overloaded) for some of
+    them: it sends those again when the server asks, so every answer comes back, where 39% came back as errors from 8
+    subagents asking 64 at a time."""
+    decider = Gated()
+    url, _, stop = serving(decider, max_queue=1)
+    try:
+        decider.armed = True
+        results: list[Any] = []
+        worker = threading.Thread(target=lambda: results.extend(Client(url).decide_all([REQUEST] * 6, in_flight=6)))
+        worker.start()
+        assert decider.started.wait(
+            30
+        )  # one holds the model thread, one waits in the queue, the other four are refused
+        time.sleep(0.3)
+        decider.gate.set()
+        worker.join(60)
+        assert len(results) == 6
+        assert not [got for got in results if isinstance(got, DecisionError)]
+    finally:
+        stop()
+
+
+def test_a_server_raises_its_open_file_limit() -> None:
+    """macOS starts apps, and the shells in their terminals, at 256 open files: a server at that limit reset every
+    connection past its 244th, `ippon status`'s check each second among them. A server raises its own."""
+    script = (
+        "import resource; from ippon import serve; soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE); "
+        "resource.setrlimit(resource.RLIMIT_NOFILE, (64, hard)); serve.room_for_connections(); "
+        "print(resource.getrlimit(resource.RLIMIT_NOFILE)[0])"
+    )
+    raised = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True).stdout
+    assert int(raised) > 256
 
 
 def test_over_http_a_slow_request_times_out_a_full_queue_is_503_and_health_follows_the_model_thread() -> None:
