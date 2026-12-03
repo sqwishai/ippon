@@ -225,6 +225,56 @@ catch-all choices. Examine `truncated` in responses. If ippon must not cut input
 `--truncation error`. The selected build must support the media you send, and ippon does not fetch image URLs.
 `diagnostics` identifies the actual build and execution path.
 
+## Agents that call decision models themselves
+
+Some agents ask a decision model from their own scripts, plugins or routing. Point them at a running server. The
+examples use port 8000 and Kettei Core.
+
+```sh
+ippon serve kettei-core --detach
+```
+
+**Pi** finds decision models on a llama.cpp server. `ippon serve` lists its models the same way as llama.cpp, at
+`GET /models`, so Pi's built-in llama.cpp provider finds them with no extension.
+
+```sh
+LLAMA_BASE_URL=http://127.0.0.1:8000 pi
+```
+
+Pi lists each model as a classifier of the `llama.cpp` provider, by the name the server gives it. Codemode scripts ask
+it with `models.classify`, and extensions with `ctx.modelRegistry.classify`. A model that is not loaded shows as
+sleeping, and its first request loads it. Pi's `/llama` command cannot load or unload ippon's models.
+
+**OpenCode** 2 asks decision models through its decisions API, `POST /api/experimental/generate/decisions`. Add the
+server as a provider in `~/.config/opencode/opencode.jsonc`, with one entry under `models` for each model it serves.
+The decisions API reads this global file and not the `opencode.jsonc` of a project.
+
+```jsonc
+{
+  "providers": {
+    "ippon": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://127.0.0.1:8000/v1" },
+      "models": {
+        "kettei-core": { "type": "decision", "package": "@opencode/ai/providers/openai-compatible/decisions" }
+      }
+    }
+  }
+}
+```
+
+**Hermes** plugins that send System One requests to a local server work the same way. Give them the server's address
+and a model name. For example, the System One backend of [hermes-nerve](https://github.com/keeltrace/hermes-nerve)
+reads these variables.
+
+```sh
+HERMES_REFLEX_SYSTEMONE_BASE_URL=http://127.0.0.1:8000
+HERMES_REFLEX_SYSTEMONE_MODEL=kettei-core
+```
+
+`ippon pi`, `ippon opencode` and `ippon hermes` give the agent itself ippon's MCP tools and skill, as
+[One command for a session](#one-command-for-a-session) shows.
+
 ## HTTP and Python
 
 Send requests to the URL that `serve --detach` returns (8000 below is an example).

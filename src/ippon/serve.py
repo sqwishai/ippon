@@ -9,8 +9,10 @@
   can call ippon unchanged; and there too SGLang's decisions request, told apart by its list of questions
   (sglang.from_sglang), answered in SGLang's shape (sglang.sglang_response);
 - `GET /v1/models`: the models, what each loads and on what weights (`full`, `q8`, `q6`, `q4`), each one's adapter
-  and chip profile once loaded, as `data` (OpenAI's list) and as
-  `models` (TypeSafe's); `GET /health`: 200 while the model thread is running (with the number of requests
+  and chip profile once loaded, as `data` (OpenAI's list, each entry with llama.cpp's `status` and `architecture`)
+  and as `models` (TypeSafe's); `GET /models` the same, where llama.cpp's router lists its models, so a client of
+  llama.cpp's router (Pi's llama.cpp provider) finds the decision models and asks them at `/v1/systemone`;
+  `GET /health`: 200 while the model thread is running (with the number of requests
   waiting), 503 once it has stopped or the server is closing;
 - `GET /v1/status`: the server's memory: its physical footprint, its budget, each model's weights and kept prefixes
   (bytes held, and the most they may hold now), the memory pressure last read, and the latest give-backs.
@@ -153,7 +155,7 @@ LOCAL_HOSTS = tuple(f"[{h}]" if ":" in h else h for h in LOOPBACK)  # as a Host 
 SOFT_KEEP = 0.25  # of each model's share, the kept prefixes it keeps while memory is short; none while very short
 GIVEN_BACK = 32  # the latest give-backs kept for /v1/status
 POSTED = ("/v1/systemone", "/v1/decisions", "/v1/decide")  # System One, SGLang's decisions and Sqwish's decide API
-GOT = ("/health", "/v1/models", "/v1/status")
+GOT = ("/health", "/v1/models", "/v1/status", "/models")  # /models: where llama.cpp's router lists its models
 CLOSE_GRACE_S = 5.0  # seconds a closing server goes on answering waiting requests before it refuses the rest
 SEND_S = 2.0  # seconds a closing server waits for the answers it has to be sent
 
@@ -1338,16 +1340,17 @@ def make_server(
         def do_GET(self) -> None:
             if not self._admitted():
                 return
-            if self.path == "/health":
+            path = self.path.partition("?")[0]
+            if path == "/health":
                 if batcher.alive:
                     self._send(200, {"status": "ok", "waiting": batcher.waiting})
                 else:
                     self._send(503, {"status": "unavailable", "waiting": batcher.waiting})
-            elif self.path == "/v1/models":
+            elif path in ("/v1/models", "/models"):
                 self._send(200, models())
-            elif self.path == "/v1/status":
+            elif path == "/v1/status":
                 self._send(200, status())
-            elif self.path.partition("?")[0] in POSTED:  # a browser or a bare curl: say how it is asked
+            elif path in POSTED:  # a browser or a bare curl: say how it is asked
                 self._fail(MethodNotAllowed(f"{self.path} takes a POST with a JSON request body"))
             else:
                 self._fail(NotFound(f"no route {self.path}"))

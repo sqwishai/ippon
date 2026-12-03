@@ -505,6 +505,13 @@ def test_model_routing_lists_lazy_loads_and_keeps_each_models_own_answers() -> N
             assert status == 200
             assert [(m["id"], m["loaded"]) for m in listed["data"]] == [("a", False), ("b", True)]
             assert [m["name"] for m in listed["models"]] == ["a", "b"]
+            # where llama.cpp's router lists its models, as Pi's llama.cpp provider reads them: both decision
+            # models, the one not loaded "sleeping", which Pi lists as one its next request brings back
+            assert call(url, "/models") == (200, listed)
+            assert [(m["status"]["value"], m["architecture"]) for m in listed["data"]] == [
+                ("sleeping", {"input_modalities": ["text"], "output_modalities": ["decisions"]}),
+                ("loaded", {"input_modalities": ["text"], "output_modalities": ["decisions"]}),
+            ]
             assert call(url, "/v1/systemone", REQUEST) == (200, expected | {"model": "a"})
             assert list(made) == ["b", "a"]
             assert [len(instances) for instances in made.values()] == [1, 1]

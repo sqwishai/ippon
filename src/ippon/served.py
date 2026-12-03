@@ -18,6 +18,7 @@ DEFAULT_PORT = 8000
 CLIENT_HEADER = "X-Ippon-Client"  # the name a client goes by in a server's log and status, such as "history-reader"
 CLIENT_ENV = "IPPON_CLIENT"  # the name ippon's own clients send as CLIENT_HEADER; `ippon AGENT` sets it to the agent's
 LOOPBACK = ("localhost", "127.0.0.1", "::1")  # the names of this Mac's loopback a local server is reached at
+MODALITIES = {"images": "image", "audio": "audio", "spoken": "audio", "videos": "video"}  # llama.cpp's, by media
 
 
 def reach(host: str) -> str:
@@ -41,12 +42,12 @@ def is_loopback(address: str) -> bool:
 
 @dataclass(frozen=True)
 class ServedModel:
-    """A model a server answers for, as `GET /v1/models` lists it in `data`: the name requests use (`id`), what it
-    loads (a Hub id, a folder), the weights it runs on ("full", or "q8", "q6", "q4" when quantized as it loads:
-    names.weights_at), how its load options change its answers (`reads`; None when the server doesn't say), once
-    loaded its adapter, chip profile, details and the media a request may carry for it (`media`: "images", "audio",
-    "spoken", "videos"), and the precision it was asked to load at (`precision`: "auto", "fp32", "q8", ...; None when
-    the server doesn't say)."""
+    """A model a server answers for, as `GET /v1/models` and `GET /models` list it in `data`: the name requests use
+    (`id`), what it loads (a Hub id, a folder), the weights it runs on ("full", or "q8", "q6", "q4" when quantized as
+    it loads: names.weights_at), how its load options change its answers (`reads`; None when the server doesn't say),
+    once loaded its adapter, chip profile, details and the media a request may carry for it (`media`: "images",
+    "audio", "spoken", "videos"), and the precision it was asked to load at (`precision`: "auto", "fp32", "q8", ...;
+    None when the server doesn't say)."""
 
     id: str
     loads: str
@@ -68,6 +69,15 @@ class ServedModel:
             "precision": self.precision,
             "reads": {} if self.reads is None else self.reads.to_json(),
             "loaded": self.loaded,
+            # as llama.cpp's router lists a model, so a client that finds decision models there (Pi's llama.cpp
+            # provider) asks them at /v1/systemone, with images where "image" is listed. One not loaded is
+            # "sleeping", llama.cpp's word for a model its next request brings back: Pi lists those in every
+            # version, and an "unloaded" one only where it may load it first
+            "status": {"value": "loaded" if self.loaded else "sleeping"},
+            "architecture": {
+                "input_modalities": ["text", *dict.fromkeys(MODALITIES[m] for m in self.media if m in MODALITIES)],
+                "output_modalities": ["decisions"],
+            },
         }
         if self.loaded:
             out |= {
