@@ -4,8 +4,9 @@
 
 - **Pi finds ippon's models with no extension** - `ippon serve` lists its models where llama.cpp's router does
   (`GET /models`), marked as decision models, so Pi's built-in llama.cpp provider offers them as classifiers once
-  `LLAMA_BASE_URL` points at the server. [Agents](docs/agents.md#agents-that-call-decision-models-themselves) also
-  shows OpenCode 2 and Hermes plugins asking a served model.
+  `LLAMA_BASE_URL` points at the server. Pi's `/llama` command loads and unloads them, through llama.cpp's
+  `POST /models/load` and `/models/unload`. [Agents](docs/agents.md#agents-that-call-decision-models-themselves)
+  also shows OpenCode 2 and Hermes plugins asking a served model.
 
 ## 0.3.4 (1 December 2026)
 

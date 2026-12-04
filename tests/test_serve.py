@@ -516,6 +516,17 @@ def test_model_routing_lists_lazy_loads_and_keeps_each_models_own_answers() -> N
             assert list(made) == ["b", "a"]
             assert [len(instances) for instances in made.values()] == [1, 1]
             assert [name for name, _ in log] == ["b", "a"]
+            # Pi's /llama unloads a model and waits until llama.cpp's list says "unloaded", then loads it back; a
+            # request that names no model changes nothing
+            assert call(url, "/models/unload", {"model": "a"}) == (200, {"success": True})
+            assert made["a"][0].closed
+            assert call(url, "/models/load", {})[0] == 400
+            statuses = [(m["id"], m["status"]["value"]) for m in call(url, "/models")[1]["data"]]
+            assert statuses == [("a", "unloaded"), ("b", "loaded")]
+            assert call(url, "/models/load", {"model": "a"}) == (200, {"success": True})
+            statuses = [(m["id"], m["status"]["value"]) for m in call(url, "/models")[1]["data"]]
+            assert statuses == [("a", "loaded"), ("b", "loaded")]
+            assert len(made["a"]) == 2
         finally:
             stop()
     assert all(m.decider is None for m in models.models)

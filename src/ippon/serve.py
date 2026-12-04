@@ -14,6 +14,8 @@
   llama.cpp's router (Pi's llama.cpp provider) finds the decision models and asks them at `/v1/systemone`;
   `GET /health`: 200 while the model thread is running (with the number of requests
   waiting), 503 once it has stopped or the server is closing;
+- `POST /models/load` and `POST /models/unload` (`{"model": NAME}`): llama.cpp's router's, where Pi's `/llama`
+  loads and unloads a model, answered `{"success": true}` once done (`Batcher.manage`);
 - `GET /v1/status`: the server's memory: its physical footprint, its budget, each model's weights and kept prefixes
   (bytes held, and the most they may hold now), the memory pressure last read, and the latest give-backs.
 
@@ -154,7 +156,9 @@ POLL_S = 0.1  # seconds between looks at whether a waiting request's caller has 
 LOCAL_HOSTS = tuple(f"[{h}]" if ":" in h else h for h in LOOPBACK)  # as a Host header names them
 SOFT_KEEP = 0.25  # of each model's share, the kept prefixes it keeps while memory is short; none while very short
 GIVEN_BACK = 32  # the latest give-backs kept for /v1/status
-POSTED = ("/v1/systemone", "/v1/decisions", "/v1/decide")  # System One, SGLang's decisions and Sqwish's decide API
+MANAGED = ("/models/load", "/models/unload")  # llama.cpp's router's, where Pi's /llama loads and unloads models
+# System One, SGLang's decisions and Sqwish's decide API, then MANAGED
+POSTED = ("/v1/systemone", "/v1/decisions", "/v1/decide", *MANAGED)
 GOT = ("/health", "/v1/models", "/v1/status", "/models")  # /models: where llama.cpp's router lists its models
 CLOSE_GRACE_S = 5.0  # seconds a closing server goes on answering waiting requests before it refuses the rest
 SEND_S = 2.0  # seconds a closing server waits for the answers it has to be sent
@@ -177,12 +181,19 @@ class Model:
     decider: Decider | None = None  # while loaded
     media: tuple[str, ...] = ()  # the inputs it reads besides text, while loaded: read without its decider's format
     used: float = 0.0  # when it last answered (time.monotonic): the least recently used unload first
+    unloaded: bool = False  # unloaded as a client asked (`Batcher.manage`), until it loads again
 
     def listed(self) -> ServedModel:
         """The model as `GET /v1/models` lists it."""
         d = self.decider
         listed = ServedModel(
-            self.name, self.loads or self.name, self.weights, self.reads, precision=self.precision, media=self.media
+            self.name,
+            self.loads or self.name,
+            self.weights,
+            self.reads,
+            precision=self.precision,
+            media=self.media,
+            unloaded=self.unloaded,
         )
         if d is None:
             return listed
@@ -305,7 +316,7 @@ class Models:
             model.decider = decider
             self.loaded_here.add(model.name)
             self.share()
-        model.used = time.monotonic()
+        model.used, model.unloaded = time.monotonic(), False
         return model.decider
 
     def unload(self, model: Model) -> None:
@@ -383,6 +394,7 @@ class Batcher:
             if m.decider is not None:
                 m.decider.warm_up()
         self._held: deque[_Job] = deque()  # taken for another model than the batch's: answered next
+        self._managing: deque[tuple[Model, bool, Future[None]]] = deque()  # loads (True) and unloads asked (`manage`)
         self._abandoned: set[Future[Result]] = set()  # being read, with nobody waiting for them any more (`abandon`)
         self.batches: deque[int] = deque(maxlen=history)  # the sizes of the last `history` batches answered
         self.answered = 0  # batches answered in all
@@ -442,6 +454,43 @@ class Batcher:
             job.future.add_done_callback(lambda f: self._done(job))  # cancelled, failed or answered
             self._queue.put(job)
         return job.future
+
+    def manage(self, body: Any, load: bool) -> Future[None]:
+        """Load (`load`) or unload the model `body` names (its `model`, which it must give), as llama.cpp's router does
+        at POST /models/load and /models/unload, where Pi's /llama asks: a future done once the model thread has,
+        between batches. A load unloads the least recently used others while it wouldn't fit (`Models.ready`); a
+        model unloaded so is listed "unloaded" until it loads again, by a load or its next request."""
+        name = body.get("model") if isinstance(body, Mapping) else None
+        if not isinstance(name, str) or not name:
+            raise InvalidRequest('name the model: {"model": NAME}')
+        with self._lock:
+            if not self.alive:
+                raise Unavailable("the server is closing" if self._closing.is_set() else "the model thread has stopped")
+            model = self.models.named(body)
+            if load and self.monitor is not None and self.monitor.level is Level.HARD and model.decider is None:
+                raise MemoryShort("this Mac is very short of memory to load this model: send it again later")
+            future: Future[None] = Future()
+            self._managing.append((model, load, future))
+        return future
+
+    def _manage(self) -> None:
+        """On the model thread: the loads and unloads asked (`manage`), in the order asked."""
+        while self._managing:
+            model, load, future = self._managing.popleft()
+            if not future.set_running_or_notify_cancel():
+                continue
+            try:
+                if load:
+                    self.models.ready(model)
+                elif model.decider is not None and model.name not in self.models.loaded_here:
+                    raise InvalidRequest(f"{model.name} was given to the server loaded, so only its owner unloads it")
+                else:
+                    self.models.unload(model)
+                    model.unloaded = True
+            except Exception as error:
+                future.set_exception(error)
+            else:
+                future.set_result(None)
 
     def abandon(self, future: Future[Result]) -> None:
         """Nobody waits for `future` any more (past its deadline, or its caller gone): out of the queue if the model
@@ -591,9 +640,14 @@ class Batcher:
         error = Unavailable("the server stopped before the model started on it: send it again")
         for job in jobs:
             _fail(job, error)
+        while self._managing:
+            _, _, future = self._managing.popleft()
+            if future.set_running_or_notify_cancel():
+                future.set_exception(error)
 
     def _loop(self) -> None:
         while True:
+            self._manage()
             first = self._next(0.05)  # wakes up every 50 ms to see whether the batcher is closing
             if self._closing.is_set() and time.monotonic() >= self._give_up:
                 self._abandon(first)
@@ -1372,7 +1426,23 @@ def make_server(
                 self._refuse(error)  # a body refused for its size is left unread: the connection ends with it
                 return
             with answering:
-                self._answer(path, query, body)
+                if path in MANAGED:
+                    self._manage(path, body)
+                else:
+                    self._answer(path, query, body)
+
+        def _manage(self, path: str, body: Any) -> None:
+            """POST /models/load or /models/unload (`Batcher.manage`), answered as llama.cpp's router does once the
+            model has loaded or unloaded."""
+            try:
+                batcher.manage(body, load=path == "/models/load").result(timeout=timeout_s)
+            except FutureTimeout:
+                self._fail(Timeout(f"not done within {timeout_s:g} s: the server is busy, send it again later"))
+                return
+            except Exception as error:
+                self._fail(error)
+                return
+            self._send(200, {"success": True})
 
         def _body(self, limit: int) -> bytes:
             """The request's body as sent, by its Content-Length or in chunks (Transfer-Encoding: chunked), at most

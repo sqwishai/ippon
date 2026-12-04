@@ -243,7 +243,8 @@ LLAMA_BASE_URL=http://127.0.0.1:8000 pi
 
 Pi lists each model as a classifier of the `llama.cpp` provider, by the name the server gives it. Codemode scripts ask
 it with `models.classify`, and extensions with `ctx.modelRegistry.classify`. A model that is not loaded shows as
-sleeping, and its first request loads it. Pi's `/llama` command cannot load or unload ippon's models.
+sleeping, and its first request loads it. Pi's `/llama` command loads and unloads them. A model unloaded there
+leaves Pi's classifiers until `/llama` loads it again.
 
 **OpenCode** 2 asks decision models through its decisions API, `POST /api/experimental/generate/decisions`. Add the
 server as a provider in `~/.config/opencode/opencode.jsonc`, with one entry under `models` for each model it serves.

@@ -73,7 +73,7 @@ Find the HTTP status in this table and do its action. The body of a failed reque
 | 401 | `unauthorized` | send the configured `Authorization: Bearer KEY` |
 | 403 | `forbidden` | use a permitted Host and Origin |
 | 404 | `model_not_found`, `not_found` | select a configured model or supported route |
-| 405 | `invalid_request` | send POST to `/v1/decide`, `/v1/decisions` and `/v1/systemone`, and GET to `/health`, `/v1/models` and `/v1/status` |
+| 405 | `invalid_request` | send POST to `/v1/decide`, `/v1/decisions`, `/v1/systemone`, `/models/load` and `/models/unload`, and GET to `/health`, `/v1/models`, `/models` and `/v1/status` |
 | 413 | `invalid_request` | reduce the body, or raise the server's limit (`ippon serve --max-body-mb`, by default a 32nd of the Mac's memory, 64 MiB to 1.5 GiB), which counts the body compressed and decoded |
 | 415 | `invalid_request` | use a supported `Content-Encoding` |
 | 500 | `internal` | inspect the server diagnostics and report the failure |

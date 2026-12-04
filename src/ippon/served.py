@@ -59,6 +59,7 @@ class ServedModel:
     details: Mapping[str, Any] = field(default_factory=dict)
     precision: str | None = None
     media: tuple[str, ...] = ()
+    unloaded: bool = False  # unloaded as a client asked (POST /models/unload), until it loads again
 
     def to_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -72,8 +73,9 @@ class ServedModel:
             # as llama.cpp's router lists a model, so a client that finds decision models there (Pi's llama.cpp
             # provider) asks them at /v1/systemone, with images where "image" is listed. One not loaded is
             # "sleeping", llama.cpp's word for a model its next request brings back: Pi lists those in every
-            # version, and an "unloaded" one only where it may load it first
-            "status": {"value": "loaded" if self.loaded else "sleeping"},
+            # version, and an "unloaded" one only where it may load it first. "unloaded" is for one a client
+            # unloaded, which Pi's /llama waits to see before it says so
+            "status": {"value": "loaded" if self.loaded else "unloaded" if self.unloaded else "sleeping"},
             "architecture": {
                 "input_modalities": ["text", *dict.fromkeys(MODALITIES[m] for m in self.media if m in MODALITIES)],
                 "output_modalities": ["decisions"],

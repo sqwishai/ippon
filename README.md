@@ -322,8 +322,8 @@ request. ippon also serves these other decision APIs.
   give it the server's address with no `/v1` (`base_url="http://127.0.0.1:8000"`).
 - [Perplexity's Decisions API](https://docs.perplexity.ai/docs/decisions/quickstart) and
   [SGLang](https://docs.sglang.io/docs/supported-models/decision_models) at `POST /v1/decisions`.
-- llama.cpp's model list at `GET /models`, so Pi's built-in llama.cpp provider finds ippon's models. Pi, OpenCode and
-  Hermes plugins can ask them [from their own scripts and plugins](docs/agents.md#agents-that-call-decision-models-themselves).
+- llama.cpp's model list at `GET /models`, so Pi's built-in llama.cpp provider finds ippon's models, and its `/llama`
+  command loads and unloads them. Pi, OpenCode and Hermes plugins can ask them [from their own scripts and plugins](docs/agents.md#agents-that-call-decision-models-themselves).
 
 ### Answers you can trust
 
