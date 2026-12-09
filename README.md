@@ -21,7 +21,7 @@
 - 45% less memory than Ollama on average (up to 68% less)
 - On the work agents do all day the lead grows, up to 19x faster than llama.cpp as a chat grows
 - Works inside Claude Code, Codex, Cursor, OpenCode, Pi and Hermes, with an MCP server for the rest, and nothing
-  leaves your Mac
+  you send leaves your Mac
 
 <p align="center">
   <img alt="Claude Code runs 8 parallel subagents against one local ippon serve Kettei Core server, sorting 4,278 openai/codex issues and 5,991 comments by type, part of Codex and Windows-only bugs (30,807 questions at 70 ms median and 73% cache reuse) while ippon status shows live throughput and a bar for each subagent, then Claude Code ends on a table of the results" src="docs/assets/claude-demo.gif" width="830">

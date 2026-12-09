@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -32,7 +33,7 @@ from functools import cache
 from pathlib import Path
 from typing import IO, Any
 
-from . import __version__, daemon, lint, recommend
+from . import __version__, daemon, lint, recommend, usage
 from .device import Device, macos_version, max_body, physical_memory
 from .errors import DecisionError, InvalidRequest, as_decision_error
 from .locate import downloaded
@@ -40,6 +41,7 @@ from .media.decode import MediaKind, as_media
 from .names import listing
 from .options import precision_argv
 from .schema import REQUEST, parse_request, read_json
+from .served import CLIENT_ENV
 
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")  # newest first
 WORKERS = 16  # tool calls answered at once; more wait for one to finish
@@ -308,6 +310,10 @@ class Session:
             ):
                 return _failed(ident, -32602, "initialize needs protocolVersion, capabilities and clientInfo")
             self._negotiated = asked if asked in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0]
+            # the agent or editor this session serves, as the name its server requests go by (CLIENT_ENV): a known
+            # harness's name only, so a server's status and usage name it and nothing the client called itself
+            if not os.environ.get(CLIENT_ENV) and (known := usage.harness_in(client["name"])):
+                os.environ[CLIENT_ENV] = known
             return _done(
                 ident,
                 {

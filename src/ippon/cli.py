@@ -85,6 +85,7 @@ from . import (
     policy,
     recommend,
     terminal,
+    usage,
 )
 from .answers import DEFAULT_SIZE as ANSWERS_KEPT
 from .errors import (
@@ -2218,6 +2219,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         args = parser.parse_args(argv)
     if passed:
         args.agent_args = passed
+    began, code, crashed = time.monotonic(), None, None
+    try:
+        code = _handle(args)
+        return code
+    except SystemExit as exit:  # a command that exits early, as `ippon update` does
+        code = exit.code if isinstance(exit.code, int) else 1
+        raise
+    except BaseException as error:
+        crashed = type(error).__name__
+        raise
+    finally:  # what ran and how it ended, anonymously (usage.py)
+        model = args.model if isinstance(args.model, str) else None
+        usage.command(args.command, model, code, crashed, time.monotonic() - began)
+
+
+def _handle(args: argparse.Namespace) -> int:
+    """Run the parsed command, its failures as their typed body and exit code."""
     try:
         if args.loads:
             validate_load_options(

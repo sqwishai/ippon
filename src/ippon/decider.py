@@ -40,6 +40,7 @@ from . import (
     provenance,
     quant,
     quantization,
+    usage,
 )
 from .adapter import Hidden, LoadContext, Loaded, Rendering
 from .admission import PREFIX_BUDGET, READING_MARGIN  # what admission keeps free beside a model's weights
@@ -199,6 +200,7 @@ class Decider:
         `answer_cache` keeps the answers to that many requests and answers one identical to them without reading it
         again (answers.py; the default, `answers.DEFAULT_SIZE`, 1,024, suits an agent's checks); 0 keeps none, so
         every request is read."""
+        began = time.monotonic()
         validate_load_options(
             chunk=chunk,
             window=window,
@@ -301,6 +303,7 @@ class Decider:
         if freeze_objects:
             gc.collect()
             gc.freeze()
+        usage.loaded(model, decider.precision, time.monotonic() - began)
         return decider
 
     @property

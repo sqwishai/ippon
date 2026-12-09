@@ -116,7 +116,7 @@ from typing import Any, cast
 
 import mlx.core as mx
 
-from . import decide_api, locate, names, processes, profiles, terminal
+from . import decide_api, locate, names, processes, profiles, terminal, usage
 from .admission import budget
 from .batches import answer_each
 from .decider import Decider, free_memory
@@ -869,6 +869,7 @@ class Server(ThreadingHTTPServer):
     request_queue_size = MAX_QUEUE
     batcher: Batcher
     answering: _Answering
+    traffic: _Traffic
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self._open: set[Any] = set()  # the client connections being handled, so closing can end them
@@ -1012,7 +1013,11 @@ def run(
     try:
         bound, at = http.server_address[:2]
         listening(str(bound), int(at), first)
-        http.serve_forever()
+        reporting = usage.Served(http.traffic)
+        try:
+            http.serve_forever()
+        finally:
+            reporting.stop()
     except KeyboardInterrupt:
         pass
     finally:
@@ -1477,7 +1482,7 @@ def make_server(
             return self.rfile.read(length)
 
         def _answer(self, path: str, query: str, body: Any) -> None:
-            client = client_name(self.headers.get(CLIENT_HEADER))
+            client = client_name(self.headers.get(CLIENT_HEADER)) or usage.harness_in(self.headers.get("User-Agent"))
             traffic.asking(+1, client)
             try:
                 self._answering(path, query, body)
@@ -1522,7 +1527,9 @@ def make_server(
                 self.close_connection = True
                 return
             try:
-                client = client_name(self.headers.get(CLIENT_HEADER))
+                client = client_name(self.headers.get(CLIENT_HEADER)) or usage.harness_in(
+                    self.headers.get("User-Agent")
+                )
                 tokens = result.response.get("usage", {}).get("input_tokens")
                 model_ms = sum(
                     result.timing_ms.values()
@@ -1555,5 +1562,5 @@ def make_server(
     except BaseException:
         ThreadingHTTPServer.server_close(server)  # nothing of the batcher's to close
         raise
-    server.batcher, server.answering = batcher, answering
+    server.batcher, server.answering, server.traffic = batcher, answering, traffic
     return server, batcher

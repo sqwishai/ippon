@@ -1,0 +1,33 @@
+# Usage data
+
+ippon sends Sqwish anonymous counts of how it is used, so we can see which commands, models and agents people rely on
+and fix what fails. Nothing you send to a model, and nothing about you, is ever part of them.
+
+## What is sent
+
+Every event carries
+
+- the ippon version, the Python version and the macOS version
+- the chip (for example Apple M5 Pro) and the memory in GB
+- how ippon was installed - `uv tool` (the install script), `pip`, `source` or `checkout`
+- whether it ran in CI
+- the agent or editor it runs in, such as Claude Code, Codex, Cursor, OpenCode, Pi or Hermes
+- a random install id, made the first time ippon sends an event and kept in ippon's config folder
+
+The events are
+
+- `ippon command` - which command ran (`pull`, `serve`, `decide` and the rest), whether it succeeded, failed, was
+  stopped or crashed, its exit code, the exception's class name for a crash, how long it took, and its model
+- `ippon model loaded` - which model loaded, at which precision, and how long the load took
+- `ippon served` - once a day while `ippon serve` runs, and when it stops, the answers and questions since the last
+  report and how many questions each agent or editor asked
+
+A model is named only when it is one of the models `ippon pull --list` shows. Any other model is reported as
+`own model`. An agent or editor is named only when it is a known one, and any other client is reported as `other`.
+
+## What is never sent
+
+- requests, questions, states, answers or probabilities
+- file paths, folder names or the names of your own models
+- error messages
+- your user name, computer name or IP address
