@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **ippon sends anonymous usage counts** - which commands run and whether they succeed, which of the listed models
+  load, which agent or editor ippon runs in, and the ippon, Python and macOS versions, chip and memory, so we can see
+  what people rely on and fix what fails. Requests, answers, file paths, your own models' names and error messages
+  are never sent. [Usage data](docs/usage-data.md) lists every field.
 - **Pi finds ippon's models with no extension** - `ippon serve` lists its models where llama.cpp's router does
   (`GET /models`), marked as decision models, so Pi's built-in llama.cpp provider offers them as classifiers once
   `LLAMA_BASE_URL` points at the server. Pi's `/llama` command loads and unloads them, through llama.cpp's
