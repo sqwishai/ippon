@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.6 (9 December 2026)
+
 - **d3.1-nano** - vllm-sr's 2B decision model for text, images and video (`ippon pull d3.1-nano`), verified against
   vllm-sr's own code. It reads the state once for every question of a request. A d3.1 checkpoint loaded by its Hub id
   before this release read every prompt whole and answered differently from vllm-sr's code.
