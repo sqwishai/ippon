@@ -199,7 +199,7 @@ MODELS = (
     Model(
         "d1-2B",
         LFM,
-        place=15,
+        place=16,
         builds=(
             Build(
                 "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4",
@@ -255,7 +255,7 @@ MODELS = (
     Model(
         "d1-Omni-2B",
         LFM,
-        place=16,
+        place=17,
         builds=(
             Build(
                 "LiquidAI/d1-Omni-2B@c8d48c08dada0191c6b362820f055cfb49c99426",
@@ -382,6 +382,22 @@ MODELS = (
         ),
     ),
     Model(
+        "d3.1-nano",
+        APACHE,
+        place=14,
+        builds=(
+            Build(
+                "vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b",
+                Size(4.4),
+                "verified",
+                "0.0021, bound 0.018. Images 0.051, bound 0.059. Videos 0.016, bound 0.042",
+                name="d3.1-nano:bf16",
+                reference="d3/d3.1-nano.json.gz",
+                media=(("images", "verified"), ("videos", "verified")),
+            ),
+        ),
+    ),
+    Model(
         "d3-flash",
         APACHE,
         place=6,
@@ -484,7 +500,7 @@ MODELS = (
     Model(
         "Jeff-1.1-Qwen-4B",
         NONCOMMERCIAL,
-        place=17,
+        place=18,
         builds=(
             Build(
                 "jgeuter/Jeff-1.1-Qwen-4B@5401940b5a8c959cba82187ebfa2dce5a21abc0a",
@@ -499,7 +515,7 @@ MODELS = (
     Model(
         "Kev 4B",
         APACHE,
-        place=18,
+        place=19,
         builds=(
             Build(
                 "jaredpalmer/kev-4b@6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
@@ -514,7 +530,7 @@ MODELS = (
     Model(
         "Kev 9B",
         APACHE,
-        place=19,
+        place=20,
         builds=(
             Build(
                 "jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0",
@@ -529,7 +545,7 @@ MODELS = (
     Model(
         "GLiDE 2B",
         FASTINO,
-        place=14,
+        place=15,
         builds=(
             Build(
                 "fastino/GLiDE-2B@00f122c120cdeed82284106cb77d9bab5a50ad16",
@@ -574,7 +590,7 @@ MODELS = (
     Model(
         "Strands-Decider-E2B",
         APACHE,
-        place=20,
+        place=21,
         resident_gb=3.8,
         builds=(
             Build(

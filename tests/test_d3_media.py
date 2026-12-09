@@ -29,7 +29,7 @@ from ippon.verify import media_files, reference_request
 from media_references import check_image_requests, hub_files, load, no_tower
 
 ROOT = Path(__file__).resolve().parents[1]
-SIZES = ("mini", "flash")
+NAMES = ("d3-mini", "d3-flash", "d3.1-nano")
 FILES = ("tokenizer.json", "config.json", "decision_config.json")
 CONFIGS = ("preprocessor_config.json", "video_preprocessor_config.json")
 
@@ -40,32 +40,34 @@ def d3_format(reference: dict[str, Any], tmp_path: Path) -> D3Format:
     for name in ("config.json", *CONFIGS):
         (tmp_path / name).write_bytes(files[name].read_bytes())
     config = json.loads(files["config.json"].read_text())
-    codes = tuple(json.loads(files["decision_config.json"].read_text())["codes"])
+    decision = json.loads(files["decision_config.json"].read_text())
+    codes = tuple(decision["codes"])
     tok = Tokenizer.from_file(files["tokenizer.json"])
     image = qwen.ImageConfig.from_hf(json.loads(files["preprocessor_config.json"].read_text()))
     images = QwenImages(image.pixels(MIN_PIXELS, IMAGE_MAX_PIXELS), False, config["image_token_id"], no_tower)
     assert images.token == tok.token_id("<|image_pad|>")
     videos = load_videos(ModelDir.open(tmp_path), images, tok)
     assert videos is not None
-    return D3Format(tok, CodeReadout(mx.zeros((255, 1)), codes, 1.0), images, videos)
+    blocked = decision.get("attention_mode") == "prefix_bidir"
+    return D3Format(tok, CodeReadout(mx.zeros((255, 1)), codes, 1.0), images, videos, blocked)
 
 
-@pytest.mark.parametrize("size", SIZES)
-def test_pictures_are_read_where_and_as_the_maker_reads_them(size: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize("name", NAMES)
+def test_pictures_are_read_where_and_as_the_maker_reads_them(name: str, tmp_path: Path) -> None:
     """media-qwen.json's requests: EXIF ignored, every decoder's edge case, under the floor, a 12 MP photo cut to
     1.6 MP, 50:1 and 1:8 aspects, the same image twice, a long state, each question its own prompt."""
-    reference = load(ROOT / f"references/d3/d3-{size}-media.json.gz")
+    reference = load(ROOT / f"references/d3/{name}-media.json.gz")
     fmt = d3_format(reference, tmp_path)
     assert fmt.images is not None
     assert check_image_requests(fmt, reference, fmt.images.config) >= 25
 
 
-@pytest.mark.parametrize("size", SIZES)
-def test_videos_are_read_where_and_as_the_maker_reads_them(size: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize("name", NAMES)
+def test_videos_are_read_where_and_as_the_maker_reads_them(name: str, tmp_path: Path) -> None:
     """media-video.json's requests: MP4, QuickTime, WebM and Matroska; 4 to 32 frames sampled, an odd count's last
     twice, a container promising frames it doesn't hold; frames scaled up and down; images before videos; six long
     clips over the 16,384-row budget, refused."""
-    path = ROOT / f"references/d3/d3-{size}-video.json.gz"
+    path = ROOT / f"references/d3/{name}-video.json.gz"
     reference = load(path)
     fmt = d3_format(reference, tmp_path)
     videos = fmt.videos

@@ -8,7 +8,8 @@ Run it in an environment with torch and transformers>=5.17, never inside ippon:
 It loads the checkpoint with `d3_runtime.D3(root, device="cpu")`, takes every request's token ids from
 `D3.prepare` (the creator's chat template and format), and scores them with `D3.run` with the backbone in fp32
 (and again in bf16, the runtime's own precision, for the bound). Probabilities are written in the request's
-option order (a noul as true, false).
+option order (a noul as true, false). A prefix_bidir checkpoint (d3.1) also records each prompt's state block
+(`state_blocks`), and its input tokens count the block once, as the runtime's usage does.
 
 For additional cases at an already established bound, use --fp32-only --bound VALUE. This does not fit a new
 bound to the new cases. --only selects case names without changing their requests.
@@ -66,14 +67,16 @@ def main() -> None:
         prepared = d3.prepare(request.get("state"), request["questions"])
         if prepared.errors:
             continue  # a request the model refuses is not a reference case
-        out.append(
-            {
-                "name": case["name"],
-                "request": request,
-                "prompts": [prepared.sequences[k] for k in prepared.keys],
-                "input_tokens": sum(len(prepared.sequences[k]) for k in prepared.keys),
-            }
-        )
+        prompts = [prepared.sequences[k] for k in prepared.keys]
+        entry = {"name": case["name"], "request": request, "prompts": prompts}
+        states = getattr(prepared, "states", None)  # prefix_bidir (d3.1): each prompt's state block, counted once
+        if states:
+            blocks = [states[k] for k in prepared.keys]
+            entry["state_blocks"] = blocks
+            entry["input_tokens"] = blocks[0] + sum(len(t) - b for t, b in zip(prompts, blocks, strict=True))
+        else:
+            entry["input_tokens"] = sum(len(t) for t in prompts)
+        out.append(entry)
     if not out:
         p.error("the creator refused every request")
     precisions = [] if args.tokens_only else [("probabilities", torch.float32), ("probabilities_bf16", torch.bfloat16)]

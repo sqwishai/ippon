@@ -379,6 +379,7 @@ own Q8_0 file). If you already have a model, give its folder, its GGUF file or `
 | Model | Creator | Size | Pull | Weights | Licence |
 |---|---|---:|---|---:|---|
 | [d1-2B](https://huggingface.co/LiquidAI/d1-2B) | Liquid AI | 2B | `d1-2b` | 3.8 GB | LFM Open License v1.0 |
+| [d3.1-nano](https://huggingface.co/vllm-sr/d3.1-nano) | vllm-sr | 2B | `d3.1-nano` | 4.4 GB | Apache-2.0 |
 | [d3-mini](https://huggingface.co/vllm-sr/d3-mini) | vllm-sr | 4B | `d3-mini` | 9.1 GB | Apache-2.0 |
 | [d3-flash](https://huggingface.co/vllm-sr/d3-flash) | vllm-sr | 9B | `d3-flash` | 16.8 GB | Apache-2.0 |
 

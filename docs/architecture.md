@@ -248,9 +248,9 @@ to SIGKILL.
 ## Images, audio and video
 
 Media support depends on the build, including whether the build includes its creator's media towers. The
-full-precision checkpoints of d1-2B, d1-Omni-2B, d3-mini, d3-flash, pplx-decider flash, Torchcast Decision 4B,
-H2O-Lightning-4B and elephant-1 have creator-reference checks of their image answers. Those of d1-2B, d1-Omni-2B,
-d3-mini and d3-flash have them for video answers too, and d1-Omni-2B's has them for audio answers. Clef-Flash image
+full-precision checkpoints of d1-2B, d1-Omni-2B, d3-mini, d3-flash, d3.1-nano, pplx-decider flash, Torchcast
+Decision 4B, H2O-Lightning-4B and elephant-1 have creator-reference checks of their image answers. Those of d1-2B,
+d1-Omni-2B, d3-mini, d3-flash and d3.1-nano have them for video answers too, and d1-Omni-2B's has them for audio answers. Clef-Flash image
 prompts are token-checked, but the verification of their image answers is still open. `verified.py` records each
 build's media status, and [Model status](models.md) shows these distinctions.
 

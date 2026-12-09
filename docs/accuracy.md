@@ -95,6 +95,9 @@ requests.
 | vllm-sr d3-mini, videos (14 video requests in MP4, QuickTime, WebM and Matroska, 4 to 32 frames, images and videos together) | 0.0197 | 0.0585 | 0.0477 |
 | vllm-sr d3-flash, images (the same 17) | 0.0119 | 0.0195 | 0.0219 |
 | vllm-sr d3-flash, videos (the same 14) | 0.0022 | 0.0346 | 0.0249 |
+| vllm-sr d3.1-nano, its state block read once (the same 20 standard requests) | 0.0021 | 0.0141 | 0.0180 |
+| vllm-sr d3.1-nano, images (the same 17) | 0.0514 | 0.0946 (past bound on gray-and-palette) | 0.0589 |
+| vllm-sr d3.1-nano, videos (the same 14) | 0.0156 | 0.0457 (past bound on same-video-twice) | 0.0420 |
 | Sqwish Labs' Kettei Core (22 requests, the 20 standard ones it accepts and 2 with 120 and 255 options) | 0.0109 | 0.0362 | 0.0369 |
 | Sqwish Labs' Kettei Dot (the same 22) | 0.0048 | 0.0428 (past bound on 40-questions) | 0.0324 |
 | Base Labs elephant-1, images (19 image requests at its `<image:N>` placeholders or the state's start) | 0.0122 | 0.0479 | 0.0195 |
@@ -112,7 +115,8 @@ fp16 0.0024.
 Liquid's own d1-2B and d1-Omni-2B in bf16 on the Mac's GPU (the way its card runs them on a Mac) land 0.0157 and
 0.0167 from their fp32. Base Labs' qev runtime in bf16 on the Mac's GPU lands 0.024 from its fp32 for elephant-1.
 vllm-sr's own d3-mini and d3-flash in bf16 on the Mac's GPU land 0.0180 and 0.0214 from their fp32 on the images, and
-0.0472 and 0.0244 on the videos.
+0.0472 and 0.0244 on the videos. Its d3.1-nano lands 0.0175 on the standard requests, 0.0584 on the images and 0.0415
+on the videos.
 
 The video references use short clips (references/media/videos). The largest is 1280 x 720 in d3's references and
 426 x 240 in d1's, so a 1080p or 4K video has no reference of its own. Its frames take the same path to the tower,

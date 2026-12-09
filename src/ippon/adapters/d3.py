@@ -14,7 +14,15 @@ checked token for token against them:
   normalized entropy.
 
 The full-attention layers see later tokens, so questions can't share the state's reading: every prompt is read
-whole. One extension: a choice given as a list of labels is accepted (vllm-sr's runtime takes only a map) and shown
+whole. A d3.1 checkpoint (decision_config.json "attention_mode": "prefix_bidir") reads each prompt as two blocks: the
+state block, every token up to the end of the state's text (the system turn, the images and videos, "State:" and the
+state), reads itself both ways; the question block, from the blank line after the state, reads the state block and
+itself both ways (Backbone.block); the Gated DeltaNet layers stay causal. The state block is a prompt's leading
+tokens that end at or before the state's last character, so a token the tokenizer merges across that boundary
+belongs to the question (d3_format.state_token_count). Every question shares the block, read once, and the input
+tokens count it once, as d3_runtime's usage does.
+
+One extension: a choice given as a list of labels is accepted (vllm-sr's runtime takes only a map) and shown
 as the map of those labels without descriptions.
 
 Images and videos (d3-mini, d3-flash: "multimodal"), as d3_runtime's image and video paths read them, shared by every
@@ -69,6 +77,8 @@ VIDEO_MAX_PIXELS = 200_704  # per frame, which with 32 frames is the clip's budg
 VIDEO_MIN_PIXELS = 4_096
 VIDEO_MAX_FRAMES = 32
 VIDEO_MAX_TOKENS = 16_384  # all of a request's videos
+ATTENTION_MODES = ("causal", "noncausal_full_attention", "prefix_bidir")  # d3_runtime's
+STATE_MARK, QUESTION_MARK = "State:\n", "\n\nQuestion:\n"
 
 
 def option_texts(q: Question) -> list[str]:
@@ -106,12 +116,31 @@ def user_prompt(state: Any, q: Question, codes: Sequence[str]) -> str:
     return "\n".join(lines)
 
 
+def state_block(text: str, state: Any, offsets: Sequence[tuple[int, int]]) -> int:
+    """The state block's token count in a prompt `text` tokenized with `offsets`: its leading tokens whose characters
+    all lie before the end of the state's text (d3_format.state_end_char and state_token_count)."""
+    body = state_part(state)
+    start = text.find(STATE_MARK + body + QUESTION_MARK)
+    if start < 0:
+        raise InvalidRequest("the prompt has no state followed by its question")
+    end = start + len(STATE_MARK) + len(body)
+    n = 0
+    for _, stop in offsets:
+        if stop > end:
+            break
+        n += 1
+    if not 0 < n < len(offsets):
+        raise InvalidRequest("the prompt has no question after its state")
+    return n
+
+
 @dataclass
 class D3Format(QwenImageFormat):
     tokenizer: Tokenizer
     readout: CodeReadout
     images: QwenImages | None = None  # None: a build without the vision tower, text only
     videos: QwenVideos | None = None
+    blocked: bool = False  # prefix_bidir: each prompt's state block, then its question (Backbone.block)
 
     def most_options(self, kind: QuestionType) -> int | None:
         return len(self.readout.codes)
@@ -132,7 +161,11 @@ class D3Format(QwenImageFormat):
         )  # every prompt's, then its question
         encoded = self.tokenizer.encode_offsets(texts)
         prompts = tuple(
-            Prompt(tuple(t), (Readout(q.id, len(t) - 1),), state_end_marks(text, offsets, end))
+            Prompt(
+                tuple(t),
+                (Readout(q.id, len(t) - 1),),
+                (state_block(text, request.state, offsets),) if self.blocked else state_end_marks(text, offsets, end),
+            )
             for q, text, (t, offsets) in zip(request.questions, texts, encoded, strict=True)
         )
         return Rendering(request, prompts)
@@ -160,13 +193,25 @@ class D3Format(QwenImageFormat):
                 raise InvalidRequest(f"{q.id}: the state or question holds a literal image or video placeholder token")
             parts = text.split(VIDEO_TOKEN)  # each video's token becomes its frame pairs' text, in order
             text = parts[0] + "".join(f + rest for f, rest in zip(filled, parts[1:], strict=True))
-            ids = self.tokenizer.encode(text)
+            ((ids, offsets),) = self.tokenizer.encode_offsets([text])
+            block = state_block(text, request.state, offsets) if self.blocked else 0
+            placeholders = len(ids)
             if self.images is not None:
                 ids = expand(ids, self.images.token, pictures)
             if self.videos is not None:
                 ids = expand(ids, self.videos.token, pairs)
-            prompts.append(Prompt(tuple(ids), (Readout(q.id, len(ids) - 1),), ()))
+            # the images and videos sit ahead of the state's text, inside its block
+            marks = (block + len(ids) - placeholders,) if self.blocked else ()
+            prompts.append(Prompt(tuple(ids), (Readout(q.id, len(ids) - 1),), marks))
         return Rendering(request, tuple(prompts), pixels=pixels, clips=clips, videos=video_info)
+
+    def input_tokens(self, rendering: Rendering) -> int:
+        """Every prompt's tokens; with prefix_bidir, the state block once and each question block, as d3_runtime
+        counts them."""
+        if not self.blocked:
+            return super().input_tokens(rendering)
+        block = rendering.prompts[0].marks[0]
+        return block + sum(len(p.tokens) - block for p in rendering.prompts)
 
     def encode_media(self, renderings: Sequence[Rendering]) -> dict[int, mx.array]:
         """Every image's and every video frame pair's rows through the checkpoint's vision tower, by digest."""
@@ -220,15 +265,18 @@ class D3(AdapterBase):
         if config.get("prompt") != "d3" or config.get("pooling", "last") != "last":
             raise UnsupportedModel(f"{model.path}: prompt family {config.get('prompt')!r} is not supported")
         mode = config.get("attention_mode", "causal")
+        if mode not in ATTENTION_MODES:
+            raise UnsupportedModel(f"{model.path}: attention_mode {mode!r} is not supported")
         weights = ctx.weights(model, exclude=("readout.safetensors",))
-        backbone = ctx.backbone(qwen35, model, weights=weights, causal=mode == "causal")
+        blocked = mode == "prefix_bidir"
+        backbone = ctx.backbone(qwen35, model, weights=weights, causal=mode == "causal", block=blocked)
         readout = CodeReadout.load(ctx, model, config["codes"], float(config.get("temperature", 1.0)))
         tokenizer = ctx.tokenizer(model)
         images = QwenImages.attach(
             model, ctx, backbone, weights, tokenizer, exif=False, pixels=(MIN_PIXELS, IMAGE_MAX_PIXELS)
         )
         videos = load_videos(model, images, tokenizer)
-        fmt = D3Format(tokenizer, readout, images, videos)
+        fmt = D3Format(tokenizer, readout, images, videos, blocked)
         return Loaded(
             backbone,
             fmt,

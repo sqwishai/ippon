@@ -35,6 +35,8 @@ def renderings(fmt: Any, found: list[dict[str, Any]], minimum: int) -> list[tupl
         rendering = fmt.render(parse_request(case["request"]))
         assert [list(p.tokens) for p in rendering.prompts] == case["prompts"], case["name"]
         assert fmt.usage(rendering)["input_tokens"] == case["input_tokens"], case["name"]
+        if "state_blocks" in case:  # a block model's shared state block, where the creator's code ends it
+            assert [p.marks[0] for p in rendering.prompts] == case["state_blocks"], case["name"]
         rendered.append((case, rendering))
     return rendered
 

@@ -185,22 +185,24 @@ def test_image_prompts_and_positions_match_the_makers_path() -> None:
 
 
 SIZES = {  # the checkpoints the references were made from
-    "mini": "c5aa751c277d26905c28747706023709ea56324b",
-    "flash": "13dc1cc8ef23caefa765907e1d764751e5629f7d",
+    "d3-mini": "c5aa751c277d26905c28747706023709ea56324b",
+    "d3-flash": "13dc1cc8ef23caefa765907e1d764751e5629f7d",
+    "d3.1-nano": "2235850e24a41221d669e87578e87f845dd3388b",  # prefix_bidir: a state block, then each question
 }
 
 
-def d3_format(size: str = "mini") -> D3Format:
-    directory = snapshot(f"vllm-sr/d3-{size}", SIZES[size], "tokenizer.json", "decision_config.json")
+def d3_format(name: str = "d3-mini") -> D3Format:
+    directory = snapshot(f"vllm-sr/{name}", SIZES[name], "tokenizer.json", "decision_config.json")
     config = json.loads((directory / "decision_config.json").read_text())
     readout = CodeReadout(mx.zeros((255, 1)), tuple(config["codes"]), 1.0)
-    return D3Format(Tokenizer.from_file(directory / "tokenizer.json"), readout)
+    blocked = config.get("attention_mode") == "prefix_bidir"
+    return D3Format(Tokenizer.from_file(directory / "tokenizer.json"), readout, blocked=blocked)
 
 
-@pytest.mark.parametrize("size", list(SIZES))
-def test_prompts_and_token_counts_match_vllm_srs_own_runtime(size: str) -> None:
-    fmt = d3_format(size)
-    renderings(fmt, cases(ROOT / f"references/d3/d3-{size}.json.gz"), 18)
+@pytest.mark.parametrize("name", list(SIZES))
+def test_prompts_and_token_counts_match_vllm_srs_own_runtime(name: str) -> None:
+    fmt = d3_format(name)
+    renderings(fmt, cases(ROOT / f"references/d3/{name}.json.gz"), 18)
 
 
 def test_answers_take_d3s_shape() -> None:

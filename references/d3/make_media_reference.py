@@ -65,6 +65,8 @@ def bare(runtime: Any, root: Path) -> Any:
     limit = d3.config.get("max_length")
     d3.max_length = int(limit) if limit else None
     d3.permutation_average = False
+    d3.attention_mode = d3.config.get("attention_mode", "causal")
+    d3.blocked = d3.attention_mode == "prefix_bidir"  # d3.1: prepare records each prompt's state block
     d3.tokenizer = AutoTokenizer.from_pretrained(str(root))
     d3.tokenizer.padding_side = "left"
     d3.codes, d3.token_ids = runtime.answer_codes(d3.tokenizer)
@@ -99,6 +101,10 @@ def main() -> None:
     import transformers
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5Model
 
+    # A prefix_bidir checkpoint (d3.1) runs each question as one whole prompt under its block mask, rather than its
+    # state block once and the questions on it, so the forward's ids are each prompt's and can be checked against
+    # the recorded ones. Its answers are the same, and its usage counts the whole prompts.
+    os.environ["D3_STATE_ONCE"] = "0"
     cases = [c for c in json.loads(a.requests.read_text()) if not a.only or c["name"] in a.only]
     d3 = bare(runtime, root) if a.tokens_only else runtime.D3(root, device="cpu", batch_size=1)
     processor = d3.processor
@@ -188,6 +194,12 @@ def main() -> None:
             "images": [s.get("images", {"grids": [], "pixels": []}) for s in prompts],
             "input_tokens": sum(prepared.lengths[k] for k in prepared.keys),
         }
+        states = getattr(prepared, "states", None)  # prefix_bidir (d3.1): each prompt's state block, counted once
+        if states:
+            blocks = [states[k] for k in prepared.keys]
+            lengths = [prepared.lengths[k] for k in prepared.keys]
+            entry["state_blocks"] = blocks
+            entry["input_tokens"] = blocks[0] + sum(n - b for n, b in zip(lengths, blocks, strict=True))
         if prepared.videos:
             entry["videos"] = [s["videos"] for s in prompts]
             entry["frames"] = [
@@ -304,7 +316,9 @@ def main() -> None:
                     probabilities, tokens = d3.run(prepared)
             assert taken_ids == entry["prompts"], f"{entry['name']}: the forward's ids are not the recorded ones"
             assert taken_positions == entry["positions"], f"{entry['name']}: the forward's positions differ"
-            assert tokens == entry["input_tokens"], f"{entry['name']}: usage {tokens}, planned {entry['input_tokens']}"
+            whole = sum(len(ids) for ids in entry["prompts"])  # D3_STATE_ONCE=0 counts each prompt whole
+            planned = whole if "state_blocks" in entry else entry["input_tokens"]
+            assert tokens == planned, f"{entry['name']}: usage {tokens}, planned {planned}"
             questions = case["request"]["questions"]
             entry[key] = {
                 q: (lambda v: [v[1], v[0]] if questions[q]["type"] == "noul" else v)(

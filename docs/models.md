@@ -9,7 +9,7 @@ the creator's code gives on the [standard requests](../references/requests/stand
 
 | Adapter | Models | Architecture | How it runs | Status |
 |---|---|---|---|---|
-| `vllm-sr/d3` | vllm-sr/d3-mini and d3-flash (text, images, videos) | Qwen3.5, non-causal attention, with Qwen's vision tower for images and video frames | every question's prompt whole, in shared batches, and an image's or video's rows encoded once | prompts verified (20 of 21, both). Answers 0.0085 and 0.0017 from vllm-sr's fp32 (bounds 0.029, 0.016), images 0.0090 and 0.012 (bounds 0.019, 0.022), videos 0.020 and 0.0022 (bounds 0.048, 0.025) |
+| `vllm-sr/d3` | vllm-sr/d3-mini, d3-flash and d3.1-nano (text, images, videos) | Qwen3.5, non-causal attention (d3.1-nano: the state block both ways, then each question both ways after it), with Qwen's vision tower for images and video frames | every question's prompt whole, in shared batches (d3.1-nano: the state block read once, then the questions on it), and an image's or video's rows encoded once | prompts verified (20 of 21, all three). Answers 0.0085, 0.0017 and 0.0021 from vllm-sr's fp32 (bounds 0.029, 0.016, 0.018), images 0.0090, 0.012 and 0.051 (bounds 0.019, 0.022, 0.059), videos 0.020, 0.0022 and 0.016 (bounds 0.048, 0.025, 0.042) |
 | `liquid/d1` | LiquidAI/d1-2B (text, images, videos) and d1-Omni-2B (text, images, audio clips, spoken questions, videos) | LFM3 under set attention. A gated conv and attention tower for images and timestamped video frame pairs. A log-mel front end, strided convolutions and a causal LFM2 for clips | up to 16 questions after their state in one prompt, prompts whole in shared batches, and each medium's rows encoded once | prompts verified (30 of 30, both, plus 17 of 17 with images, 18 of 18 with clips, 12 of 12 with videos). Answers 0.0012 and 0.0018 from the creator's fp32 (bound 0.016, 0.017), images 0.0016 and 0.0048 (0.01, 0.019), clips 0.0010 (0.014), videos 0.0015 and 0.0021 (0.01, 0.0145). Explicit Omni video bf16 0.0156, past bound |
 | `torchcast/decision` | torchcast-ai/torchcast-decision-4b (Qwen3.5-4B, v1.3.1) | Qwen3.5, full attention both ways, letter labels at the last token | every question's prompt whole, in shared batches, and a state past 16,384 tokens cut around its middle as the package cuts it | prompts verified (26 of 26 it reads in one pass, against its serving package). Answers 0.0024 from its fp32 (bound 0.043, its own bf16 server's distance). With images at `<image>` marks (else ahead of the state), prompts verified (21) and 0.0080 (bound 0.020) |
 | `h2oai/h2o-lightning` | h2oai/h2o-lightning-4b (Qwen3.5-4B), and its Q8_0 GGUF build | Qwen3.5, full attention both ways (its GGUF one way), 255 option labels at the last token | every question's prompt whole, in shared batches, and the GGUF build's questions share the record's reading | prompts verified (26 of 27, as the server takes a choice's criteria as a map only). Answers 0.0040 from its fp32 (bound 0.019), and the Q8_0 file 0.0043 from llama.cpp b11960's. With images ahead of the record, prompts verified (18) and 0.0097 from the server's fp32 (bound 0.079) |
@@ -154,6 +154,15 @@ runs, but a check that its note names is still open or past its bound.
 | `vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e` | 9.1 GB | verified (0.0085, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048) |
 | `ollama://d3:4b-mxfp8` | 5.6 GB | past bound (0.062 from the creator's fp32, bound 0.029, and 0.0059 from the build's own weights in fp32. Ollama 0.40.13's own answers 0.050 on the requests it takes) |
 | `ollama://d3:4b-nvfp4` | 4.0 GB | experimental (0.00895 from the same weights in fp32, bound 0.01. Up to 0.018 from Ollama's own answers. Original fp32 quality unmeasured. Loads only by name, with a drift warning) |
+
+### d3.1-nano
+
+`ippon pull d3.1-nano` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[vllm-sr/d3.1-nano](https://huggingface.co/vllm-sr/d3.1-nano), and its licence is Apache-2.0.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b` | 4.4 GB | verified (0.0021, bound 0.018. Images 0.051, bound 0.059. Videos 0.016, bound 0.042) |
 
 ### d3-flash
 
@@ -314,7 +323,7 @@ another limit, as the creator's `max_length` does, put `{"max_length": 8192}` in
 
 These come from the models, not from ippon, and they were measured on real photos, clips and calls.
 
-- d3-mini and d3-flash read 32 frames of a video at most, spread evenly over it, as vllm-sr's own code does. Its
+- d3-mini, d3-flash and d3.1-nano read 32 frames of a video at most, spread evenly over it, as vllm-sr's own code does. Its
   server refuses videos over 300 seconds, and ippon reads any length. In a 3- or 10-minute video, a 4.5-second event
   fell between the frames read and was missed every time. d1-2B and d1-Omni-2B read up to 768 frames and found it.
   For long videos, send the part you ask about, or use d1.
