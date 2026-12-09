@@ -37,6 +37,19 @@ request asks for more, and `ippon lint --model MODEL` reports the model's `max_o
 - Over HTTP, media is base64 or a `data:` URI, and ippon does not fetch URLs. On the command line, pass local files
   with `--image PATH`, `--video PATH`, or `--audio PATH` on `ippon decide` (or `ippon lint`), and in the MCP `decide`
   and `lint` tools you may pass local file paths directly in `images`, `videos`, or `audio`.
+- Media go in `images`, `audio` or `videos`, never inside `state`. A base64 string or `data:` URI in the state is
+  text to the model, so ippon refuses the request. The state says what the media are, and the questions ask about
+  them:
+
+  ```json
+  {
+    "model": "d1-omni-2b",
+    "state": "A voice note from a customer.",
+    "audio": ["data:audio/wav;base64,UklGRi..."],
+    "questions": {"angry": {"type": "noul", "instructions": "Does the speaker sound angry?"}}
+  }
+  ```
+
 - Only some builds read each medium. `ippon recommend images` and `ippon recommend audio` name the builds whose
   answers about that medium are checked. GGUF builds (`:q8_0`) read images through the encoder file beside them.
 

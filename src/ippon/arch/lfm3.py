@@ -52,6 +52,7 @@ class Config:
     window: int  # keys before a query a sliding layer reads (transformers' sliding_window less the query's own)
     eps: float
     conv_kernel: int
+    positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
 
     @classmethod
     def from_hf(cls, config: Mapping[str, Any]) -> Config:
@@ -85,6 +86,7 @@ class Config:
             window=int(c["sliding_window"]) - 1,
             eps=float(c.get("norm_eps", 1e-5)),
             conv_kernel=int(c["conv_L_cache"]),
+            positions=int(c.get("max_position_embeddings") or 0) or None,
         )
 
 

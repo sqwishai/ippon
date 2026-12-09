@@ -46,6 +46,7 @@ class Config:
     eps: float
     conv_kernel: int
     window: int | None = None  # keys before a query its attention reads at most; None: all
+    positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
 
     @classmethod
     def from_hf(cls, config: Mapping[str, Any]) -> Config:
@@ -75,6 +76,7 @@ class Config:
             rope=rope,
             eps=float(c.get("norm_eps", 1e-5)),
             conv_kernel=kernel,
+            positions=int(c.get("max_position_embeddings") or 0) or None,
         )
 
 

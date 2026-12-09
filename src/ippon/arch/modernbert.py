@@ -40,6 +40,7 @@ class Config:
     ropes: Mapping[str, RoPE]  # by layer type: full and sliding attention
     window: int  # how far a sliding layer's query sees, either side
     eps: float
+    positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
 
     @classmethod
     def from_hf(cls, config: Mapping[str, Any]) -> Config:
@@ -71,6 +72,7 @@ class Config:
             ropes=ropes,
             window=int(c.get("local_attention", 128)) // 2,
             eps=float(c.get("norm_eps", 1e-5)),
+            positions=int(c.get("max_position_embeddings") or 0) or None,
         )
 
 

@@ -65,7 +65,8 @@ tokens.
 
 - Pass local media files by path: over the CLI with `ippon decide MODEL request.json --image PATH --video PATH --audio PATH`
   (each flag repeats), or over MCP by putting local paths directly in `images`, `videos`, or `audio`. Over HTTP, send
-  base64 or `data:` URIs, because ippon fetches no URL. Only some builds read each medium. `ippon recommend images`
+  base64 or `data:` URIs, because ippon fetches no URL. Media always go in `images`, `audio` or `videos`, never
+  inside `state`, where ippon refuses them. Only some builds read each medium. `ippon recommend images`
   and `ippon recommend audio` name the builds whose answers about that medium are checked. GGUF builds (`:q8_0`) read
   images through the encoder file beside them.
 - For models that read left to right, a context sent again or grown by one message is cheap, because ippon keeps

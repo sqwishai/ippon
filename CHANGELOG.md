@@ -5,6 +5,14 @@
 - **d3.1-nano** - vllm-sr's 2B decision model for text, images and video (`ippon pull d3.1-nano`), verified against
   vllm-sr's own code. It reads the state once for every question of a request. A d3.1 checkpoint loaded by its Hub id
   before this release read every prompt whole and answered differently from vllm-sr's code.
+- **Media sent inside the state is refused, not read as text** - an image, audio clip or video sent as a data: URI
+  inside a request's `state` was read as text, so a 17 s clip became 705,000 tokens. On a 512 GB Mac,
+  `ippon serve d1-omni-2b` read them all and stopped answering. ippon now refuses the request and names the field the
+  media goes in (`images`, `audio` or `videos`).
+- **Prompts past a model's trained length are refused** - Qwen, Llama, Mistral, Gemma, LFM and ModernBERT models now
+  refuse a prompt longer than the positions their config says they were trained on (`max_position_embeddings`),
+  with `ContextTooLong`, before reading it.
+
 ## 0.3.5 (9 December 2026)
 
 - **ippon sends anonymous usage counts** - which commands run and whether they succeed, which of the listed models

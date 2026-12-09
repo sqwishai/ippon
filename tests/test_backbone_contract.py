@@ -22,7 +22,7 @@ from bert_numpy import forward as bert_forward
 from deberta_numpy import log_bucket
 from helpers import encoder_tokens as tokens
 from helpers import tokens as decoder_tokens
-from ippon.arch import deberta, lfm2
+from ippon.arch import deberta, lfm2, lfm3
 from ippon.arch.base import Backbone
 from ippon.arch.ops import FUSED
 from ippon.errors import ContextTooLong, UnsupportedModel
@@ -463,6 +463,14 @@ def test_prompts_past_the_learned_positions_are_refused(tmp_path: Path) -> None:
     m.prefill(tokens(40, 5), m.new_cache(41), [0])
     with pytest.raises(ContextTooLong, match="41 tokens, more than the model's 40"):
         m.prefill(tokens(41, 5), m.new_cache(41), [0])
+
+
+def test_rotary_backbones_read_at_most_their_trained_positions(tmp_path: Path) -> None:
+    """Rotary positions run on past max_position_embeddings, but the decider refuses a longer prompt (max_tokens):
+    d1-Omni-2B's LFM3 encoder keeps no cache for the memory check to weigh, and read a 705,000-token prompt whole."""
+    _, config, _ = fixtures.lfm3_model(tmp_path)
+    assert lfm3.load(str(tmp_path), config).max_tokens is None  # a config that gives none: no limit
+    assert lfm3.load(str(tmp_path), config | {"max_position_embeddings": 40}).max_tokens == 40
 
 
 def test_the_buckets_are_transformers() -> None:

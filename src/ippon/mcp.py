@@ -74,9 +74,12 @@ MODEL: dict[str, Any] = {
 }
 ARGUMENTS = {**REQUEST, "model": MODEL}  # a System One request (schema.REQUEST), its model as this server takes it
 for _field, _what in (
-    ("images", "Images as local file paths, base64 strings, or data: URIs."),
-    ("videos", "Videos as local file paths, base64 strings, or data: URIs."),
-    ("audio", "One audio clip or a list of clips, as local file paths, base64 strings, or data: URIs."),
+    ("images", "Images as local file paths, base64 strings, or data: URIs. Never inside `state`."),
+    ("videos", "Videos as local file paths, base64 strings, or data: URIs. Never inside `state`."),
+    (
+        "audio",
+        "One audio clip or a list of clips, as local file paths, base64 strings, or data: URIs. Never inside `state`.",
+    ),
 ):
     if _field in ARGUMENTS:
         ARGUMENTS[_field] = {**ARGUMENTS[_field], "description": _what}

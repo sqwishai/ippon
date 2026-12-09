@@ -111,7 +111,9 @@ REQUEST: dict[str, dict[str, Any]] = {
         "type": ["string", "object", "array", "null"],
         "description": "What to decide about: text, or JSON (a ticket with its fields, a diff with its description, "
         "an agent's trace). Send what the questions need: input past the model's window follows the creator's "
-        "limit policy, which may split questions, cut input or reject it. `truncated` lists any omitted input.",
+        "limit policy, which may split questions, cut input or reject it. `truncated` lists any omitted input. "
+        "Never put an image, audio clip or video in the state as base64 or a data: URI: send it in `images`, "
+        "`audio` or `videos`, which a request with one in its state is refused for.",
     },
     "questions": {
         "type": "object",
@@ -142,7 +144,7 @@ REQUEST: dict[str, dict[str, Any]] = {
     "audio": {
         "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
         "description": "An audio clip, or a list of clips in the order they are heard, as base64 or data: URIs, for a "
-        "model that hears them.",
+        "model that hears them. Clips go here, never inside `state`.",
     },
     "videos": {
         "type": "array",
@@ -283,6 +285,7 @@ def parse_request(body: object) -> Request:
         raise InvalidRequest("'questions' must be a non-empty object of named questions")
     parsed = tuple(_parse_question(qid, q) for qid, q in questions.items())
     state, in_state = _state_images(cast(State, state))
+    _refuse_media_text(state)
     files, clips, films = _parse_files(body.get("files"))
     images = _parse_media_list(body.get("images"), "image")
     if in_state and (files or images):
@@ -357,6 +360,41 @@ def _state_images(state: State) -> tuple[State, tuple[Media, ...]]:
 
 
 _TAKEN = object()  # what an image part leaves in its place: nothing
+
+MEDIA_URI = re.compile(r"data:(image|audio|video)/", re.IGNORECASE)  # a media file as a data: URI
+
+
+def _refuse_media_text(state: State) -> None:
+    """InvalidRequest for an image, audio clip or video left in the state as a data: URI, which a model would read as
+    text: a 16.8 s WAV clip's base64 is 705,000 tokens of d1-Omni-2B. Media go in the request's own fields. It walks a
+    stack as `has_image_parts` does and looks only at each string's first bytes (9 ms for a 1.2 MB JSON state on an
+    M5 Pro, against 21 ms naming every value's path), so the path is found only for the URI it refuses."""
+    stack: list[object] = [state]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            if (found := MEDIA_URI.match(item, 0, 11)) is not None:
+                kind = cast(MediaKind, found[1].lower())
+                article = "a" if kind == "video" else "an"
+                raise InvalidRequest(
+                    f"{_path_of(state, item, 'state')}: {article} {kind} data: URI, which the model would read as "
+                    f"text. Send it in the request's '{BY_ANCHOR[kind].field}' field, and place it in the state with "
+                    f"<{kind}:N> if the model reads it there"
+                )
+        elif isinstance(item, (dict, list)) or (not isinstance(item, (int, float)) and isinstance(item, Mapping)):
+            stack.extend(item.values() if isinstance(item, Mapping) else item)
+
+
+def _path_of(value: object, target: str, where: str) -> str:
+    """Where `target`, a string of `value`, sits in it: state.clip or state[2]."""
+    if value is target:
+        return where
+    children = value.items() if isinstance(value, Mapping) else enumerate(value) if isinstance(value, list) else ()
+    for key, child in children:
+        found = _path_of(child, target, f"{where}.{key}" if isinstance(value, Mapping) else f"{where}[{key}]")
+        if found:
+            return found
+    return ""
 
 
 def has_image_parts(value: object) -> bool:

@@ -618,8 +618,12 @@ class Passes:
 
     @property
     def max_tokens(self) -> int | None:
-        """No limit of its own: positions are rotary (`Backbone.max_tokens`)."""
-        return None
+        """The positions it was trained on (its config's max_position_embeddings), or None when it gives none.
+        Rotary positions run past them, but nothing the creators measured does: an encoder keeps no cache for the
+        memory check to weigh (`Decider._room`), so on a 512 GB Mac 705,000 tokens of d1-Omni-2B, a base64 audio clip
+        sent as text, were read in full and took the machine's memory to 416 GB."""
+        positions: int | None = self.config.positions
+        return positions
 
     @property
     def causal(self) -> bool:

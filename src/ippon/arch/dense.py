@@ -52,6 +52,7 @@ class Config:
     rope: RoPE  # over the whole head
     window: int | None = None  # a sliding window over the keys
     norm_groups: int = 1  # RMSNorm statistics over this many equal groups of the channels
+    positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
 
     @classmethod
     def from_hf(cls, config: Mapping[str, Any]) -> Config:
@@ -90,6 +91,7 @@ class Config:
             tied=bool(c.get("tie_word_embeddings", False)),
             rope=rope,
             window=int(window) if window else None,
+            positions=int(c.get("max_position_embeddings") or 0) or None,
         )
 
 
@@ -151,8 +153,9 @@ class Dense(AttentionDecoder):
 
     @property
     def max_tokens(self) -> int | None:
-        """A Mistral or Qwen2 sliding window, which these layers don't implement: longer prompts are refused."""
-        return self.config.window
+        """A Mistral or Qwen2 sliding window, which these layers don't implement, or else the positions it was
+        trained on (`Passes.max_tokens`): longer prompts are refused."""
+        return self.config.window or self.config.positions
 
     # -- the layers ---------------------------------------------------------------------------------------------
 

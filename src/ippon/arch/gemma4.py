@@ -86,6 +86,7 @@ class Config:
     per_layer_dim: int = 0  # hidden_size_per_layer_input (E2B, E4B)
     per_layer_vocab: int = 0  # vocab_size_per_layer_input (E2B, E4B)
     kv_shared_layers: int = 0  # num_kv_shared_layers (E2B, E4B)
+    positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
 
     @property
     def first_shared(self) -> int:
@@ -156,6 +157,7 @@ class Config:
             per_layer_dim=per_layer_dim,
             per_layer_vocab=per_layer_vocab,
             kv_shared_layers=kv_shared,
+            positions=int(c.get("max_position_embeddings") or 0) or None,
         )
 
 
@@ -297,11 +299,6 @@ class Gemma4(AttentionDecoder):
         return [
             Attention.empty(c.kv_heads[t], capacity, c.head_dim[t], self.dtype) for t in c.layer_types[: c.first_shared]
         ]
-
-    @property
-    def max_tokens(self) -> int | None:
-        """No limit: its sliding layers attend within their window, as Gemma's do."""
-        return None
 
     @property
     def causal(self) -> bool:

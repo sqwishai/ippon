@@ -113,6 +113,10 @@ def test_each_question_type_is_parsed_in_the_callers_order() -> None:
         ({"questions": Q, "unsure_below": 0}, "'unsure_below' must be a number above 0 and at most 1"),
         ({"questions": Q, "unsure_below": True}, "'unsure_below' must be a number"),
         ({"questions": Q, "files": [b64(WAV)], "audio": b64(WAV)}, "send its clips one way"),
+        (
+            {"state": {"clip": "data:audio/wav;base64," + b64(WAV)}, "questions": Q},
+            "state.clip: an audio data: URI, which the model would read as text. Send it in the request's 'audio'",
+        ),
         ({"questions": Q, "files": ["data:audio/wav;base64," + b64(png(1))]}, r"files\[0\]: a PNG image, not a clip"),
         ({"questions": {"q": {"type": "noul", "instructions": {"type": "input_audio"}}}}, "a spoken question is"),
         (

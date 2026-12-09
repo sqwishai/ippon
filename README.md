@@ -280,7 +280,8 @@ prepares each input just as the model's own code does. [examples/multimodal.py](
 Liquid's d1-2B about a photo, a document image and a short video by file path. Most models read media ahead of the text,
 as their creators' code does, and elephant-1 and Torchcast read each where its `<image:N>` tag sits. From the command
 line, `ippon decide MODEL request.json --image photo.jpg` (or `--video`, `--audio`) adds files to a request; MCP tools
-accept local file paths directly too.
+accept local file paths directly too. A request to `ippon serve` carries them in its own `images`, `audio` and
+`videos` fields, each a list of base64 strings or data: URIs, beside the `state` and not inside it.
 
 ```python
 from ippon import Choice, Decider

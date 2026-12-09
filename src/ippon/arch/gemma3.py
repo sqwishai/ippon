@@ -46,6 +46,7 @@ class Config:
     layer_types: tuple[str, ...]  # "sliding_attention" or "full_attention"
     ropes: Mapping[str, RoPE]  # by layer type
     tied: bool
+    positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
 
     @classmethod
     def from_hf(cls, config: Mapping[str, Any]) -> Config:
@@ -87,6 +88,7 @@ class Config:
             layer_types=types,
             ropes=ropes,
             tied=bool(c.get("tie_word_embeddings", True)),
+            positions=positions or None,
         )
 
 
@@ -138,11 +140,6 @@ class Gemma3(AttentionDecoder):
             }
             self.layers.append(finish_layer(layer, self.linears, bits))
         mx.eval(arrays([self.embed, self.final_norm, self.embed_scale, self.lm_head]))
-
-    @property
-    def max_tokens(self) -> int | None:
-        """No limit: its sliding layers attend within their window, as Gemma's do."""
-        return None
 
     def _forward(self, ids: mx.array, cache: HybridCache | None, r: Rows, keep: Read) -> mx.array:
         x = (rows(self.embed, ids).astype(F32) * self.embed_scale).astype(self.dtype)

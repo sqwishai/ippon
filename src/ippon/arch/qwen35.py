@@ -140,6 +140,7 @@ class Config:
     experts: int = 0  # a mixture-of-experts MLP (Qwen3.5-MoE): its experts, of which top_k run per token
     top_k: int = 0
     mrope: tuple[int, int, int] = MROPE_SECTION  # frequency pairs per position axis (t, h, w): `mrope_axes`
+    positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
 
     @classmethod
     def from_hf(cls, config: Mapping[str, Any], *, causal: bool = True, block: bool = False) -> Config:
@@ -190,6 +191,7 @@ class Config:
             experts=experts,
             top_k=int(c.get("num_experts_per_tok") or 0),
             mrope=(section[0], section[1], section[2]),
+            positions=int(c.get("max_position_embeddings") or 0) or None,
         )
 
     @property
