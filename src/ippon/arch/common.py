@@ -1025,6 +1025,13 @@ class Encoder(Passes):
     attention_share = 1.0  # every layer is attention
 
     @property
+    def reading_bytes(self) -> int:
+        """The bytes a token's pass holds at its peak, which the decider weighs where a decoder's keys and values
+        would be (`Decider._room`), or 0 when not known: then no prompt is refused for memory. An encoder that reads
+        a few hundred tokens needn't say."""
+        return 0
+
+    @property
     def causal(self) -> bool:
         return False
 

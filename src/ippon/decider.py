@@ -48,7 +48,7 @@ from .answers import DEFAULT_SIZE as ANSWERS_KEPT
 from .answers import Answers
 from .arch.base import Layered
 from .arch.cache import Attention
-from .arch.common import MediaRows, is_placeholder, media_digest
+from .arch.common import Encoder, MediaRows, is_placeholder, media_digest
 from .arch.ops import Ops, for_profile
 from .asks import Asker, standard
 from .errors import (
@@ -563,6 +563,8 @@ class Decider:
         per_token = sum(
             layer.k.nbytes + layer.v.nbytes for layer in getattr(cache, "layers", ()) if isinstance(layer, Attention)
         )
+        if not per_token and isinstance(self.backbone, Encoder):  # keeps nothing, but its pass holds every token
+            per_token = self.backbone.reading_bytes
         return max(room // per_token, 1) if per_token else None
 
     def inspect(self, request: Request | Mapping[str, Any]) -> dict[str, Any]:

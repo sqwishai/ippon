@@ -12,6 +12,9 @@
 - **Prompts past a model's trained length are refused** - Qwen, Llama, Mistral, Gemma, LFM and ModernBERT models now
   refuse a prompt longer than the positions their config says they were trained on (`max_position_embeddings`),
   with `ContextTooLong`, before reading it.
+- **d1-Omni-2B's prompts are checked against the Mac's memory** - its text model keeps nothing between requests,
+  so ippon had no reading size to weigh and never refused a prompt for memory. It now counts the 94 to 98 KB a
+  token takes while read, so a 16 GB Mac refuses a prompt past about 63,000 tokens instead of swapping.
 
 ## 0.3.5 (9 December 2026)
 

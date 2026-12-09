@@ -51,6 +51,7 @@ class Config:
     ropes: dict[str, RoPE]  # per attention kind
     window: int  # keys before a query a sliding layer reads (transformers' sliding_window less the query's own)
     eps: float
+    intermediate: int  # the MLP's width (intermediate_size)
     conv_kernel: int
     positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
 
@@ -85,6 +86,7 @@ class Config:
             ropes=ropes,
             window=int(c["sliding_window"]) - 1,
             eps=float(c.get("norm_eps", 1e-5)),
+            intermediate=int(c["intermediate_size"]),
             conv_kernel=int(c["conv_L_cache"]),
             positions=int(c.get("max_position_embeddings") or 0) or None,
         )
@@ -98,6 +100,13 @@ class LFM3(Encoder):
     # each layer's weight matrices that inputs multiply (quant.mm): what quantization converts
     linears = ("gate_up", "down", "qkvg", "o", "in", "out")
     gated_mlp = ("gate_up", "silu")  # the [gate; up] projection and its GLU's activation
+
+    @property
+    def reading_bytes(self) -> int:
+        """A token's [gate; up] projection, their product and its hidden row, in fp32, at a layer's peak: 98 KB for
+        d1-Omni-2B, which measured 94 to 98 KB a token from 14,000 to 110,000 tokens on an M5 Pro (9.9 GB for
+        110,276), so the longest prompt a 16 GB Mac holds is far below its 128,000 positions."""
+        return 4 * (3 * self.config.intermediate + self.config.hidden)
 
     def __init__(
         self,
