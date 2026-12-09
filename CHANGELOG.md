@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.5 (9 December 2026)
+
 - **ippon sends anonymous usage counts** - which commands run and whether they succeed, which of the listed models
   load, which agent or editor ippon runs in, and the ippon, Python and macOS versions, chip and memory, so we can see
   what people rely on and fix what fails. Requests, answers, file paths, your own models' names and error messages
