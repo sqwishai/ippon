@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Usage events carry only ippon's own names** - a command, precision or exception class that isn't named the way
+  ippon names its own is sent as `other`. A program that calls ippon's usage functions directly with a file path
+  sent that path before.
+
 ## 0.3.6 (9 December 2026)
 
 - **d3.1-nano** - vllm-sr's 2B decision model for text, images and video (`ippon pull d3.1-nano`), verified against

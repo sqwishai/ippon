@@ -24,6 +24,8 @@ The events are
 
 A model is named only when it is one of the models `ippon pull --list` shows. Any other model is reported as
 `own model`. An agent or editor is named only when it is a known one, and any other client is reported as `other`.
+A command, a precision or an exception is sent only when it is named the way ippon names its own, and any other
+value is reported as `other`.
 
 ## What is never sent
 

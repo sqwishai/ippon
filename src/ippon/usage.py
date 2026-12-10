@@ -38,6 +38,10 @@ OWN_MODEL = "own model"
 UNKNOWN_NAME = "unknown name"
 SERVED_EVERY_S = 24 * 3600  # a server's traffic is sent once a day, and when it stops
 OTHER = "other"
+# what a command and an exception's class are named like (serve, new-adapter; KeyboardInterrupt): any other value a
+# caller of `command` hands in, such as a path, is sent as OTHER, so nothing it holds leaves the Mac
+COMMAND = re.compile(r"[a-z]+(?:-[a-z]+)*")
+CLASS_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # the agents and editors ippon is recognised running in, by a word of the name they go by: an MCP client's
 # clientInfo name ("claude-code", "codex-mcp-client", "Visual Studio Code"), a server client's X-Ippon-Client or
 # User-Agent, or a program's name among ippon's parent processes ("claude", "Cursor Helper", ".../bin/pi")
@@ -219,17 +223,23 @@ def command(name: str, model: str | Path | None, exit_code: int | None, crashed:
     outcome = "crashed" if crashed else "ok" if exit_code == 0 else "stopped" if exit_code == 130 else "failed"
     send(
         "command",
-        command=name,
+        command=_shaped(name, COMMAND, 24),
         outcome=outcome,
         exit_code=exit_code,
-        exception=crashed,
+        exception=crashed and _shaped(crashed, CLASS_NAME, 64),
         seconds=round(seconds, 1),
         model=model_name(model),
     )
 
 
 def loaded(model: str | Path, precision: str, seconds: float) -> None:
+    precision = precision if precision in names.PRECISIONS else OTHER
     send("model loaded", model=model_name(model), precision=precision, seconds=round(seconds, 1))
+
+
+def _shaped(value: object, shape: re.Pattern[str], longest: int) -> str:
+    """`value` where it is a string of `shape` and at most `longest` characters, else OTHER."""
+    return value if isinstance(value, str) and len(value) <= longest and shape.fullmatch(value) else OTHER
 
 
 class Served:
