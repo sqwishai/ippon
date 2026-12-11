@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.7 (11 December 2026)
+
 - **Usage events carry only ippon's own names** - a command, precision or exception class that isn't named the way
   ippon names its own is sent as `other`. A program that calls ippon's usage functions directly with a file path
   sent that path before.
