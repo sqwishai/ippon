@@ -1,0 +1,584 @@
+{
+ "engine": "d3-1-nano-ippon-serve",
+ "campaign": {
+  "kit_commit": "14d8fbeffa198b94b92310b4437c2071a9e591c2",
+  "library_commit": "17c40f6c9a4d828fd4840228849512ea24660ed7",
+  "generator_sha256": "28d704c69251dea8c62508ab9ee5ffa35224e4b4abdd15563ed462a1d1ea5725",
+  "date": "2026-12-11",
+  "machine": {
+   "chip": "Apple M5 Pro",
+   "architecture": "applegpu_g17s",
+   "memory_gib": 48,
+   "macos": "27.0.1",
+   "mlx": "0.32.4",
+   "ippon": "0.3.7",
+   "revision": "17c40f6c",
+   "power": {
+    "mode": "2",
+    "ac": true
+   },
+   "kernel_rule": "m5-7"
+  },
+  "workloads": [
+   {
+    "name": "text",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1,50"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "typical",
+    "options": [
+     "--sizes",
+     "500",
+     "--questions",
+     "3"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "repeat",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "repeat"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "grow",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "grow"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "concurrent",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--clients",
+     "8"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "burst",
+    "options": [
+     "--sizes",
+     "300",
+     "--questions",
+     "1",
+     "--clients",
+     "16"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "image",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "3",
+     "--media",
+     "image"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "video",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "3",
+     "--media",
+     "video"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "image-again",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "image",
+     "--scenario",
+     "repeat",
+     "--same-media",
+     "1"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "video-again",
+    "options": [
+     "--sizes",
+     "100",
+     "--questions",
+     "1",
+     "--media",
+     "video",
+     "--scenario",
+     "repeat",
+     "--same-media",
+     "1"
+    ],
+    "pairs": [
+     [
+      "d3-1-nano-tf",
+      "d3-1-nano-ippon-serve"
+     ]
+    ],
+    "alone": []
+   }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+   "file": "MODEL_BUILDS.json",
+   "sha256": "50f0002c8b4ffc6bf2c50ba04c89ad3d12936437a49ccdb703d972292c7593cf"
+  }
+ },
+ "meta": {
+  "runtime": "ippon 0.3.7 + mlx 0.32.4",
+  "revision": "17c40f6c",
+  "mlx": "0.32.4",
+  "display_runtime": "ippon 0.3.7",
+  "server_cmd": [
+   "ippon",
+   "serve",
+   "~/models/d3-1-nano",
+   "--host",
+   "127.0.0.1",
+   "--port",
+   "51115"
+  ],
+  "model": "~/models/d3-1-nano",
+  "precision": "fp16",
+  "adapter": "vllm-sr/d3",
+  "transport": "native HTTP"
+ },
+ "device": {
+  "chip": "Apple M5 Pro",
+  "memory_bytes": 51539607552,
+  "gpu_cores": "20",
+  "macos": "27.0.1",
+  "macos_build": "26A434",
+  "python": "3.12.14",
+  "python_executable": "~/Desktop/sqwish-benchmarking/ippon-bench/benchmarks/envs/harness/bin/python",
+  "platform": "macOS-27.0.1-arm64-arm-64bit"
+ },
+ "start": {
+  "time": "2026-12-11T14:04:38+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by caffeinate, Hermes, caffeinate, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 8192.00M  used = 6464.06M  free = 1727.94M  (encrypted)",
+  "memory_free_pct": "59%",
+  "load_avg": [
+   1.28369140625,
+   1.85107421875,
+   1.98583984375
+  ]
+ },
+ "config": {
+  "http_transport_retries": 2,
+  "http_retry_backoff_s": 0.05,
+  "n": 20,
+  "warmup": 2,
+  "sizes": [
+   100
+  ],
+  "questions": [
+   3
+  ],
+  "seed": 0,
+  "max_input": 32768,
+  "gap_s": 0.0,
+  "chars_per_token": 3.7,
+  "clients": 1,
+  "media": {
+   "kind": "image",
+   "size": [
+    1024,
+    768
+   ]
+  },
+  "scenario": "fresh",
+  "min_n": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0
+ },
+ "skipped_sizes": {},
+ "after_load": {
+  "self": {
+   "phys_footprint": 22151624,
+   "lifetime_max_phys_footprint": 22790816
+  },
+  "server": {
+   "phys_footprint": 14755566416,
+   "lifetime_max_phys_footprint": 15168688280
+  },
+  "engine": {
+   "server_phys_footprint": 14755566416
+  }
+ },
+ "requests": [
+  {
+   "phase": "warmup",
+   "size": 100,
+   "nq": 3,
+   "rep": 0,
+   "ms": 476.89,
+   "tokens": 1107,
+   "state_chars": 381,
+   "request_sha256": "70209e861c5fb87c79ad6672fddccaaa7e65b301bb4c6ff2a7fd9de671e23e9f",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5389455556869507,
+     "no": 0.4610544443130493
+    },
+    "team": {
+     "billing": 0.38622840920547236,
+     "technical": 0.5910638978134174,
+     "shipping": 0.022707692981110215
+    },
+    "urgency": {
+     "0": 0.16476571068865922,
+     "1": 0.37390689927617016,
+     "2": 0.4613273900351706
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 100,
+   "nq": 3,
+   "rep": 1,
+   "ms": 614.91,
+   "tokens": 1110,
+   "state_chars": 381,
+   "request_sha256": "c92b02b2006b7054b25ee3156a39a353236a680b1aa3575801381343d0229b33",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5380557179450989,
+     "no": 0.4619442820549011
+    },
+    "team": {
+     "billing": 0.36155792397339037,
+     "technical": 0.61646531864134,
+     "shipping": 0.0219767573852696
+    },
+    "urgency": {
+     "0": 0.16228090187438446,
+     "1": 0.35929757588782096,
+     "2": 0.4784215222377946
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 3,
+   "rep": 0,
+   "ms": 295.12,
+   "tokens": 1109,
+   "state_chars": 381,
+   "request_sha256": "2de3348501a9b08903cd60ec815cf5ba9d1c4ca3e01d5374d9366c12876142fd",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5404175084953757,
+     "no": 0.45958249150462427
+    },
+    "team": {
+     "billing": 0.3392953333513029,
+     "technical": 0.6385054099309234,
+     "shipping": 0.022199256717773733
+    },
+    "urgency": {
+     "0": 0.14895586067175035,
+     "1": 0.3504613548792216,
+     "2": 0.500582784449028
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 3,
+   "rep": 1,
+   "ms": 295.43,
+   "tokens": 1108,
+   "state_chars": 381,
+   "request_sha256": "d266b370266a77b19cb4783df3c1575c7c684e3f1843bda1f41fba4293b420ad",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5503754019737244,
+     "no": 0.44962459802627563
+    },
+    "team": {
+     "billing": 0.33964860186242607,
+     "technical": 0.6392019939482063,
+     "shipping": 0.02114940418936756
+    },
+    "urgency": {
+     "0": 0.15459975261984413,
+     "1": 0.34508287497482265,
+     "2": 0.5003173724053332
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 3,
+   "rep": 2,
+   "ms": 293.94,
+   "tokens": 1107,
+   "state_chars": 381,
+   "request_sha256": "a6da0674b082479ec37df570c545c6b25e50c83cd37528e4d736a563330f48ef",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5405165230920003,
+     "no": 0.45948347690799973
+    },
+    "team": {
+     "billing": 0.362354218284871,
+     "technical": 0.6125469196354096,
+     "shipping": 0.02509886207971934
+    },
+    "urgency": {
+     "0": 0.16001932859305568,
+     "1": 0.36310673575957203,
+     "2": 0.4768739356473723
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 3,
+   "rep": 3,
+   "ms": 293.39,
+   "tokens": 1109,
+   "state_chars": 381,
+   "request_sha256": "d949ceead210d1b9f293fc2d33ce0c361bb4e16d32e289629efbb3de1c2a174e",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5443324880500886,
+     "no": 0.4556675119499114
+    },
+    "team": {
+     "billing": 0.35375088848640274,
+     "technical": 0.625449485616194,
+     "shipping": 0.02079962589740335
+    },
+    "urgency": {
+     "0": 0.15534963408185395,
+     "1": 0.35966496287278665,
+     "2": 0.48498540304535936
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 3,
+   "rep": 4,
+   "ms": 292.79,
+   "tokens": 1108,
+   "state_chars": 381,
+   "request_sha256": "b7f80dcbaa238313b91d828686dac54eb107e4da3f56f080849c1d4c92ed9248",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.538077636418413,
+     "no": 0.461922363581587
+    },
+    "team": {
+     "billing": 0.35816488670645896,
+     "technical": 0.6188581162744606,
+     "shipping": 0.02297699701908036
+    },
+    "urgency": {
+     "0": 0.15047135052255686,
+     "1": 0.34718079285736125,
+     "2": 0.5023478566200819
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 100,
+   "nq": 3,
+   "rep": 5,
+   "ms": 295.85,
+   "tokens": 1110,
+   "state_chars": 381,
+   "request_sha256": "6f580afcf73d638ea2e7be75fd5408112d8458e8693aae9610c6a2525dfba76a",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.5605271887622121,
+     "no": 0.4394728112377879
+    },
+    "team": {
+     "billing": 0.35726261752132576,
+     "technical": 0.6196667579226287,
+     "shipping": 0.023070624556045468
+    },
+    "urgency": {
+     "0": 0.14776012301445007,
+     "1": 0.34851792454719543,
+     "2": 0.5037219524383545
+    }
+   },
+   "problems": []
+  }
+ ],
+ "set_aside": [],
+ "errors": [],
+ "complete": true,
+ "busy": [],
+ "activity_errors": [],
+ "end": {
+  "time": "2026-12-11T14:04:42+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by caffeinate, Hermes, caffeinate, coreaudiod, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 8192.00M  used = 6464.06M  free = 1727.94M  (encrypted)",
+  "memory_free_pct": "57%",
+  "load_avg": [
+   1.28369140625,
+   1.85107421875,
+   1.98583984375
+  ]
+ },
+ "memory": {
+  "self": {
+   "phys_footprint": 32702944,
+   "lifetime_max_phys_footprint": 32752120
+  },
+  "server": {
+   "phys_footprint": 15511983960,
+   "lifetime_max_phys_footprint": 16795866872
+  },
+  "engine_peak_sampled": 15583500096,
+  "engine_now": {
+   "server_phys_footprint": 15511983960
+  }
+ },
+ "summary": {
+  "100x3": {
+   "median_ms": 294.53,
+   "median_ci_ms": [
+    292.79,
+    295.85
+   ],
+   "n": 6,
+   "min_ms": 292.79,
+   "max_ms": 295.85,
+   "tokens": 1109
+  }
+ },
+ "stopped": {
+  "100x3": "settled"
+ }
+}

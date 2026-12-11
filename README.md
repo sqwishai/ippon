@@ -15,7 +15,7 @@
 **TL;DR:**
 - Down to 15 ms for 100 tokens of text, 39 ms for 10 s of audio, 249 ms for a 1 MP image and under 1 s for a 4 s
   720p video, on an M5 Pro
-- 4x faster than the models' own code (up to 41x), 3.4x faster than llama.cpp (up to 24x), 55% faster
+- 4.4x faster than the models' own code (up to 57x), 3.4x faster than llama.cpp (up to 24x), 55% faster
   than oMLX (up to 11x) and 34% faster than Ollama (up to 2.9x), on average over every model and workload we timed
 - The same probabilities as the models' own code, where Ollama drifts up to 16x further
 - 45% less memory than Ollama on average (up to 68% less)
@@ -32,7 +32,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-hero-dark.svg">
-    <img alt="On average over every model and workload, time to answer the same requests on the same model builds, and how much faster ippon is. ippon is 34% faster than Ollama, 55% faster than oMLX, 3.4x faster than llama.cpp and 4x faster than the creators' own code" src="docs/assets/readme-hero-light.svg" width="700">
+    <img alt="On average over every model and workload, time to answer the same requests on the same model builds, and how much faster ippon is. ippon is 34% faster than Ollama, 55% faster than oMLX, 3.4x faster than llama.cpp and 4.4x faster than the creators' own code" src="docs/assets/readme-hero-light.svg" width="700">
   </picture>
 </p>
 
@@ -613,6 +613,16 @@ On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 5 of i
 </picture>
 
 On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 6 of its 8 requests, while ippon answered every request.
+
+</details>
+
+<details>
+<summary><b>d3.1-nano</b> ~92 ms, 7.3x faster than vllm-sr's server</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-1-nano-dark.svg">
+  <img alt="d3.1-nano: ippon beside vllm-sr's server on the same builds, for typical call, same context again, context grown, 16 clients at once, an image, a video, same image again and same video again" src="docs/assets/readme-d3-1-nano-light.svg" width="830">
+</picture>
 
 </details>
 

@@ -187,6 +187,7 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | Strands-Decider-12B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 1,613.9 | 1,112.5 | +45% | 6/6 | 0.005600 |
 | Kev-4B · Ollama BF16 | Ollama 0.40.13 | 432.3 | 339.8 | +27% | 6/6 | 0.006420 |
 | Kev-9B · Ollama BF16 | Ollama 0.40.13 | 708.7 | 612.3 | +16% | 6/6 | 0.005700 |
+| d3.1-nano · full checkpoint | vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1 | 1,047.2 | 149.9 | +7x | 6/6 | 0.008619 |
 
 ### 50-question request time
 
@@ -224,6 +225,7 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | Strands-Decider-12B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 8,133.0 | 5,207.9 | 6.1 | 9.6 | +56% | 391/400 | 0.075200 |
 | Kev-4B · Ollama BF16 | Ollama 0.40.13 | 2,208.4 | 753.9 | 22.6 | 66.3 | +2.9x | 296/300 | 0.013156 |
 | Kev-9B · Ollama BF16 | Ollama 0.40.13 | 3,791.0 | 1,340.9 | 13.2 | 37.3 | +2.8x | 350/350 | 0.014452 |
+| d3.1-nano · full checkpoint | vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1 | 5,259.5 | 489.1 | 9.5 | 102.2 | +11x | 300/300 | 0.012391 |
 
 Matching top answers do not establish numerical parity, and the maximum probability gap is an absolute difference. These comparisons measure runtime agreement, not task accuracy.
 
@@ -516,6 +518,15 @@ The other runtime over native HTTP, one request, and ippon over native HTTP. 1 p
 - 50 questions, per-round speed change +2.8x.
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-01-kev-9b-ollama/r1/kev-9b-bf16-ollama.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-01-kev-9b-ollama/r1/kev-9b-ippon-serve.json)
+
+#### d3.1-nano · full checkpoint against vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1
+
+The other runtime over native HTTP, one native /v1/systemone request containing all questions, run in batches of up to eight questions, and ippon over native HTTP. 1 paired round, 6 timed requests per arm per workload.
+
+- 1 question, per-round speed change +7x.
+- 50 questions, per-round speed change +11x.
+- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-11-d3-1-nano/r1/d3-1-nano-tf.json)
+- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-11-d3-1-nano/r1/d3-1-nano-ippon-serve.json)
 
 ### Kettei Core and Kettei Dot on ippon
 
