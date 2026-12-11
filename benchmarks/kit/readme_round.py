@@ -77,6 +77,7 @@ MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
         "d1-omni-2B-tf",
         "d3-mini-tf",
         "d3-flash-tf",
+        "d3-1-nano-tf",
         "torchcast-4b-maker-mps",
         "d1-2B-llama-Q8_0",  # llama.cpp with the build's mmproj, ippon with the same file beside the model
         "d1-omni-2B-llama-Q8_0",
@@ -111,6 +112,7 @@ MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
         "d1-omni-2B-tf",
         "d3-mini-tf",
         "d3-flash-tf",
+        "d3-1-nano-tf",
         "d3-mini-omlx",
         "d3-flash-omlx",
         "d1-2B-llama-Q8_0",

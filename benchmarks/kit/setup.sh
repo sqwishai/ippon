@@ -162,6 +162,7 @@ models() {
     --exclude "locate-span/*"
   get vllm-sr/d3-mini bd0090dd758d32ba59ef5c749910a8e87fc4391f d3-mini  # its model files are c5aa751c's
   get vllm-sr/d3-flash 13dc1cc8ef23caefa765907e1d764751e5629f7d d3-flash
+  get vllm-sr/d3.1-nano 2235850e24a41221d669e87578e87f845dd3388b d3-1-nano  # the kit's names keep dots for files
   get baselabs/elephant-1 b3f8a93462fb1051a9de031e94a7ff380e254072 elephant-1
   get Sqwish/Kettei-Core 5a9821633c8bb15b92b677d368083ec04720d164 kettei-core
   get Sqwish/Kettei-Dot a8ef982f8736cbac710899810f87bb53668be6d1 kettei-dot

@@ -98,6 +98,7 @@ IPPON = {  # ippon in-process: name, folder under --models, longest prompt, a fi
     "d3-mini": ("d3-mini", 32768, "decision_config.json"),
     "torchcast-4b": ("torchcast-decision-4b", 16384, "decision_config.json"),
     "d3-flash": ("d3-flash", 32768, "decision_config.json"),
+    "d3-1-nano": ("d3-1-nano", 32768, "decision_config.json"),  # vllm-sr/d3.1-nano
     "elephant-1": ("elephant-1", 32768, "config.json"),  # qev's longest branch (--max-branch-tokens)
     "kettei-core": ("kettei-core", 65536, "config.json"),  # the SDK's request limit
     "kettei-dot": ("kettei-dot", 65536, "config.json"),
@@ -222,7 +223,11 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
             "needs": [models / folder / "config.json", models / folder / "model.safetensors"],
             "env": MPS,
         }
-    for name, weights in (("d3-mini", "model-00002-of-00002.safetensors"), ("d3-flash", "readout.safetensors")):
+    for name, repo_name, weights in (
+        ("d3-mini", "d3-mini", "model-00002-of-00002.safetensors"),
+        ("d3-flash", "d3-flash", "readout.safetensors"),
+        ("d3-1-nano", "d3.1-nano", "readout.safetensors"),
+    ):
         out[f"{name}-tf"] = {  # vllm-sr's own runtime (the checkpoint's code, transformers on MPS)
             "cmd": [
                 *py("vllmsr"),
@@ -230,7 +235,7 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
                 "--family",
                 "d3",
                 "--repo",
-                f"vllm-sr/{name}",
+                f"vllm-sr/{repo_name}",
                 "--model",
                 str(models / name),
                 "--max-input",
@@ -254,7 +259,7 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
         "env": MPS,
     }
     # other runtimes of the same models (setup.sh rivals), on their own builds of the checkpoint where they have one
-    for name, window in (("clef-flash-mlx-8bit", 16384), ("d3-mini", 32768), ("d3-flash", 32768)):
+    for name, window in (("clef-flash-mlx-8bit", 16384), ("d3-mini", 32768), ("d3-flash", 32768), ("d3-1-nano", 32768)):
         out[f"{name}-omlx"] = {
             "cmd": [*py("harness"), str(ADAPTERS / "omlx_serve.py"), "--omlx", str(envs / "omlx" / "bin" / "omlx"),
                     "--model-dir", str(models / "omlx"), "--model", name, "--max-input", str(window)],
@@ -382,7 +387,7 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
         "--max-input",
         "16384",
     ]
-    for name in ("d3-mini", "d3-flash"):
+    for name in ("d3-mini", "d3-flash", "d3-1-nano"):
         out[f"{name}-tf"]["http_cmd"] = [
             *py("harness"),
             str(ADAPTERS / "maker_serve.py"),

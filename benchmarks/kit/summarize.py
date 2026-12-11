@@ -49,6 +49,8 @@ PAIRS = [
     ("maker", "d1-2B · BF16", "d1-2B-tf", "d1-2B-ippon"),
     ("maker", "d1-Omni-2B · BF16", "d1-omni-2B-tf", "d1-omni-2B-ippon"),
     ("maker", "d3-flash · full checkpoint", "d3-flash-tf", "d3-flash-ippon"),
+    # oMLX 0.7.2 refuses d3.1-nano at load ("unsupported attention_mode") and Ollama has no build of it
+    ("maker", "d3.1-nano · full checkpoint", "d3-1-nano-tf", "d3-1-nano-ippon"),
     ("maker", "Torchcast Decision 4B · BF16", "torchcast-4b-maker-mps", "torchcast-4b-ippon"),
     ("maker", "elephant-1 · BF16", "elephant-1-maker-mps", "elephant-1-ippon"),
     ("maker", "Jeff-1.1-Medium · BF16", "jeff-medium-maker-mps", "jeff-medium-ippon"),
@@ -132,6 +134,7 @@ README_CAMPAIGNS = (
     "m5pro-2026-11-30-kev-4b-ollama",  # Kev-4B on Ollama's own build beside ippon on the creator's checkpoint
     "m5pro-2026-11-30-kev-4b-ollama-grow",  # its grow pair again: ippon's arm overlapped a busy process the first time
     "m5pro-2026-12-01-kev-9b-ollama",  # Kev-9B on Ollama's own build beside ippon on the creator's checkpoint
+    "m5pro-2026-12-11-d3-1-nano",  # vllm-sr d3.1-nano beside vllm-sr's own server, every workload it reads
 )
 HEADLINE_MODELS = 4  # the speed headline names the first four of README_ORDER that were timed
 README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<model>-light.svg and -dark.svg there
@@ -150,6 +153,7 @@ README_ORDER = (
     "Clef-Flash 9B",  # 63.8
     "pplx-decider flash v1.3",
     "d3-flash",
+    "d3.1-nano",
     "d1-2B",
     "d1-Omni-2B",
     "H2O-Lightning-4B",  # the board's v1.1 is not the supported v1.4.1
