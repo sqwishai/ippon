@@ -17,7 +17,7 @@ def top_probability(p: Sequence[float]) -> float:
 
 def above_chance(p: Sequence[float]) -> float:
     """How far the most likely option stands above an even spread, (max - 1/n) / (1 - 1/n) within [0, 1]: the System One
-    choice confidence, which Perplexity's, Torchcast's, H2O's and Elephant's servers return."""
+    choice confidence, which Perplexity's, Torchcast's, H2O's and Base Labs' servers return."""
     n = len(p)
     if n < 2:
         return 1.0
@@ -26,7 +26,7 @@ def above_chance(p: Sequence[float]) -> float:
 
 def near_best(p: Sequence[float]) -> float:
     """1 - E|level - most likely level| / E|level - middle level| under an even spread, within [0, 1]: the System One
-    score confidence, which Perplexity's, Torchcast's and Elephant's servers return."""
+    score confidence, which Perplexity's, Torchcast's and Base Labs' servers return."""
     best = max(range(len(p)), key=p.__getitem__)
     midpoint = (len(p) - 1) / 2
     even = sum(abs(i - midpoint) for i in range(len(p))) / len(p)

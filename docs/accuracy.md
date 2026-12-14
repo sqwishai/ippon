@@ -102,7 +102,7 @@ requests.
 | Sqwish Labs' Kettei Core (22 requests, the 20 standard ones it accepts and 2 with 120 and 255 options) | 0.0109 | 0.0362 | 0.0369 |
 | Sqwish Labs' Kettei Dot (the same 22) | 0.0048 | 0.0428 (past bound on 40-questions) | 0.0324 |
 | Base Labs elephant-1, images (19 image requests at its `<image:N>` placeholders or the state's start) | 0.0122 | 0.0479 | 0.0195 |
-| Base Labs joey-1, images (the same 19) | 0.0106 | 0.1035 | 0.0557 |
+| Base Labs joey-1, images (the same 19) | 0.0106 | 0.1035 (past bound on gray-and-palette) | 0.0557 |
 | H2O-Lightning-4B, two-way, images (18 image requests) | 0.0097 | 0.0750 | 0.0787 |
 | H2O-Lightning-4B, one-way, images (the same 18) | 0.0035 | 0.0277 | 0.0302 |
 | Torchcast Decision 4B, images (21 image requests) | 0.0080 | 0.0312 | 0.0204 |
@@ -115,7 +115,8 @@ on the Mac's GPU through MPS) lands 0.64 from its fp32 and changes answers, wher
 fp16 0.0024.
 
 Liquid's own d1-2B and d1-Omni-2B in bf16 on the Mac's GPU (the way its card runs them on a Mac) land 0.0157 and
-0.0167 from their fp32. Base Labs' qev runtime in bf16 on the Mac's GPU lands 0.024 from its fp32 for elephant-1.
+0.0167 from their fp32. Base Labs' qev runtime in bf16 on the Mac's GPU lands 0.024 from its fp32 for elephant-1, and 0.031 for joey-1
+(0.055 on joey-1's images).
 vllm-sr's own d3-mini and d3-flash in bf16 on the Mac's GPU land 0.0180 and 0.0214 from their fp32 on the images, and
 0.0472 and 0.0244 on the videos. Its d3.1-nano lands 0.0175 on the standard requests, 0.0584 on the images and 0.0415
 on the videos.

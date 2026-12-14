@@ -51,12 +51,14 @@ that ippon has not measured counts as noticeable at 6 bits and as a lot below, b
 | `d1-omni-2b` | close (3.7 points, top answer changed on 0 of 28) | noticeable (20.5 points, top answer changed on 3 of 28) |
 | `d3-flash` | close (8.2 points, top answer changed on 0 of 20) | a lot (39.0 points, top answer changed on 1 of 20) |
 | `d3-mini` | close (3.3 points, top answer changed on 0 of 20) | a lot (38.9 points, top answer changed on 1 of 20) |
+| `d3.1-nano` | close (9.0 points, top answer changed on 0 of 20) | noticeable (23.5 points, top answer changed on 2 of 20) |
 | `elephant` | noticeable (14.1 points, top answer changed on 0 of 27) | a lot (52.1 points, top answer changed on 2 of 27) |
 | `glide-2b` | noticeable (12.9 points, top answer changed on 0 of 20) | noticeable (20.1 points, top answer changed on 0 of 20) |
 | `glide-9b` | noticeable (10.8 points, top answer changed on 0 of 20) | noticeable (23.4 points, top answer changed on 4 of 20) |
 | `h2o` | noticeable (9.4 points, top answer changed on 1 of 27) | a lot (26.9 points, top answer changed on 3 of 27) |
 | `jeff` | noticeable (21.4 points, top answer changed on 1 of 18) | a lot (45.1 points, top answer changed on 4 of 18) |
 | `jeff-qwen-4b` | close (7.7 points, top answer changed on 0 of 18) | a lot (77.9 points, top answer changed on 6 of 18) |
+| `joey` | close (6.1 points, top answer changed on 0 of 27) | a lot (28.8 points, top answer changed on 3 of 27) |
 | `kettei-core` | noticeable (19.3 points, top answer changed on 0 of 20) | a lot (74.5 points, top answer changed on 3 of 20) |
 | `kettei-dot` | noticeable (23.5 points, top answer changed on 2 of 20) | a lot (48.0 points, top answer changed on 4 of 20) |
 | `kev-4b` | noticeable (5.3 points, top answer changed on 1 of 20) | noticeable (21.6 points, top answer changed on 5 of 20) |

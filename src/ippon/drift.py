@@ -42,6 +42,8 @@ MEASURED: dict[str, Level] = {
     "d3-flash:q6": "close",  # 8.2 points, 0 of 20
     "d3-mini:q4": "a lot",  # 38.9 points, 1 of 20
     "d3-mini:q6": "close",  # 3.3 points, 0 of 20
+    "d3.1-nano:q4": "noticeable",  # 23.5 points, 2 of 20
+    "d3.1-nano:q6": "close",  # 9.0 points, 0 of 20
     "elephant:q4": "a lot",  # 52.1 points, 2 of 27
     "elephant:q6": "noticeable",  # 14.1 points, 0 of 27
     "glide-2b:q4": "noticeable",  # 20.1 points, 0 of 20
@@ -54,6 +56,8 @@ MEASURED: dict[str, Level] = {
     "jeff:q6": "noticeable",  # 21.4 points, 1 of 18
     "jeff-qwen-4b:q4": "a lot",  # 77.9 points, 6 of 18
     "jeff-qwen-4b:q6": "close",  # 7.7 points, 0 of 18
+    "joey:q4": "a lot",  # 28.8 points, 3 of 27
+    "joey:q6": "close",  # 6.1 points, 0 of 27
     "kettei-core:q4": "a lot",  # 74.5 points, 3 of 20
     "kettei-core:q6": "noticeable",  # 19.3 points, 0 of 20
     "kettei-dot:q4": "a lot",  # 48.0 points, 4 of 20

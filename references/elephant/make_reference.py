@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
-"""Reference answers for Base Labs' elephant-1 from its creator's code: the file `ippon verify` checks..
+"""Reference answers for Base Labs' elephant-1 and joey-1 from their creator's code: the files `ippon verify` checks.
 
 The creator's runtime is OneJev's `qev` at 81ce62f1597c91e46767d4d02d6ac2e18534fe94 with the checkpoint's serve.patch
-applied (what the checkpoint's setup.sh installs and its engine.py and model card call). This script never installs
-it: --onejev names the patched checkout, which goes first on sys.path. Run it outside ippon, on the CPU only:
+applied (what the checkpoint's setup.sh installs and its engine.py and model card call; joey-1 ships elephant-1's
+serve.patch, engine.py and readout.json byte for byte). This script never installs it: --onejev names the patched
+checkout, which goes first on sys.path. Run it outside ippon, on the CPU only:
 
-    python -I elephant_reference.py --onejev DIR --model ~/models/elephant-1 \\
-        --requests ../requests/standard.json --out elephant-1.json.gz \\
+    python -I make_reference.py --onejev DIR --model ~/models/elephant-1 \\
+        --requests requests.json --out elephant-1.json.gz \\
         --repo baselabs/elephant-1 --revision b3f8a93462fb1051a9de031e94a7ff380e254072 [--tokens-only] [--bf16]
 
-Text requests run the creator's serving engine, qev.engine.DecisionEngine (text weights only, Qwen3_5ForCausalLM), in
-fp32 on the CPU (about 36 GB of weights): the block-bidirectional mask comes from config.json's modeling_overrides
-(qev/readout.py), the readout is the LM-head logits of the slot letters at the last token, the temperature is
-calibration.json's (none ships at b3f8a93: 1.0). Recorded per request: every question's prompt (shared prefix +
-its suffix, token ids), the prefix length (the attention block boundary), the creator's token count (prefix once plus
-every suffix), and each question's probabilities softmax(slot logits / temperature) unrounded, in the request's
-option order (a noul as true, false: the creator's slots A = yes, B = no, so no reordering), next to the creator's own
-rounded answers. --bf16 runs the same engine again in its production dtypes (bfloat16 weights, float32 head), on the
-Mac's GPU (--bf16-device), for the bound: the larger of 0.01 and bf16's largest distance from fp32 plus 0.0005.
+joey-1's is the same with --model ~/models/joey-1 --out joey-1.json.gz --repo baselabs/joey-1
+--revision 87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9, and its media reference likewise (joey-1-media.json.gz).
 
-With --media DIR, image requests run instead (a separate process: the vision model in fp32 is about 38 GB):
+Text requests run the creator's serving engine, qev.engine.DecisionEngine (text weights only, Qwen3_5ForCausalLM), in
+fp32 on the CPU (about 36 GB of weights for elephant-1, 9 GB for joey-1): the block-bidirectional mask comes from
+config.json's modeling_overrides (qev/readout.py), the readout is the LM-head logits of the slot letters at the last
+token, the temperature is calibration.json's (none ships at elephant-1's b3f8a93 or joey-1's 87eb48a: 1.0). Recorded per
+request: every question's prompt (shared prefix + its suffix, token ids), the prefix length (the attention block
+boundary), the creator's token count (prefix once plus every suffix), and each question's probabilities softmax(slot
+logits / temperature) unrounded, in the request's option order (a noul as true, false: the creator's slots A = yes, B =
+no, so no reordering), next to the creator's own rounded answers. --bf16 runs the same engine again in its production
+dtypes (bfloat16 weights, float32 head), on the Mac's GPU (--bf16-device), for the bound: the larger of 0.01 and bf16's
+largest distance from fp32 plus 0.0005.
+
+With --media DIR, image requests run instead (a separate process: elephant-1's vision model in fp32 is about 38 GB):
 
     python -I make_reference.py --onejev DIR --model ~/models/elephant-1 \\
         --requests ../requests/media-elephant.json --media ../media/images --place-images state-start \\

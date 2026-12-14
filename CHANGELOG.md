@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **joey-1** - Base Labs' 2B decision model for text and images (`ippon pull joey`), verified against Base Labs' own
+  runtime. It runs on elephant-1's adapter, as both ship the same serving code.
+- **The skill and README point to fine-tuning on Sqwish's console** - when a model keeps getting a user's labelled
+  cases wrong, the agent tells them the console can fine-tune Kettei on those cases, and leaves the upload to them.
+
 ## 0.3.7 (11 December 2026)
 
 - **Usage events carry only ippon's own names** - a command, precision or exception class that isn't named the way

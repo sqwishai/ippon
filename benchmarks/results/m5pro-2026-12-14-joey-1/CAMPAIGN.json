@@ -1,0 +1,137 @@
+{
+  "kit_commit": "a8cb31287767a438c7202c8c3e17e0937d29b868",
+  "library_commit": "a8cb31287767a438c7202c8c3e17e0937d29b868",
+  "generator_sha256": "28d704c69251dea8c62508ab9ee5ffa35224e4b4abdd15563ed462a1d1ea5725",
+  "date": "2026-12-14",
+  "machine": {
+    "chip": "Apple M5 Pro",
+    "architecture": "applegpu_g17s",
+    "memory_gib": 48,
+    "macos": "27.0.1",
+    "mlx": "0.32.4",
+    "ippon": "0.3.7",
+    "revision": "a8cb3128",
+    "power": {
+      "mode": "2",
+      "ac": true
+    },
+    "kernel_rule": "m5-7"
+  },
+  "workloads": [
+    {
+      "name": "text",
+      "options": [
+        "--sizes",
+        "1000",
+        "--questions",
+        "1,50"
+      ],
+      "pairs": [
+        [
+          "joey-1-maker-mps",
+          "joey-1-ippon-serve"
+        ]
+      ],
+      "alone": []
+    },
+    {
+      "name": "typical",
+      "options": [
+        "--sizes",
+        "500",
+        "--questions",
+        "3"
+      ],
+      "pairs": [
+        [
+          "joey-1-maker-mps",
+          "joey-1-ippon-serve"
+        ]
+      ],
+      "alone": []
+    },
+    {
+      "name": "repeat",
+      "options": [
+        "--sizes",
+        "1000",
+        "--questions",
+        "1",
+        "--scenario",
+        "repeat"
+      ],
+      "pairs": [
+        [
+          "joey-1-maker-mps",
+          "joey-1-ippon-serve"
+        ]
+      ],
+      "alone": []
+    },
+    {
+      "name": "grow",
+      "options": [
+        "--sizes",
+        "1000",
+        "--questions",
+        "1",
+        "--scenario",
+        "grow"
+      ],
+      "pairs": [
+        [
+          "joey-1-maker-mps",
+          "joey-1-ippon-serve"
+        ]
+      ],
+      "alone": []
+    },
+    {
+      "name": "concurrent",
+      "options": [
+        "--sizes",
+        "1000",
+        "--questions",
+        "1",
+        "--clients",
+        "8"
+      ],
+      "pairs": [
+        [
+          "joey-1-maker-mps",
+          "joey-1-ippon-serve"
+        ]
+      ],
+      "alone": []
+    },
+    {
+      "name": "burst",
+      "options": [
+        "--sizes",
+        "300",
+        "--questions",
+        "1",
+        "--clients",
+        "16"
+      ],
+      "pairs": [
+        [
+          "joey-1-maker-mps",
+          "joey-1-ippon-serve"
+        ]
+      ],
+      "alone": []
+    }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+    "file": "MODEL_BUILDS.json",
+    "sha256": "8de0701bb8507527997832556549c8361cfb400189c991f0e3400277a9457f12"
+  }
+}
