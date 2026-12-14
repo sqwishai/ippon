@@ -82,6 +82,7 @@ requests.
 | Torchcast Decision 4B (26 requests, the standard ones it reads in one pass and 6 of its own) | 0.0024 | 0.0157 | 0.0429 |
 | H2O-Lightning-4B, two-way (27 requests, the standard ones and 6 of its own) | 0.0040 | 0.0204 | 0.0193 |
 | Base Labs elephant-1, block attention (27 requests, the standard ones and 6 of its own) | 0.0024 | 0.0136 | 0.0249 |
+| Base Labs joey-1, block attention (the same 27) | 0.0028 | 0.0104 | 0.0318 |
 | Liquid d1-2B (28 requests, the standard ones it accepts and 8 of its own, up to 33 questions in 3 rows) | 0.0012 | 0.0160 | 0.0162 |
 | Liquid d1-Omni-2B (the same 28) | 0.0018 | 0.0072 | 0.0172 |
 | Liquid d1-2B, images (the 17 image requests, with EXIF, odd aspects, 12 MP under d1's cap, several images) | 0.0016 | 0.0090 | 0.01 |
@@ -101,6 +102,7 @@ requests.
 | Sqwish Labs' Kettei Core (22 requests, the 20 standard ones it accepts and 2 with 120 and 255 options) | 0.0109 | 0.0362 | 0.0369 |
 | Sqwish Labs' Kettei Dot (the same 22) | 0.0048 | 0.0428 (past bound on 40-questions) | 0.0324 |
 | Base Labs elephant-1, images (19 image requests at its `<image:N>` placeholders or the state's start) | 0.0122 | 0.0479 | 0.0195 |
+| Base Labs joey-1, images (the same 19) | 0.0106 | 0.1035 | 0.0557 |
 | H2O-Lightning-4B, two-way, images (18 image requests) | 0.0097 | 0.0750 | 0.0787 |
 | H2O-Lightning-4B, one-way, images (the same 18) | 0.0035 | 0.0277 | 0.0302 |
 | Torchcast Decision 4B, images (21 image requests) | 0.0080 | 0.0312 | 0.0204 |

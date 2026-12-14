@@ -53,6 +53,7 @@ PAIRS = [
     ("maker", "d3.1-nano · full checkpoint", "d3-1-nano-tf", "d3-1-nano-ippon"),
     ("maker", "Torchcast Decision 4B · BF16", "torchcast-4b-maker-mps", "torchcast-4b-ippon"),
     ("maker", "elephant-1 · BF16", "elephant-1-maker-mps", "elephant-1-ippon"),
+    ("maker", "joey-1 · BF16", "joey-1-maker-mps", "joey-1-ippon"),
     ("maker", "Jeff-1.1-Medium · BF16", "jeff-medium-maker-mps", "jeff-medium-ippon"),
     ("maker", "Jeff-1.1-Qwen-4B · BF16", "jeff-qwen-4b-maker-mps", "jeff-qwen-4b-ippon"),
     ("maker", "Kev-4B · BF16", "kev-4b-maker-mps", "kev-4b-ippon"),
@@ -135,6 +136,7 @@ README_CAMPAIGNS = (
     "m5pro-2026-11-30-kev-4b-ollama-grow",  # its grow pair again: ippon's arm overlapped a busy process the first time
     "m5pro-2026-12-01-kev-9b-ollama",  # Kev-9B on Ollama's own build beside ippon on the creator's checkpoint
     "m5pro-2026-12-11-d3-1-nano",  # vllm-sr d3.1-nano beside vllm-sr's own server, every workload it reads
+    "m5pro-2026-12-14-joey-1",  # Base Labs' joey-1 beside their runtime, the text workloads elephant-1 runs
 )
 HEADLINE_MODELS = 4  # the speed headline names the first four of README_ORDER that were timed
 README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<model>-light.svg and -dark.svg there
@@ -151,6 +153,7 @@ README_ORDER = (
     "elephant-1",  # 70.2
     "d3-mini",  # 68.8
     "Clef-Flash 9B",  # 63.8
+    "joey-1",  # 55.4
     "pplx-decider flash v1.3",
     "d3-flash",
     "d3.1-nano",
@@ -343,6 +346,7 @@ MAKER_CODE = (
     ("clef-flash", "Cloudflare's code"),
     ("torchcast", "Torchcast's server"),
     ("elephant", "Base Labs' runtime"),
+    ("joey", "Base Labs' runtime"),
     ("glide", "Fastino's server"),
     ("pplx-flash", "Perplexity's package"),
     ("jeff", "Jonathan Geuter's server"),

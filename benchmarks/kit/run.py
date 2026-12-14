@@ -100,6 +100,7 @@ IPPON = {  # ippon in-process: name, folder under --models, longest prompt, a fi
     "d3-flash": ("d3-flash", 32768, "decision_config.json"),
     "d3-1-nano": ("d3-1-nano", 32768, "decision_config.json"),  # vllm-sr/d3.1-nano
     "elephant-1": ("elephant-1", 32768, "config.json"),  # qev's longest branch (--max-branch-tokens)
+    "joey-1": ("joey-1", 32768, "config.json"),  # elephant-1's runtime and limits, at 2B
     "kettei-core": ("kettei-core", 65536, "config.json"),  # the SDK's request limit
     "kettei-dot": ("kettei-dot", 65536, "config.json"),
     "jeff-medium": ("jeff-1.1-medium", 8192, "head.safetensors"),  # the creator's input limit
@@ -304,12 +305,13 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
         "needs": [models / "torchcast-decision-4b" / "torchcast_decision" / "server.py"],
         "env": MPS,
     }  # fmt: skip
-    out["elephant-1-maker-mps"] = {  # Base Labs' runtime (OneJev's qev with the checkpoint's serve.patch) on MPS
-        "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "qev", "--python",
-                str(envs / "elephant/bin/python"), "--model", str(models / "elephant-1"), "--max-input", "32768"],
-        "needs": [models / "elephant-1" / "config.json", envs.parent / "makers/onejev/qev/readout.py"],
-        "env": {**MPS, "QEV_SOURCE": str(envs.parent / "makers/onejev")},
-    }  # fmt: skip
+    for name in ("elephant-1", "joey-1"):  # Base Labs' runtime (OneJev's qev with the checkpoint's serve.patch) on MPS
+        out[f"{name}-maker-mps"] = {  # joey-1 ships elephant-1's serve.patch, byte for byte
+            "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "qev", "--python",
+                    str(envs / "elephant/bin/python"), "--model", str(models / name), "--max-input", "32768"],
+            "needs": [models / name / "config.json", envs.parent / "makers/onejev/qev/readout.py"],
+            "env": {**MPS, "QEV_SOURCE": str(envs.parent / "makers/onejev")},
+        }  # fmt: skip
     out["jeff-qwen-4b-maker-mps"] = {  # Jeff's own server (v1.4.0, jeff.serve) on MPS, bf16, batching on
         "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "jeff", "--python",
                 str(envs / "jeff/bin/python"), "--model", str(models / "jeff-1.1-qwen-4b"), "--max-input", "8192"],

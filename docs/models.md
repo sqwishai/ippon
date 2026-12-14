@@ -13,7 +13,7 @@ the creator's code gives on the [standard requests](../references/requests/stand
 | `liquid/d1` | LiquidAI/d1-2B (text, images, videos) and d1-Omni-2B (text, images, audio clips, spoken questions, videos) | LFM3 under set attention. A gated conv and attention tower for images and timestamped video frame pairs. A log-mel front end, strided convolutions and a causal LFM2 for clips | up to 16 questions after their state in one prompt, prompts whole in shared batches, and each medium's rows encoded once | prompts verified (30 of 30, both, plus 17 of 17 with images, 18 of 18 with clips, 12 of 12 with videos). Answers 0.0012 and 0.0018 from the creator's fp32 (bound 0.016, 0.017), images 0.0016 and 0.0048 (0.01, 0.019), clips 0.0010 (0.014), videos 0.0015 and 0.0021 (0.01, 0.0145). Explicit Omni video bf16 0.0156, past bound |
 | `torchcast/decision` | torchcast-ai/torchcast-decision-4b (Qwen3.5-4B, v1.3.1) | Qwen3.5, full attention both ways, letter labels at the last token | every question's prompt whole, in shared batches, and a state past 16,384 tokens cut around its middle as the package cuts it | prompts verified (26 of 26 it reads in one pass, against its serving package). Answers 0.0024 from its fp32 (bound 0.043, its own bf16 server's distance). With images at `<image>` marks (else ahead of the state), prompts verified (21) and 0.0080 (bound 0.020) |
 | `h2oai/h2o-lightning` | h2oai/h2o-lightning-4b (Qwen3.5-4B), and its Q8_0 GGUF build | Qwen3.5, full attention both ways (its GGUF one way), 255 option labels at the last token | every question's prompt whole, in shared batches, and the GGUF build's questions share the record's reading | prompts verified (26 of 27, as the server takes a choice's criteria as a map only). Answers 0.0040 from its fp32 (bound 0.019), and the Q8_0 file 0.0043 from llama.cpp b11960's. With images ahead of the record, prompts verified (18) and 0.0097 from the server's fp32 (bound 0.079) |
-| `baselabs/elephant` | baselabs/elephant-1 (Qwen3.5-9B) | Qwen3.5, block attention, slot labels at the last token | every question its own prompt after one block (system turn and state), the block read once and both ways, each question both ways within itself | prompts verified (27 of 27, against OneJev's qev with the checkpoint's serve.patch). Answers 0.0024 from its fp32 (bound 0.025, its own bf16 distance). With images at the state's `<image:N>` (else its start), prompts verified (19) and 0.012 from its training path's fp32 (bound 0.020) |
+| `baselabs/elephant` | baselabs/elephant-1 (Qwen3.5-9B) and joey-1 (Qwen3.5-2B) | Qwen3.5, block attention, slot labels at the last token | every question its own prompt after one block (system turn and state), the block read once and both ways, each question both ways within itself | prompts verified (27 of 27, against OneJev's qev with the checkpoint's serve.patch). Answers 0.0024 and 0.0028 (joey-1) from their fp32 (bounds 0.025 and 0.032, each its own bf16 distance). With images at the state's `<image:N>` (else its start), prompts verified (19) and 0.012 and 0.011 from their training path's fp32 (bounds 0.020 and 0.056) |
 | `cloudflare/clef` | Cloudflare/clef-flash (text, images) | Qwen3.5, joint schema head | one prompt for every question, and the head reads every position | prompts verified (20 of 21), head equal to the creator's on a random instance. With images after "STATE:", prompts verified |
 | `perplexity/pplx-decider` | perplexity-ai/pplx-decider-flash-v1.3 (text, images) | Qwen3.5, non-causal full attention, 255-code readout | every question its own sequence after the request's context (system turn, images, state), a readout marker after it, in shared batches | prompts verified (15 of 15 of its own requests, against the creator's `pplx_decider` encoder). Answers 0.0023 from the creator's fp32 (bound 0.0169). With images ahead of the state, prompts verified (17) and 0.0030 (bound 0.033) |
 | `autotrust/decider` | autotrust/AutoTrust-Decider-Mini-9B (text) | Qwen3.5, causal, its LoRA merged at load, a 24-slot fp32 head at the last token | every question its own prompt, the state after the question's kind | prompts verified (32 of 32, 14 refusals included, against the model card's System 1 code). Answers 0.0019 from its fp32 (bound 0.014). Scores take 6 levels and choices 2 to 16 options, as the card's code does |
@@ -143,6 +143,15 @@ runs, but a check that its note names is still open or past its bound.
 | Load | Weights | Checked |
 |---|---:|---|
 | `baselabs/elephant-1@b3f8a93462fb1051a9de031e94a7ff380e254072` | 18.8 GB (bf16) | verified (0.0024, bound 0.025. Images 0.012, bound 0.020 (bf16 0.048, past it)) |
+
+### joey-1
+
+`ippon pull joey` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[baselabs/joey-1](https://huggingface.co/baselabs/joey-1), and its licence is MIT.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9` | 5.4 GB (bf16) | verified (0.0028, bound 0.032. Images 0.011, bound 0.056 (bf16 0.10, past it)) |
 
 ### d3-mini
 
@@ -354,6 +363,6 @@ instructions where its prompt needs them, and states it cannot read.
 
 The adapters are Apache-2.0, as ippon is. Weights keep their creators' licences, and ippon downloads them from the
 creators' repositories. ippon redistributes none. Liquid's d1 models are under the LFM Open License v1.0, and Jonathan
-Geuter's Jeff models are under CC BY-NC 4.0. Base Labs' elephant-1 is under MIT, and Fastino's GLiDE models are under the
+Geuter's Jeff models are under CC BY-NC 4.0. Base Labs' elephant-1 and joey-1 are under MIT, and Fastino's GLiDE models are under the
 Fastino Community License. Sqwish Labs' Kettei Core and Dot are under the Kettei Community Model License 1.0. The others
 listed here are under Apache-2.0.

@@ -344,6 +344,22 @@ MODELS = (
         ),
     ),
     Model(
+        "joey-1",
+        MIT,
+        place=18,
+        builds=(
+            Build(
+                "baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9",
+                Size(5.4, "bf16"),
+                "verified",
+                "0.0028, bound 0.032. Images 0.011, bound 0.056 (bf16 0.10, past it)",
+                name="joey:bf16",
+                reference="elephant/joey-1.json.gz",
+                media=(("images", "verified"),),
+            ),
+        ),
+    ),
+    Model(
         "d3-mini",
         APACHE,
         place=8,
@@ -500,7 +516,7 @@ MODELS = (
     Model(
         "Jeff-1.1-Qwen-4B",
         NONCOMMERCIAL,
-        place=18,
+        place=19,
         builds=(
             Build(
                 "jgeuter/Jeff-1.1-Qwen-4B@5401940b5a8c959cba82187ebfa2dce5a21abc0a",
@@ -515,7 +531,7 @@ MODELS = (
     Model(
         "Kev 4B",
         APACHE,
-        place=19,
+        place=20,
         builds=(
             Build(
                 "jaredpalmer/kev-4b@6cfce5c2fa4b4bd64026336ab649c5ca78857d52",
@@ -530,7 +546,7 @@ MODELS = (
     Model(
         "Kev 9B",
         APACHE,
-        place=20,
+        place=21,
         builds=(
             Build(
                 "jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0",
@@ -590,7 +606,7 @@ MODELS = (
     Model(
         "Strands-Decider-E2B",
         APACHE,
-        place=21,
+        place=22,
         resident_gb=3.8,
         builds=(
             Build(

@@ -282,7 +282,7 @@ and other MCP hosts.
 Add an image, an audio clip or a video to a request and ask about it as you would about text. ippon
 prepares each input just as the model's own code does. [examples/multimodal.py](examples/multimodal.py) asks
 Liquid's d1-2B about a photo, a document image and a short video by file path. Most models read media ahead of the text,
-as their creators' code does, and elephant-1 and Torchcast read each where its `<image:N>` tag sits. From the command
+as their creators' code does, and elephant-1, joey-1 and Torchcast read each where its `<image:N>` tag sits. From the command
 line, `ippon decide MODEL request.json --image photo.jpg` (or `--video`, `--audio`) adds files to a request; MCP tools
 accept local file paths directly too. A request to `ippon serve` carries them in its own `images`, `audio` and
 `videos` fields, each a list of base64 strings or data: URIs, beside the `state` and not inside it.
@@ -373,6 +373,7 @@ own Q8_0 file). If you already have a model, give its folder, its GGUF file or `
 
 | Model | Creator | Size | Pull | Weights | Licence |
 |---|---|---:|---|---:|---|
+| [joey-1](https://huggingface.co/baselabs/joey-1) | Base Labs | 2B | `joey` | 5.4 GB | MIT |
 | [H2O-Lightning-4B](https://huggingface.co/h2oai/h2o-lightning-4b) | H2O.ai | 4B | `h2o` | 9.3 GB | Apache-2.0 |
 | [pplx-decider flash v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) | Perplexity | 4B | `pplx-flash` | 9.1 GB | Apache-2.0 |
 | [Torchcast Decision 4B](https://huggingface.co/torchcast-ai/torchcast-decision-4b) | Torchcast AI | 4B | `torchcast` | 10.4 GB | Apache-2.0 |
