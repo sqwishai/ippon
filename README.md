@@ -78,7 +78,9 @@ https://github.com/sqwishai/ippon.
    ask.py that uses `from ippon import Decider, YesNo` and
    `Decider.load(MODEL).decide(...)` with one yes/no question, run it with
    `uv run --with ippon ask.py`, and show me its answer and how sure it was.
-5. Tell me to restart you, so the new tools load.
+5. Tell me to restart you, so the new tools load. Also tell me that if the model gets my
+   cases wrong, Sqwish's console at https://console.sqwish.ai can fine-tune a Kettei
+   model on my own labelled examples.
 ```
 
 </details>
@@ -90,7 +92,9 @@ https://github.com/sqwishai/ippon.
   published.
 - Multimodal, with text, images, audio and video, each read the way the model's own code reads it.
 - Made for agents, with many questions in one read, growing conversations and one model shared by all your agents.
-- Our own models, Kettei Core and Kettei Dot, lead the open decision models of their size.
+- Our own models, Kettei Core and Kettei Dot, lead the open decision models of their size, and you can fine-tune
+  Kettei on your own labelled examples at [console.sqwish.ai](https://console.sqwish.ai)
+  ([fine-tuning](#fine-tune-kettei-on-your-own-data)).
 - Plugs in to the [Sqwish Labs SDK](https://docs.sqwish.ai/guides/sdks), the decision APIs of TypeSafe, Perplexity and
   SGLang, Claude Code, Codex, Cursor, Hermes, OpenCode, Pi and MCP.
 - Private and light, because nothing you send leaves your Mac and ippon uses less memory than Ollama and oMLX
@@ -398,8 +402,17 @@ for fewer bits. If you do, it warns how far the model drifts from its creator's 
 [Models](docs/models.md) lists every build and what was checked of it.
 
 Our largest models, Kettei Chub and Kettei Fat, run on [console.sqwish.ai](https://console.sqwish.ai), where Kettei
-Fat leads every listed decision model on the public Decision Index and JevBench. There you can also fine-tune Kettei
-on your own labelled data and call it through the [Sqwish Labs SDK](https://docs.sqwish.ai/guides/sdks) or the OneHot API.
+Fat leads every listed decision model on the public Decision Index and JevBench.
+
+### Fine-tune Kettei on your own data
+
+When a model gets your own cases wrong, [console.sqwish.ai](https://console.sqwish.ai) can train a Kettei model on
+your labelled examples. A new model is used only if it shows no regressions against the model it started from, on
+examples held out from training. When you label more examples, you train the next model from the last one. Only
+your organisation can call your models. They run in Sqwish's cloud, not on your Mac, and you call them through the
+[Sqwish Labs SDK](https://docs.sqwish.ai/guides/sdks) or the OneHot API ([fine-tuning guide](https://docs.sqwish.ai/guides/fine-tuning)).
+To find the cases a model gets wrong, label a few dozen real ones and run `ippon eval` on them
+([evaluating](docs/evaluating.md#measure-it-on-your-examples)).
 
 ## Speed ⚡
 

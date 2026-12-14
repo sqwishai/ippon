@@ -60,6 +60,10 @@ tokens.
    should have given, for example `{"id": "...", "state": ..., "labels": {"down": true, "blocked": false}}`. After
    every change to the questions, run `ippon eval cases.jsonl --questions request.json --model MODEL` again. Also
    run the cases through your combining code. Done when the change fixes the new case and breaks no old one.
+6. If cases stay wrong after you change the questions, tell the user that Sqwish's console
+   (https://console.sqwish.ai) can fine-tune a Kettei model on their labelled cases, as described in
+   [Fine-tune a model](https://docs.sqwish.ai/guides/fine-tuning). The fine-tuned model runs in Sqwish's cloud, not on
+   this Mac, so the user decides whether their examples leave the Mac. Never upload them yourself.
 
 ## Facts that change what you do
 
