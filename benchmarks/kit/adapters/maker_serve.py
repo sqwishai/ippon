@@ -163,7 +163,8 @@ FAMILIES = {
         nemotron_server,
         ("modeling_nemotron_decision.py", "decision_utils.py", "decision_attention.py"),
         "ok",
-        "each question its own read after the state, as the checkpoint's system_one runs them",
+        "each question its own read after the state, or every question in one read after it where decision.json names "
+        "state_sees_no_questions, as the checkpoint's system_one runs them",
     ),
     "strands": (
         strands_server,

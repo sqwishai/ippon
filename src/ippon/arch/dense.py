@@ -14,7 +14,8 @@ decision models from. One module covers them, as Hugging Face's code differs bet
   llama_4_scaling_beta and original_max_position_embeddings): 1 below the original positions, where it costs nothing.
 
 `causal=False` reads every position both ways (a decision model trained so, Nemotron Decision's), and its prompts are
-then read whole.
+then read whole; `block=True` reads the prefix the prompts mark both ways within itself, then each tail both ways
+after it (Backbone.block: Nemotron Decision's state_sees_no_questions), so the prefix is read once and can be kept.
 
 Every layer is attention, so a kept prefix holds only keys and values. A Mistral or Qwen2 sliding window is
 honoured by refusing prompts longer than the window (the model sees nothing beyond it, which full attention
@@ -59,10 +60,11 @@ class Config:
     norm_groups: int = 1  # RMSNorm statistics over this many equal groups of the channels
     positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
     causal: bool = True  # False: every position reads every other
+    block: bool = False  # block attention (Backbone.block): the prefix both ways, then each tail both ways after it
     query_scale: tuple[float, int] | None = None  # Ministral 3's (beta, original positions) on the rotated queries
 
     @classmethod
-    def from_hf(cls, config: Mapping[str, Any], *, causal: bool = True) -> Config:
+    def from_hf(cls, config: Mapping[str, Any], *, causal: bool = True, block: bool = False) -> Config:
         """From a Hugging Face config.json (or its "text_config")."""
         c = config.get("text_config", config)
         family = c.get("model_type")
@@ -101,7 +103,8 @@ class Config:
             rope=rope,
             window=int(window) if window else None,
             positions=int(c.get("max_position_embeddings") or 0) or None,
-            causal=causal,
+            causal=causal and not block,
+            block=block,
             query_scale=(float(beta), int(params["original_max_position_embeddings"])) if beta else None,
         )
 
@@ -123,6 +126,7 @@ class Dense(AttentionDecoder):
         bits: int | None = None,
     ):
         self.config, self.dtype = config, dtype
+        self.block = config.block
         c = config
         root = weights.text_root() if root is None else root
 
@@ -240,8 +244,10 @@ def load(
     root: str | None = None,
     bits: int | None = None,
     causal: bool = True,
+    block: bool = False,
 ) -> Dense:
     """The dense decoder of a downloaded checkpoint (a causal LM's, or a sequence classifier's), from its config.json
-    or from the settings an adapter built for a family of its own (`Config`); `causal=False` reads both ways."""
-    settings = config if isinstance(config, Config) else Config.from_hf(config, causal=causal)
+    or from the settings an adapter built for a family of its own (`Config`); `causal=False` reads both ways, `block`
+    reads a prefix and its tails as blocks (Backbone.block)."""
+    settings = config if isinstance(config, Config) else Config.from_hf(config, causal=causal, block=block)
     return Dense(settings, weights or Weights.from_dir(model_dir), dtype, root, bits)

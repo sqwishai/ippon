@@ -109,6 +109,8 @@ IPPON = {  # ippon in-process: name, folder under --models, longest prompt, a fi
     "elephant-1": ("elephant-1", 32768, "config.json"),  # qev's longest branch (--max-branch-tokens)
     "joey-1": ("joey-1", 32768, "config.json"),  # elephant-1's runtime and limits, at 2B
     "nemotron-8b": ("nemotron-decision-8b", 32768, "decision.json"),  # NVIDIA Nemotron 3.5 Decision 8B
+    # the same checkpoint in NVIDIA's throughput mode (decision.json's state_sees_no_questions, setup.sh nemotron)
+    "nemotron-8b-throughput": ("nemotron-decision-8b-throughput", 32768, "decision.json"),
     "kettei-core": ("kettei-core", 65536, "config.json"),  # the SDK's request limit
     "kettei-dot": ("kettei-dot", 65536, "config.json"),
     "jeff-medium": ("jeff-1.1-medium", 8192, "head.safetensors"),  # the creator's input limit
@@ -333,6 +335,14 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
                 str(envs / "nemotron/bin/python"), "--model", str(models / "nemotron-decision-8b"),
                 "--max-input", "32768"],
         "needs": [models / "nemotron-decision-8b" / "modeling_nemotron_decision.py", envs / "nemotron/bin/python"],
+        "env": MPS,
+    }  # fmt: skip
+    out["nemotron-8b-throughput-maker-mps"] = {  # the same server on the checkpoint in NVIDIA's throughput mode
+        "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "nemotron", "--python",
+                str(envs / "nemotron/bin/python"), "--model", str(models / "nemotron-decision-8b-throughput"),
+                "--max-input", "32768"],
+        "needs": [models / "nemotron-decision-8b-throughput" / "modeling_nemotron_decision.py",
+                  envs / "nemotron/bin/python"],
         "env": MPS,
     }  # fmt: skip
     out["jeff-qwen-4b-maker-mps"] = {  # Jeff's own server (v1.4.0, jeff.serve) on MPS, bf16, batching on

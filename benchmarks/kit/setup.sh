@@ -9,8 +9,9 @@
 #   sh setup.sh ollama [DIR]    # Ollama v0.40.13's official macOS release, under ../bin, its MLX builds in DIR/ollama
 #   sh setup.sh models [DIR]    # every model at the revision timed, under DIR (default ~/models)
 #   sh setup.sh rivals [DIR]    # the other runtimes of the same models, at their releases, and their own builds
-#   sh setup.sh nemotron [DIR]  # llama.cpp b13263, its first release that reads Nemotron 3.5 Decision, and the BF16
-#                               # GGUF its converter makes from the checkpoint, under DIR/nemotron-decision-8b-gguf
+#   sh setup.sh nemotron [DIR]  # llama.cpp b13263, its first release that reads Nemotron 3.5 Decision, the BF16
+#                               # GGUF its converter makes from the checkpoint, under DIR/nemotron-decision-8b-gguf,
+#                               # and the checkpoint in NVIDIA's throughput mode, DIR/nemotron-decision-8b-throughput
 #   sh setup.sh                 # all five
 #
 # Each runtime gets its own environment with the versions its creator pins or documents, so none of them runs on
@@ -88,6 +89,14 @@ nemotron() {  # llama.cpp's first release that reads the model, and the BF16 GGU
   "$ENVS/gguf/bin/python" "$source/convert_hf_to_gguf.py" "$MODELS/nemotron-decision-8b" --outtype bf16 \
     --outfile "$MODELS/nemotron-decision-8b-gguf/nemotron-decision-8b-BF16.gguf"
   "$BIN/llama-$LLAMA_NEMOTRON/llama-server" --version
+  # the checkpoint with decision.json naming NVIDIA's throughput mode, as its card's vLLM recipe overrides it: NVIDIA's
+  # server and ippon both read the layout from there (a copy-on-write clone, no second 17 GB on APFS)
+  throughput=$MODELS/nemotron-decision-8b-throughput
+  rm -rf "$throughput" && cp -Rc "$MODELS/nemotron-decision-8b" "$throughput"
+  rm "$throughput/decision.json"  # the clone's file is replaced, never the original's (shared blocks)
+  "$ENVS/ippon/bin/python" -I -c 'import json, sys; d = json.load(open(sys.argv[1]))
+d["decision_attention_layout"] = "state_sees_no_questions"; json.dump(d, open(sys.argv[2], "w"), indent=2)' \
+    "$MODELS/nemotron-decision-8b/decision.json" "$throughput/decision.json"
 }
 
 llama() {

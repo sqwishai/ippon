@@ -58,6 +58,13 @@ PAIRS = [
     # made from the checkpoint, a file ippon does not read, so ippon runs the checkpoint; Ollama and oMLX have no build
     ("maker", "Nemotron 3.5 Decision 8B · BF16", "nemotron-8b-maker-mps", "nemotron-8b-ippon"),
     ("llama.cpp", "Nemotron 3.5 Decision 8B · BF16", "nemotron-8b-llama-BF16", "nemotron-8b-ippon-serve"),
+    # both in NVIDIA's throughput mode (state_sees_no_questions), named by the checkpoint's decision.json
+    (
+        "maker",
+        "Nemotron 3.5 Decision 8B · BF16, throughput mode",
+        "nemotron-8b-throughput-maker-mps",
+        "nemotron-8b-throughput-ippon",
+    ),
     ("maker", "Jeff-1.1-Medium · BF16", "jeff-medium-maker-mps", "jeff-medium-ippon"),
     ("maker", "Jeff-1.1-Qwen-4B · BF16", "jeff-qwen-4b-maker-mps", "jeff-qwen-4b-ippon"),
     ("maker", "Kev-4B · BF16", "kev-4b-maker-mps", "kev-4b-ippon"),

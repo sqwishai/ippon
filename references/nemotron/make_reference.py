@@ -27,6 +27,14 @@ runs the build:
 
     python -I make_reference.py --model BF16_SNAPSHOT --weights NVFP4_SNAPSHOT \\
         --requests ../requests/standard.json ../requests/nemotron.json --out decision-8b-nvfp4.json.gz
+
+With --layout state_sees_no_questions (NVIDIA's throughput mode), the checkpoint's code reads each request as it packs
+it: the state once, then every question after it, each reading the state and itself. The packed read is recorded as
+one prompt a question (the state's tokens, then that question's), after checking that the checkpoint's positions are
+those of that reading; the input tokens are the packed read's.
+
+    python -I make_reference.py --model BF16_SNAPSHOT --layout state_sees_no_questions \\
+        --requests ../requests/standard.json ../requests/nemotron.json --out decision-8b-throughput.json.gz
 """
 
 from __future__ import annotations
@@ -45,7 +53,22 @@ E2M1 = (0, 0.5, 1, 1.5, 2, 3, 4, 6, -0.0, -0.5, -1, -1.5, -2, -3, -4, -6)  # an 
 LEFT_OUT = {"choice-list"}
 
 
-def run(model: Any, tok: Any, cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def unpacked(inputs: dict[str, Any]) -> list[list[int]]:
+    """A packed read's prompts, one a question: the state's tokens, then the question's, each with the positions the
+    checkpoint gives it (the state's, then going on from them)."""
+    ids, positions = inputs["input_ids"][0].tolist(), inputs["position_ids"][0].tolist()
+    state = inputs["decision_layout"]["state_length"]
+    prompts, start = [], state
+    for end in inputs["marks"]:
+        prompt = ids[:state] + ids[start:end]
+        if positions[:state] + positions[start:end] != list(range(len(prompt))):
+            raise SystemExit("the packed read's positions are not each question's own prompt's")
+        prompts.append([int(t) for t in prompt])
+        start = end
+    return prompts
+
+
+def run(model: Any, tok: Any, cases: list[dict[str, Any]], layout: str | None = None) -> list[dict[str, Any]]:
     import torch
 
     out = []
@@ -54,24 +77,29 @@ def run(model: Any, tok: Any, cases: list[dict[str, Any]]) -> list[dict[str, Any
         entry: dict[str, Any] = {"name": case["name"], "request": request}
         try:
             batches = model.prepare_decisions(
-                {"state": request.get("state"), "questions": request.get("questions")}, tokenizer=tok
+                {"state": request.get("state"), "questions": request.get("questions")},
+                tokenizer=tok,
+                decision_attention_layout=layout,
             )
         except (ValueError, TypeError) as error:
             entry["error"] = f"{type(error).__name__}: {error}"
             out.append(entry)
             continue
-        entry["prompts"], entry["probabilities"], entry["answers"] = [], {}, {}
+        entry["prompts"], entry["probabilities"], entry["answers"], read = [], {}, {}, 0
         with torch.no_grad():
             for batch in batches:
                 inputs = {k: v.to(model.device) if hasattr(v, "to") else v for k, v in batch.model_inputs.items()}
                 scores = model.decide(**inputs)
-                entry["prompts"].append([int(t) for t in batch.model_inputs["input_ids"][0].tolist()])
+                ids = batch.model_inputs["input_ids"][0].tolist()
+                read += len(ids)
+                packed = "decision_layout" in batch.model_inputs
+                entry["prompts"] += unpacked(batch.model_inputs) if packed else [[int(t) for t in ids]]
                 answers = model.decode_decision(scores, batch.questions)
                 for question, score in zip(batch.questions, scores, strict=True):
                     p = [float(x) for x in score.float().softmax(-1).cpu().tolist()]
                     entry["probabilities"][question["name"]] = [p[1], p[0]] if question["type"] == "noul" else p
                 entry["answers"].update(json.loads(json.dumps(answers, default=str)))
-        entry["input_tokens"] = sum(len(ids) for ids in entry["prompts"])
+        entry["input_tokens"] = read
         out.append(entry)
         print(case["name"], flush=True)
     return out
@@ -168,6 +196,7 @@ def main() -> None:
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--bf16-device", default="cpu", help="where the bf16 run that sets the bound runs (cpu, mps)")
     p.add_argument("--weights", type=Path, help="NVIDIA's NVFP4 export, read in place of --model's weights")
+    p.add_argument("--layout", choices=("state_sees_no_questions",), help="a layout other than decision.json's")
     args = p.parse_args()
 
     import torch
@@ -178,13 +207,13 @@ def main() -> None:
     tok = AutoTokenizer.from_pretrained(str(root))
     weights = None if args.weights is None else args.weights.expanduser()
     model = load_fp32(root) if weights is None else load_modelopt(root, weights, torch.float32)
-    out = run(model, tok, cases)
+    out = run(model, tok, cases, args.layout)
     del model
     if weights is None:
         model = load(root, torch.bfloat16, args.bf16_device)
     else:
         model = load_modelopt(root, weights, torch.bfloat16, args.bf16_device)
-    bf16 = run(model, tok, cases)
+    bf16 = run(model, tok, cases, args.layout)
     distance = 0.0
     for a, c in zip(out, bf16, strict=True):
         if a.get("prompts") != c.get("prompts"):
@@ -201,6 +230,7 @@ def main() -> None:
         else {"repo": NVFP4_REPO, "revision": NVFP4_REVISION, "code": f"{REPO}@{REVISION}"},
         "maker": {
             "code": "the checkpoint's modeling_nemotron_decision.py (prepare_decisions, decide, decode_decision)",
+            "layout": args.layout or "state_sees_own_question",
             "device": "cpu",
             "dtype": "float32 (bf16 weights widened at each use)"
             if weights is None

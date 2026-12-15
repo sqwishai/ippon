@@ -44,15 +44,17 @@ class Model:
     # a build past its reference's bound as published (verified.py's "past bound": its own quantization), its
     # distance as recorded: verify matches the record within RECORDED_SLACK of it, and fails past that
     recorded: float | None = None
+    settings: str | None = None  # an ippon.json as JSON text (--settings), choosing one of its creator's modes
 
     @property
     def gguf(self) -> bool:
         return names.parse(self.directory).form == "gguf"
 
 
-def _model(n: names.Named, reference: str = "", suffix: str = "") -> Model:
+def _model(n: names.Named, reference: str = "", suffix: str = "", settings: str | None = None) -> Model:
     """A named build as the suite runs it: a Hub folder in --models named as its repository, or a GGUF build by its
-    spec; checked against its own reference, or `reference` for a `suffix`ed step of it (EXTRAS)."""
+    spec; checked against its own reference, or `reference` for a `suffix`ed step of it (EXTRAS), read with
+    `settings`."""
     load = names.parse(n.build.load)
     gguf = load.form == "gguf"
     return Model(
@@ -62,20 +64,24 @@ def _model(n: names.Named, reference: str = "", suffix: str = "") -> Model:
         reference or n.build.reference,
         None if gguf or suffix else n.build.load,  # an extra reads its build's folder
         None if suffix else n.build.distance,
+        settings,
     )
 
 
-# the suite's models besides one per build: a build checked against another reference of its creator's (videos, or
-# a quantized build's own weights in fp32, at that reference's bound where its own records its distance)
-EXTRAS = (
-    ("d1-2b:bf16", "d1/d1-2B-video.json.gz", "video"),
-    ("d1-omni-2b:bf16", "d1/d1-omni-2B-video.json.gz", "video"),
-    ("nemotron:nvfp4", "nemotron/decision-8b-nvfp4.json.gz", "own-weights"),
+# the suite's models besides one per build: a build checked against another reference of its creator's (videos, a
+# quantized build's own weights in fp32, at that reference's bound where its own records its distance, or a mode of
+# its creator's that an ippon.json chooses)
+THROUGHPUT = '{"decision_attention_layout": "state_sees_no_questions"}'
+EXTRAS: tuple[tuple[str, str, str, str | None], ...] = (
+    ("d1-2b:bf16", "d1/d1-2B-video.json.gz", "video", None),
+    ("d1-omni-2b:bf16", "d1/d1-omni-2B-video.json.gz", "video", None),
+    ("nemotron:nvfp4", "nemotron/decision-8b-nvfp4.json.gz", "own-weights", None),
+    ("nemotron:bf16", "nemotron/decision-8b-throughput.json.gz", "throughput", THROUGHPUT),
 )
 # every named build ippon downloads from the Hub (an Ollama build needs Ollama's own pull) with a reference
 # (verified.py), and the EXTRAS
 SUITE = tuple(_model(n) for n in names.named() if n.kind != "ollama" and n.build.reference) + tuple(
-    _model(names.find(name)[0], reference, suffix) for name, reference, suffix in EXTRAS
+    _model(names.find(name)[0], reference, suffix, settings) for name, reference, suffix, settings in EXTRAS
 )
 
 
@@ -153,6 +159,7 @@ def run(
             "--reference",
             str(names.reference_file(model.reference) or names.REFERENCES[-1] / model.reference),
         ]
+        reference += ["--settings", model.settings] if model.settings else []
         todo.append(("verify", ["verify", str(path), *reference, "--json"], "stdout"))
         if not quick:
             todo.append(("invariance", ["verify", str(path), *reference, "--invariance", "--json"], "stdout"))
@@ -165,7 +172,8 @@ def run(
         timed += benches(quick) + compares(quick, fitting)
         for step, options in timed:
             target = str(folder / f"{model.name}.{step}.json")
-            todo.append((step, ["bench", str(path), *options, "--out", target], "file"))
+            read = ["--settings", model.settings] if model.settings else []
+            todo.append((step, ["bench", str(path), *read, *options, "--out", target], "file"))
         for step, command, result in todo:
             if not command:
                 note = "skipped: no neural accelerators, so both arms would be MLX's own matmuls"
