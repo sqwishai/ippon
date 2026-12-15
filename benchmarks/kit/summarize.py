@@ -58,13 +58,6 @@ PAIRS = [
     # made from the checkpoint, a file ippon does not read, so ippon runs the checkpoint; Ollama and oMLX have no build
     ("maker", "Nemotron 3.5 Decision 8B · BF16", "nemotron-8b-maker-mps", "nemotron-8b-ippon"),
     ("llama.cpp", "Nemotron 3.5 Decision 8B · BF16", "nemotron-8b-llama-BF16", "nemotron-8b-ippon-serve"),
-    # both in NVIDIA's throughput mode (state_sees_no_questions), named by the checkpoint's decision.json
-    (
-        "maker",
-        "Nemotron 3.5 Decision 8B · BF16, throughput mode",
-        "nemotron-8b-throughput-maker-mps",
-        "nemotron-8b-throughput-ippon",
-    ),
     ("maker", "Jeff-1.1-Medium · BF16", "jeff-medium-maker-mps", "jeff-medium-ippon"),
     ("maker", "Jeff-1.1-Qwen-4B · BF16", "jeff-qwen-4b-maker-mps", "jeff-qwen-4b-ippon"),
     ("maker", "Kev-4B · BF16", "kev-4b-maker-mps", "kev-4b-ippon"),
@@ -149,7 +142,6 @@ README_CAMPAIGNS = (
     "m5pro-2026-12-11-d3-1-nano",  # vllm-sr d3.1-nano beside vllm-sr's own server, every workload it reads
     "m5pro-2026-12-14-joey-1",  # Base Labs' joey-1 beside their runtime, the text workloads elephant-1 runs
     "m5pro-2026-12-15-nemotron",  # NVIDIA's Nemotron 3.5 Decision 8B beside NVIDIA's server and llama.cpp b13263
-    "m5pro-2026-12-15-nemotron-throughput",  # the same in NVIDIA's throughput mode, beside NVIDIA's server
 )
 HEADLINE_MODELS = 4  # the speed headline names the first four of README_ORDER that were timed
 README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<model>-light.svg and -dark.svg there
