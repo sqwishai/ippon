@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.8 (15 December 2026)
+
 - **Nemotron 3.5 Decision 8B** - NVIDIA's 8B decision model (`ippon pull nemotron`, and `nemotron:q8` at 8 bits),
   verified against the checkpoint's own code. The dense backbone now reads Ministral 3, both ways when a model asks.
 - **NVIDIA's NVFP4 build of Nemotron 3.5 Decision runs on a Mac** - `ippon pull nemotron:nvfp4` (7.1 GB) loads
