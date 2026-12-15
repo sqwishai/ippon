@@ -65,10 +65,12 @@ def _model(n: names.Named, reference: str = "", suffix: str = "") -> Model:
     )
 
 
-# the suite's models besides one per build: a build checked against another reference of its creator's (videos)
+# the suite's models besides one per build: a build checked against another reference of its creator's (videos, or
+# a quantized build's own weights in fp32, at that reference's bound where its own records its distance)
 EXTRAS = (
     ("d1-2b:bf16", "d1/d1-2B-video.json.gz", "video"),
     ("d1-omni-2b:bf16", "d1/d1-omni-2B-video.json.gz", "video"),
+    ("nemotron:nvfp4", "nemotron/decision-8b-nvfp4.json.gz", "own-weights"),
 )
 # every named build ippon downloads from the Hub (an Ollama build needs Ollama's own pull) with a reference
 # (verified.py), and the EXTRAS

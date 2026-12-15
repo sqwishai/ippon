@@ -301,7 +301,7 @@ runs, but a check that its note names is still open or past its bound.
 | Load | Weights | Checked |
 |---|---:|---|
 | `nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16@23d5cfcfa6df559b92b1d4be81c7d980055f829e` | 17.0 GB (bf16) | verified (0.0055, bound 0.021 (bf16 0.031, past it)) |
-| `nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4@ef1a265d1bb1cf78685ef48cf249a9e3e0b28535` | 7.1 GB | past bound (0.192 from the creator's fp32, top answer changed on 2 of 25. NVIDIA's quantization-aware NVFP4 and FP8 weights, with activations in fp16 where NVIDIA's serving quantizes them too. Loads only by name, with a drift warning) |
+| `nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4@ef1a265d1bb1cf78685ef48cf249a9e3e0b28535` | 7.1 GB | past bound (0.192 from the creator's fp32, top answer changed on 2 of 25, and 0.0035 from the build's own weights in fp32 (bound 0.036). NVIDIA's quantization-aware NVFP4 and FP8 weights, with activations in fp16 where NVIDIA's serving quantizes them too. Loads only by name, with a drift warning) |
 
 ### Kettei Core
 
