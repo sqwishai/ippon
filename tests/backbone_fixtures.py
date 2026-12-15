@@ -51,6 +51,23 @@ VARIANTS: dict[str, dict[str, Any]] = {
     "qwen2": {},
     "qwen2-window-disabled": {"sliding_window": 8, "use_sliding_window": False},
     "qwen3": {},
+    # Nemotron 3.5 Decision's: two-way, YaRN with mscale over 8 original positions, so the 19-token prompt's queries
+    # past 8 and 16 are scaled
+    "ministral3": {
+        "is_causal": False,
+        "rope_parameters": {
+            "rope_type": "yarn",
+            "rope_theta": 5e4,
+            "factor": 4.0,
+            "original_max_position_embeddings": 8,
+            "beta_fast": 32.0,
+            "beta_slow": 1.0,
+            "mscale": 1.0,
+            "mscale_all_dim": 1.0,
+            "llama_4_scaling_beta": 0.1,
+        },
+        "max_position_embeddings": 32,
+    },
 }
 
 QWEN_ATTENTION = ["linear_attention", "linear_attention", "full_attention", "linear_attention", "full_attention"]
@@ -71,7 +88,9 @@ def dense_model(tmp_path: Path, variant: str) -> tuple[dense.Dense, dict[str, An
     config = dense_numpy.tiny_config(family, **VARIANTS[variant])
     weights = dense_numpy.tiny_weights(config)
     save(tmp_path, weights)
-    c = replace(dense.Config.from_hf(config), norm_groups=config.get("norm_groups", 1))  # no Hugging Face field
+    c = replace(  # norm_groups is no Hugging Face field, and the adapter sets causal
+        dense.Config.from_hf(config, causal=config.get("is_causal", True)), norm_groups=config.get("norm_groups", 1)
+    )
     return dense.Dense(c, Weights.from_dir(tmp_path), mx.float32), config, weights
 
 

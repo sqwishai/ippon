@@ -101,6 +101,7 @@ requests.
 | vllm-sr d3.1-nano, videos (the same 14) | 0.0156 | 0.0457 (past bound on same-video-twice) | 0.0420 |
 | Sqwish Labs' Kettei Core (22 requests, the 20 standard ones it accepts and 2 with 120 and 255 options) | 0.0109 | 0.0362 | 0.0369 |
 | Sqwish Labs' Kettei Dot (the same 22) | 0.0048 | 0.0428 (past bound on 40-questions) | 0.0324 |
+| NVIDIA Nemotron 3.5 Decision 8B (26 requests, the 20 standard ones it accepts and 6 of its own: control-token text, 120 and 255 options) | 0.0055 | 0.0306 (past bound on 40-questions) | 0.0209 |
 | Base Labs elephant-1, images (19 image requests at its `<image:N>` placeholders or the state's start) | 0.0122 | 0.0479 | 0.0195 |
 | Base Labs joey-1, images (the same 19) | 0.0106 | 0.1035 (past bound on gray-and-palette) | 0.0557 |
 | H2O-Lightning-4B, two-way, images (18 image requests) | 0.0097 | 0.0750 | 0.0787 |
@@ -290,13 +291,14 @@ width is accurate for every model. A build quantized at load is another model th
 `ippon verify` grades it the way `ippon setup` tags it ([formats](formats.md)). It passes when its answers move under
 10 points with every top answer the same, and it lists the requests past full precision's bound.
 
-This table gives Kettei at q8 (`kettei-core:q8`, `kettei-dot:q8`) on the 22 requests above. Every top answer is the
-same.
+This table gives Kettei at q8 (`kettei-core:q8`, `kettei-dot:q8`) on the 22 requests above, and Nemotron 3.5
+Decision 8B at q8 on its 26. Every top answer is the same.
 
 | Model | Largest difference at q8 | Recorded bound | Past the bound |
 |---|---|---|---|
 | Kettei Core | 0.0414 | 0.0369 | the 255-option request only. The 120-option one is 0.026 |
 | Kettei Dot | 0.0498 | 0.0324 | 40-questions (0.0498) and state-3000 (0.0342) |
+| Nemotron 3.5 Decision 8B (`nemotron:q8`, its 26 requests) | 0.0193 | 0.0209 | none |
 
 ## Ollama's builds, on ippon and on Ollama
 

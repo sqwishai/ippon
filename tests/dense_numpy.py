@@ -24,15 +24,20 @@ def silu(x: np.ndarray) -> np.ndarray:
 def inv_freq(c: dict[str, Any], d: int) -> tuple[np.ndarray, float, float]:
     """(inv_freq, position factor, the factor on cos and sin) as transformers initialises them: default, "linear",
     "llama3" or "yarn"."""
-    p = c.get("rope_scaling") or {}
-    base = float(c.get("rope_theta", 10_000.0))
+    p = c.get("rope_scaling") or c.get("rope_parameters") or {}
+    base = float(p.get("rope_theta", c.get("rope_theta", 10_000.0)))
     inv = 1.0 / base ** (np.arange(0, d, 2, dtype=np.float64) / d)
     kind = p.get("rope_type", "default")
     if kind == "linear":
         return inv, 1.0 / float(p["factor"]), 1.0
     if kind == "yarn":
         factor, old = float(p["factor"]), float(p["original_max_position_embeddings"])
-        attention = p.get("attention_factor") or (0.1 * math.log(factor) + 1.0 if factor > 1 else 1.0)
+
+        def mscale(m: float) -> float:
+            return 0.1 * m * math.log(factor) + 1.0 if factor > 1 else 1.0
+
+        m, m_all = p.get("mscale"), p.get("mscale_all_dim")
+        attention = p.get("attention_factor") or (mscale(m) / mscale(m_all) if m and m_all else mscale(1.0))
 
         def dim(rotations: float) -> float:
             return (d * math.log(old / (rotations * 2 * math.pi))) / (2 * math.log(base))
@@ -71,7 +76,8 @@ def rope(x: np.ndarray, c: dict[str, Any]) -> np.ndarray:
 
 
 def forward(c: dict[str, Any], w: dict[str, np.ndarray], ids: list[int]) -> np.ndarray:
-    """Final-normed hidden states [T, hidden] of one prompt (causal)."""
+    """Final-normed hidden states [T, hidden] of one prompt: causal unless the config says `is_causal: false`, and
+    with Ministral 3's query scale where its rope_parameters set llama_4_scaling_beta."""
     d, heads, kv, eps = c["hidden_size"], c["num_attention_heads"], c["num_key_value_heads"], c["rms_norm_eps"]
     hd, t = c.get("head_dim") or d // heads, len(ids)
     family, groups = c["model_type"], c.get("norm_groups", 1)
@@ -91,9 +97,14 @@ def forward(c: dict[str, Any], w: dict[str, np.ndarray], ids: list[int]) -> np.n
         if family == "qwen3":
             q, k = rms(q, w[a + "q_norm.weight"], eps), rms(k, w[a + "k_norm.weight"], eps)
         q, k = rope(q, c), rope(k, c)
+        beta = (c.get("rope_parameters") or {}).get("llama_4_scaling_beta") if family == "ministral3" else None
+        if beta:
+            old = c["rope_parameters"]["original_max_position_embeddings"]
+            q = q * (1 + beta * np.log(1 + np.floor(np.arange(t) / old)))[:, None, None]
         k, v = np.repeat(k, heads // kv, axis=1), np.repeat(v, heads // kv, axis=1)
         scores = np.einsum("thd,shd->hts", q, k) * hd**-0.5
-        scores = np.where(np.tril(np.ones((t, t), bool))[None], scores, -np.inf)
+        if c.get("is_causal", True):
+            scores = np.where(np.tril(np.ones((t, t), bool))[None], scores, -np.inf)
         p_ = np.exp(scores - scores.max(-1, keepdims=True))
         p_ /= p_.sum(-1, keepdims=True)
         x = x + proj("o_proj", np.einsum("hts,shd->thd", p_, v).reshape(t, heads * hd))

@@ -24,6 +24,7 @@ from typing import Literal
 APACHE, LFM, MIT, NONCOMMERCIAL = "Apache-2.0", "LFM Open License v1.0", "MIT", "CC BY-NC 4.0"
 KETTEI = "Kettei Community Model License 1.0"
 FASTINO = "Fastino Community License"
+OPENMDW = "OpenMDW-1.1"
 # Hugging Face's licence identifiers (a model card's `license`), as their licences name themselves
 LICENCES = {
     "apache-2.0": APACHE,
@@ -34,6 +35,7 @@ LICENCES = {
     "cc-by-nc-sa-4.0": "CC BY-NC-SA 4.0",
     "llama3.1": "Llama 3.1 Community License",
     "gemma": "Gemma Terms of Use",
+    "openmdw-1.1": OPENMDW,
 }
 # Open-source licences, which ask nothing of a user: setup names any other licence as it downloads the model. No
 # licence is asked to be accepted (as with mlx-lm, transformers and Ollama); its name and link show on `pull`, in
@@ -648,6 +650,21 @@ MODELS = (
                 "0.0039 mean TV (max 0.034, 89/90 top-1, up to 32.7K tokens) against the creator's bf16 "
                 "golden vectors; prompts verified (430 of 430)",
                 name="strands-12b:bf16",
+            ),
+        ),
+    ),
+    Model(
+        "Nemotron 3.5 Decision 8B",
+        OPENMDW,
+        place=23,
+        builds=(
+            Build(
+                "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16@23d5cfcfa6df559b92b1d4be81c7d980055f829e",
+                Size(17.0, "bf16"),
+                "verified",
+                "0.0055, bound 0.021 (bf16 0.031, past it)",
+                name="nemotron:bf16",
+                reference="nemotron/decision-8b.json.gz",
             ),
         ),
     ),

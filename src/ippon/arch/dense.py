@@ -1,5 +1,5 @@
-"""Dense decoders: Llama, Mistral, Qwen2 (and 2.5) and Qwen3, the bases most people fine-tune their own decision
-models from. One module covers them, as Hugging Face's code differs between them only in a few places:
+"""Dense decoders: Llama, Mistral, Ministral 3, Qwen2 (and 2.5) and Qwen3, the bases most people fine-tune their own
+decision models from. One module covers them, as Hugging Face's code differs between them only in a few places:
 
 - RMSNorm is x / rms(x) times the checkpoint's weight (not 1 + w); here in fp32 and rounded once (Hugging Face
   rounds before weighting); `norm_groups` takes its statistics over equal groups of the channels instead, for
@@ -9,7 +9,12 @@ models from. One module covers them, as Hugging Face's code differs between them
   Qwen2's queries, keys and values have biases, Qwen3's queries and keys a per-head RMSNorm before RoPE, and
   Llama's `attention_bias` gives every projection one;
 - the MLP is SwiGLU, down(silu(gate x) * up x), here in fp32 and rounded once;
-- the output matrix is `lm_head`, or the embedding when tied; a classifier's `score` belongs to its format.
+- the output matrix is `lm_head`, or the embedding when tied; a classifier's `score` belongs to its format;
+- Ministral 3 scales the rotated queries by 1 + beta ln(1 + floor(position / original positions)) (its rope_parameters'
+  llama_4_scaling_beta and original_max_position_embeddings): 1 below the original positions, where it costs nothing.
+
+`causal=False` reads every position both ways (a decision model trained so, Nemotron Decision's), and its prompts are
+then read whole.
 
 Every layer is attention, so a kept prefix holds only keys and values. A Mistral or Qwen2 sliding window is
 honoured by refusing prompts longer than the window (the model sees nothing beyond it, which full attention
@@ -33,7 +38,7 @@ from .common import AttentionDecoder, Read, Rows, Snapshots, attend, finish_laye
 from .rope import RoPE
 
 F32 = mx.float32
-FAMILIES = ("llama", "mistral", "qwen2", "qwen3")
+FAMILIES = ("llama", "mistral", "ministral3", "qwen2", "qwen3")
 
 
 @dataclass(frozen=True)
@@ -53,9 +58,11 @@ class Config:
     window: int | None = None  # a sliding window over the keys
     norm_groups: int = 1  # RMSNorm statistics over this many equal groups of the channels
     positions: int | None = None  # max_position_embeddings: the longest prompt it was trained on (`max_tokens`)
+    causal: bool = True  # False: every position reads every other
+    query_scale: tuple[float, int] | None = None  # Ministral 3's (beta, original positions) on the rotated queries
 
     @classmethod
-    def from_hf(cls, config: Mapping[str, Any]) -> Config:
+    def from_hf(cls, config: Mapping[str, Any], *, causal: bool = True) -> Config:
         """From a Hugging Face config.json (or its "text_config")."""
         c = config.get("text_config", config)
         family = c.get("model_type")
@@ -77,6 +84,8 @@ class Config:
         if family in ("qwen2", "qwen3") and not c.get("use_sliding_window", False):
             window = None  # Qwen's window applies only when use_sliding_window says so
         attention_bias = bool(c.get("attention_bias", False))
+        params = c.get("rope_parameters") or {}
+        beta = params.get("llama_4_scaling_beta") if family == "ministral3" else None
         return cls(
             family=family,
             hidden=int(c["hidden_size"]),
@@ -92,6 +101,8 @@ class Config:
             rope=rope,
             window=int(window) if window else None,
             positions=int(c.get("max_position_embeddings") or 0) or None,
+            causal=causal,
+            query_scale=(float(beta), int(params["original_max_position_embeddings"])) if beta else None,
         )
 
 
@@ -157,6 +168,10 @@ class Dense(AttentionDecoder):
         trained on (`Passes.max_tokens`): longer prompts are refused."""
         return self.config.window or self.config.positions
 
+    @property
+    def causal(self) -> bool:
+        return self.config.causal
+
     # -- the layers ---------------------------------------------------------------------------------------------
 
     def _forward(self, ids: mx.array, cache: HybridCache | None, r: Rows, keep: Read) -> mx.array:
@@ -197,10 +212,23 @@ class Dense(AttentionDecoder):
         d, at = c.head_dim, (r.start, r.positions)
         q = self.ops.norm_rope(proj, 0, d, c.heads, d, qn, c.eps, *at, c.rope)
         k = self.ops.norm_rope(proj, qw, d, c.kv_heads, d, kn, c.eps, *at, c.rope)
+        if c.query_scale is not None:
+            q = scaled_queries(q, r, *c.query_scale)
         scores_scale = c.head_dim**-0.5 * c.rope.attention**2  # YaRN's factor on both queries and keys
-        o = attend(q, k, v.transpose(0, 2, 1, 3), block, r, read, True, scores_scale, ops=self.ops)
+        o = attend(q, k, v.transpose(0, 2, 1, 3), block, r, read, c.causal, scores_scale, ops=self.ops)
         out = self.ops.mm(o.reshape(b, o.shape[1], c.heads * c.head_dim), layer["o"])
         return out + layer["o_bias"] if c.o_bias else out
+
+
+def scaled_queries(q: mx.array, r: Rows, beta: float, original: int) -> mx.array:
+    """Ministral 3's rotated queries [sequences, heads, n, head_dim] times 1 + beta ln(1 + floor(position / original)),
+    in their dtype as transformers casts the factor; unchanged where every row is below `original`."""
+    n = q.shape[2]
+    if r.positions is None and r.start + n <= original:
+        return q
+    at = mx.arange(r.start, r.start + n) if r.positions is None else r.positions
+    factor = 1 + beta * mx.log(1 + mx.floor(at.astype(F32) / original))
+    return q * factor.astype(q.dtype)[:, None]
 
 
 def load(
@@ -211,8 +239,9 @@ def load(
     weights: Weights | None = None,
     root: str | None = None,
     bits: int | None = None,
+    causal: bool = True,
 ) -> Dense:
     """The dense decoder of a downloaded checkpoint (a causal LM's, or a sequence classifier's), from its config.json
-    or from the settings an adapter built for a family of its own (`Config`)."""
-    settings = config if isinstance(config, Config) else Config.from_hf(config)
+    or from the settings an adapter built for a family of its own (`Config`); `causal=False` reads both ways."""
+    settings = config if isinstance(config, Config) else Config.from_hf(config, causal=causal)
     return Dense(settings, weights or Weights.from_dir(model_dir), dtype, root, bits)

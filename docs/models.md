@@ -16,6 +16,7 @@ the creator's code gives on the [standard requests](../references/requests/stand
 | `baselabs/elephant` | baselabs/elephant-1 (Qwen3.5-9B) and joey-1 (Qwen3.5-2B) | Qwen3.5, block attention, slot labels at the last token | every question its own prompt after one block (system turn and state), the block read once and both ways, each question both ways within itself | prompts verified (27 of 27, against OneJev's qev with the checkpoint's serve.patch). Answers 0.0024 and 0.0028 (joey-1) from their fp32 (bounds 0.025 and 0.032, each its own bf16 distance). With images at the state's `<image:N>` (else its start), prompts verified (19) and 0.012 and 0.011 from their training path's fp32 (bounds 0.020 and 0.056) |
 | `cloudflare/clef` | Cloudflare/clef-flash (text, images) | Qwen3.5, joint schema head | one prompt for every question, and the head reads every position | prompts verified (20 of 21), head equal to the creator's on a random instance. With images after "STATE:", prompts verified |
 | `perplexity/pplx-decider` | perplexity-ai/pplx-decider-flash-v1.3 (text, images) | Qwen3.5, non-causal full attention, 255-code readout | every question its own sequence after the request's context (system turn, images, state), a readout marker after it, in shared batches | prompts verified (15 of 15 of its own requests, against the creator's `pplx_decider` encoder). Answers 0.0023 from the creator's fp32 (bound 0.0169). With images ahead of the state, prompts verified (17) and 0.0030 (bound 0.033) |
+| `nvidia/nemotron-decision` | nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 (text) | Ministral 3, full attention both ways, 256 option codes at a readout token | every question its own prompt after the system turn and state (the creator's default layout), in shared batches | prompts verified (26 of 26, 1 refusal included, against the checkpoint's own code, with control-token text in the state, options and instructions). Answers 0.0055 from its fp32 (bound 0.021, its own bf16 distance), and q8 0.0193 |
 | `autotrust/decider` | autotrust/AutoTrust-Decider-Mini-9B (text) | Qwen3.5, causal, its LoRA merged at load, a 24-slot fp32 head at the last token | every question its own prompt, the state after the question's kind | prompts verified (32 of 32, 14 refusals included, against the model card's System 1 code). Answers 0.0019 from its fp32 (bound 0.014). Scores take 6 levels and choices 2 to 16 options, as the card's code does |
 | `fastino/glide` | fastino/GLiDE-2B and GLiDE-9B (text) | Qwen3.5 with non-causal full attention (the 9B reading 2 blocks of middle layers twice), 255-code readout | every question's prompt whole, in shared batches | prompts verified (20 of 21, as the creator's code takes a choice's criteria as a map only, against Fastino's `glide` package). Answers 0.0022 and 0.0063 from its fp32 (bounds 0.016, 0.011) |
 | `jgeuter/jeff` | jgeuter/Jeff-1.1-Medium (Gemma 4 12B) and Jeff-1.1-Qwen-4B (Qwen3.5 4B), text | the base with a merged LoRA and a decision head, its full-attention layers reading the prompt both ways | every question its own prompt | Medium: answers 0.0474 from the creator's bf16 (bound 0.057), no fp32 reference. Qwen-4B: answers 0.0033 from its fp32 (bound 0.01) |
@@ -292,6 +293,15 @@ runs, but a check that its note names is still open or past its bound.
 |---|---:|---|
 | `StrandsAgents/strands-decider-12B-gemma4-v2-2611@41d5dc0d20a4deb2835690eb7529ee92463f6c9f` | 23.9 GB (bf16) | verified (0.0039 mean TV (max 0.034, 89/90 top-1, up to 32.7K tokens) against the creator's bf16 golden vectors; prompts verified (430 of 430)) |
 
+### Nemotron 3.5 Decision 8B
+
+`ippon pull nemotron` downloads the build that `ippon pull --list` stars. Its creator publishes it at
+[nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16), and its licence is OpenMDW-1.1.
+
+| Load | Weights | Checked |
+|---|---:|---|
+| `nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16@23d5cfcfa6df559b92b1d4be81c7d980055f829e` | 17.0 GB (bf16) | verified (0.0055, bound 0.021 (bf16 0.031, past it)) |
+
 ### Kettei Core
 
 `ippon pull kettei-core` downloads the build that `ippon pull --list` stars. Its creator publishes it at
@@ -364,5 +374,6 @@ instructions where its prompt needs them, and states it cannot read.
 The adapters are Apache-2.0, as ippon is. Weights keep their creators' licences, and ippon downloads them from the
 creators' repositories. ippon redistributes none. Liquid's d1 models are under the LFM Open License v1.0, and Jonathan
 Geuter's Jeff models are under CC BY-NC 4.0. Base Labs' elephant-1 and joey-1 are under MIT, and Fastino's GLiDE models are under the
-Fastino Community License. Sqwish Labs' Kettei Core and Dot are under the Kettei Community Model License 1.0. The others
+Fastino Community License. Sqwish Labs' Kettei Core and Dot are under the Kettei Community Model License 1.0, and NVIDIA's
+Nemotron 3.5 Decision 8B is under OpenMDW-1.1. The others
 listed here are under Apache-2.0.
