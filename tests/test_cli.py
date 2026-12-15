@@ -328,7 +328,7 @@ def test_a_bare_name_is_its_familys_smallest_verified_build() -> None:
     safetensors one (the creator's checkpoint or an MLX build) at most 1.5 times its size, else the smallest whose
     prompts are checked; and every tag says what its build is, in one vocabulary."""
     for family, builds in names.families().items():
-        assert all(names.TAGS[n.tag].kind == n.kind for n in builds), family
+        assert all(n.kind in names.TAGS[n.tag].kinds for n in builds), family
     assert (
         names.parse(str(names.resolve("clef-flash"))).unrevised == "mlx-community/clef-flash-8bit"
     )  # 10.7 GB, within 1.5x of the q8_0 9.7 GB

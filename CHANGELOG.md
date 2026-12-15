@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Nemotron 3.5 Decision 8B** - NVIDIA's 8B decision model (`ippon pull nemotron`, and `nemotron:q8` at 8 bits),
+  verified against the checkpoint's own code. The dense backbone now reads Ministral 3, both ways when a model asks.
+- **NVIDIA's NVFP4 build of Nemotron 3.5 Decision runs on a Mac** - `ippon pull nemotron:nvfp4` (7.1 GB) loads
+  NVIDIA's quantization-aware NVFP4 and FP8 export, which NVIDIA serves on Blackwell GPUs. ippon reads ModelOpt's
+  mixed-precision exports as MLX's own NVFP4 and MXFP8, with no stored value changed. Like every build below 8 bits it
+  loads only by name, with a drift warning.
 - **joey-1** - Base Labs' 2B decision model for text and images (`ippon pull joey`), verified against Base Labs' own
   runtime. It runs on elephant-1's adapter, as both ship the same serving code.
 - **The skill and README point to fine-tuning on Sqwish's console** - when a model keeps getting a user's labelled

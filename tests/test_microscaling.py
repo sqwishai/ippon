@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import struct
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import mlx.core as mx
@@ -11,6 +14,7 @@ import pytest
 
 from helpers import assert_mlx_equal
 from ippon.errors import UnsupportedModel
+from ippon.model_dir import ModelDir
 from ippon.quant import JoinedMatrix, JoinedStacked, QuantizedMatrix, Stacked, arrays, concat, mm, rows
 from ippon.weights import Weights
 
@@ -331,3 +335,42 @@ def test_real_metal_at_decision_input_lengths(mode: str, bits: int, group: int, 
         if q.global_scale is not None:
             expected = (expected.astype(mx.float32) * q.global_scale).astype(mx.bfloat16)
         assert_mlx_equal(mm(x, q), expected)
+
+
+def test_a_modelopt_export_reads_as_mlx_packings_at_its_own_values(tmp_path: Path) -> None:
+    """NVIDIA ModelOpt's NVFP4 (codes two to a byte, e4m3 scales per 16, weight_scale_2) and FP8 (e4m3, one fp32 scale)
+    load packed, at the values the format defines, and an FP8 product whose unscaled sum passes fp16's range stays
+    finite."""
+    codes = bytes([0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE]) + bytes([0x77] * 8)  # codes 0..15, then all 6.0
+    stored = {
+        "a.weight": ("U8", (2, 8), codes),
+        "a.weight_scale": ("F8_E4M3", (2, 1), bytes([0x38, 0x40])),  # 1.0, 2.0
+        "a.weight_scale_2": ("F32", (), struct.pack("<f", 0.5)),
+        "a.input_scale": ("F32", (), struct.pack("<f", 3.0)),
+        "b.weight": ("F8_E4M3", (2, 32), bytes([0x7E] * 32) + bytes([0x38, 0xB8] * 16)),  # 448; 1.0, -1.0
+        "b.weight_scale": ("F32", (), struct.pack("<f", 2.0**-8)),
+    }
+    header, offset = {}, 0
+    for name, (dtype, shape, data) in stored.items():
+        header[name] = {"dtype": dtype, "shape": list(shape), "data_offsets": [offset, offset + len(data)]}
+        offset += len(data)
+    text = json.dumps(header).encode()
+    text += b" " * (-len(text) % 8)
+    blob = b"".join(data for _, _, data in stored.values())
+    (tmp_path / "model.safetensors").write_bytes(struct.pack("<Q", len(text)) + text + blob)
+    layers = {"a": {"quant_algo": "NVFP4", "group_size": 16}, "b": {"quant_algo": "FP8"}}
+    quantization = {"quant_method": "modelopt", "quant_algo": "MIXED_PRECISION", "quantized_layers": layers}
+    (tmp_path / "config.json").write_text(json.dumps({"quantization_config": quantization}))
+
+    model = ModelDir.open(tmp_path)
+    assert model.source.formats(model, model.source.stored(model)) == {"nvfp4": 1, "mxfp8": 1}
+    weights = model.source.weights(model, None, ())
+    assert "a.input_scale" not in weights
+    half = [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 0, -0.25, -0.5, -0.75, -1, -1.5, -2, -3]
+    a, b = weights.matrix("a.weight", mx.float16), weights.matrix("b.weight", mx.float16)
+    assert isinstance(a, QuantizedMatrix)
+    assert isinstance(b, QuantizedMatrix)
+    assert np.array(a.dense(mx.float32)).tolist() == [half, [6.0] * 16]
+    assert np.array(b.dense(mx.float32)).tolist() == [[1.75] * 32, [2.0**-8, -(2.0**-8)] * 16]
+    product = mm(mx.full((1, 32), 8.0, mx.float16), b)  # unscaled, row 0 sums 32 x 448 x 8 = 114,688
+    assert np.array(product.astype(mx.float32)).tolist() == [[448.0, 0.0]]

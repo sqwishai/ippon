@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from .checkpoint import invalid_file, read_json, weight_files
 from .errors import UnsupportedModel
+from .modelopt import configured, headers
+from .modelopt import quantization as modelopt_quantization
 from .quantization import inspect
 from .safetensors import Tensor, tensors
 
@@ -170,7 +172,10 @@ def config_of(path: Path) -> Mapping[str, Any]:
 
 def configured_quantization(config: Mapping[str, Any]) -> Any:
     """A checkpoint's quantization as its config gives it: "quantization" (MLX's name) or "quantization_config"
-    (Hugging Face's); None for neither."""
+    (Hugging Face's), a ModelOpt export's as the MLX packings it reads as (modelopt.py); None for neither."""
+    modelopt = configured(config)
+    if modelopt is not None:
+        return modelopt_quantization(modelopt)
     return config.get("quantization") or config.get("quantization_config")
 
 
@@ -199,7 +204,8 @@ class Folder:
 
         names = [f for f in (weight_files(self.path) if files is None else files) if f not in exclude]
         quantization = model.quantization
-        return Weights.from_dir(self.path, names, quantization if isinstance(quantization, dict) else None)
+        weights = Weights.from_dir(self.path, names, quantization if isinstance(quantization, dict) else None)
+        return weights.modelopt(quantization) if configured(model.config) is not None else weights
 
     def media_weights(self, model: ModelDir) -> Weights:
         return self.weights(model, None, ())
@@ -208,7 +214,8 @@ class Folder:
         return weights.tensors.keys()
 
     def stored(self, model: ModelDir) -> list[Tensor]:
-        return tensors(self.path)
+        found = tensors(self.path)
+        return headers(found, model.quantization) if configured(model.config) is not None else found
 
     def origin(self, model: ModelDir) -> Origin:
         return Origin(model.path)

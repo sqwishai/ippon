@@ -3,8 +3,9 @@
 A build's name is FAMILY:TAG, its `name` in verified.py, so the names, the builds they load and what was checked of each
 come from one table. The tag says what the build is, in one vocabulary across families (TAGS): the creator's checkpoint
 in the precision it ships (bf16, or fp16 or fp32 where that is what the creator publishes), MLX's affine builds (8bit,
-6bit, 5bit, 4bit), GGUF builds (q8_0) and Ollama's builds (mxfp8, nvfp4, mxfp4). A size is in the family's name only
-where the creator publishes several sizes as one model.
+6bit, 5bit, 4bit), GGUF builds (q8_0) and Ollama's builds (mxfp8, nvfp4, mxfp4), nvfp4 also a creator's own NVFP4
+export on the Hub (modelopt.py). A size is in the family's name only where the creator publishes several sizes as one
+model.
 
 A bare FAMILY loads its recommended build (`recommended`, the one rule): the smallest whose answers are verified,
 or a verified safetensors build (the creator's checkpoint or an MLX build) at most 1.5 times its size; else the
@@ -35,20 +36,20 @@ Kind = Literal["safetensors", "gguf", "ollama"]
 
 
 class Tag(NamedTuple):
-    kind: Kind
+    kinds: tuple[Kind, ...]  # how a build of it may be published
     bits: int | None  # its weights' bits, None at full precision
 
 
 TAGS: dict[str, Tag] = {
-    **{name: Tag("safetensors", None) for name in FULL},  # the creator's checkpoint, named as its precision is
-    "8bit": Tag("safetensors", 8),
-    "6bit": Tag("safetensors", 6),
-    "5bit": Tag("safetensors", 5),
-    "4bit": Tag("safetensors", 4),
-    "q8_0": Tag("gguf", 8),
-    "mxfp8": Tag("ollama", 8),
-    "nvfp4": Tag("ollama", 4),
-    "mxfp4": Tag("ollama", 4),
+    **{name: Tag(("safetensors",), None) for name in FULL},  # the creator's checkpoint, named as its precision is
+    "8bit": Tag(("safetensors",), 8),
+    "6bit": Tag(("safetensors",), 6),
+    "5bit": Tag(("safetensors",), 5),
+    "4bit": Tag(("safetensors",), 4),
+    "q8_0": Tag(("gguf",), 8),
+    "mxfp8": Tag(("ollama",), 8),
+    "nvfp4": Tag(("ollama", "safetensors"), 4),  # safetensors: a ModelOpt export (nemotron:nvfp4)
+    "mxfp4": Tag(("ollama",), 4),
 }
 # tags of formats ippon does not run, refused with the family's builds that it does
 REFUSED = ("2bit", "3bit", "q2", "q3", "q2_k", "q3_k_m", "w8a8")

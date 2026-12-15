@@ -99,7 +99,7 @@ class QuantizedMatrix:
         label = {mx.float16: "fp16", mx.bfloat16: "bf16"}.get(self.dtype, "fp32")
         prefix = "q" if self.mode == "affine" else self.mode + ":"
         scale = ""
-        if self.mode == "nvfp4":
+        if self.mode == "nvfp4" or self.global_scale is not None or self.row_multiplier is not None:
             kind = "row" if self.row_multiplier is not None else "scalar" if self.global_scale is not None else "none"
             scale = f":scale-{kind}"
         return f"{prefix}{self.bits}g{self.group_size}:{label}:{rows}x{columns}{scale}"
@@ -220,8 +220,9 @@ def mm(x: mx.array, w: Matrix) -> mx.array:
             return y.reshape(*x.shape[:-1], w.shape[0])
         multiplier = w.multiplier()
         # d3-mini NVFP4 on M5 Pro: rounding the unscaled product to fp16 overflowed warm-up, and scaling in fp32
-        # first gives a finite peak of 267.5. Packed weights and encoded scales stay unchanged.
-        operand = x.astype(mx.float32) if w.mode == "nvfp4" and multiplier is not None else x
+        # first gives a finite peak of 267.5. Packed weights and encoded scales stay unchanged. An MXFP8 matrix with
+        # a multiplier (a ModelOpt FP8 tensor: e4m3 values up to 448 at group scale 1) is unscaled the same way.
+        operand = x.astype(mx.float32) if w.mode != "affine" and multiplier is not None else x
         y = mx.quantized_matmul(
             operand, w.w, w.scales, w.biases, transpose=True, group_size=w.group_size, bits=w.bits, mode=w.mode
         )

@@ -33,7 +33,7 @@ class Acme(AdapterBase):                      # the defaults of the optional mem
 
 - For the layers, reuse an `ippon.arch` family when the model is a fine-tune of one, as most models are. The families
   are `qwen35` (`causal=False` for attention that reads both ways), `lfm2` (causal or bidirectional), `lfm3` (Liquid's
-  d1 models, which `adapters/d1.py` loads), `dense` (Llama, Mistral, Qwen2, Qwen3), `gemma3`, `gemma4`, `modernbert`,
+  d1 models, which `adapters/d1.py` loads), `dense` (Llama, Mistral, Ministral 3, Qwen2, Qwen3), `gemma3`, `gemma4`, `modernbert`,
   `bert` and `deberta`. `arch.DECODERS` and `arch.ENCODERS` name the family for the model_type of a config.json, for
   every family but `lfm3`. Load the family with
   `ctx.backbone(module, model, **its_options)`, which passes the dtype and quantization of the load. If a head is

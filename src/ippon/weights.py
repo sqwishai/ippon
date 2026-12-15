@@ -22,8 +22,10 @@ import mlx.core as mx
 from .checkpoint import EMBEDDING, invalid_file, weight_files
 from .errors import UnsupportedModel, as_decision_error, out_of_memory
 from .host_rows import MLX, HostRows
+from .modelopt import UNIT_SCALE, plan
 from .quant import QuantizedMatrix, Table
 from .quantization import Quantization, biases_of, global_scale_names, packed, scales_of
+from .safetensors import Tensor
 
 TEXT_ROOTS = ("model.language_model.", "language_model.model.", "language_model.", "model.", "")
 # PEFT LoRA settings under which an adapted layer is not W + (alpha / r) * B @ A on every token
@@ -102,6 +104,23 @@ class Weights:
             tensors.update(loaded)
             paths |= {key: (directory / name, key) for key in loaded}
         return cls(tensors, str(directory), quantization=quantization, paths=paths)
+
+    def modelopt(self, layers: Mapping[str, Mapping[str, Any]]) -> Weights:
+        """These weights as a ModelOpt checkpoint's are read (modelopt.py): its NVFP4 and FP8 matrices' bytes viewed
+        as MLX packs them, under MLX's names, and the activations' scales left out."""
+        found = [Tensor(k, header_dtype(v), tuple(v.shape)) for k, v in self.tensors.items()]
+        tensors: dict[str, mx.array] = {}
+        paths: dict[str, tuple[Path, str]] = {}  # those read as they are stored
+        for step in plan(found, layers):
+            if step.source is None:
+                tensors[step.name] = mx.full(step.shape, UNIT_SCALE, mx.uint8)
+            elif step.dtype == "U32":
+                tensors[step.name] = mx.view(self.tensors[step.source], mx.uint32)
+            else:
+                tensors[step.name] = self.tensors[step.source]
+                if step.source in self.paths:
+                    paths[step.name] = self.paths[step.source]
+        return Weights(tensors, self.source, self.quantization, paths=paths)
 
     def __contains__(self, name: str) -> bool:
         return name in self.tensors

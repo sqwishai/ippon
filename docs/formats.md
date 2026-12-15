@@ -63,6 +63,7 @@ that ippon has not measured counts as noticeable at 6 bits and as a lot below, b
 | `kettei-dot` | noticeable (23.5 points, top answer changed on 2 of 20) | a lot (48.0 points, top answer changed on 4 of 20) |
 | `kev-4b` | noticeable (5.3 points, top answer changed on 1 of 20) | noticeable (21.6 points, top answer changed on 5 of 20) |
 | `kev-9b` | close (3.9 points, top answer changed on 0 of 20) | a lot (29.9 points, top answer changed on 1 of 20) |
+| `nemotron` | noticeable (12.1 points, top answer changed on 0 of 25) | a lot (51.3 points, top answer changed on 2 of 25) |
 | `pplx-flash` | noticeable (6.6 points, top answer changed on 1 of 15) | noticeable (16.0 points, top answer changed on 0 of 15) |
 | `torchcast` | close (7.6 points, top answer changed on 0 of 26) | a lot (43.1 points, top answer changed on 3 of 26) |
 
@@ -90,6 +91,12 @@ Q4_K and Q5_K as affine groups of 32, which keeps the stored values. It unpacks 
 An NVFP4 build can carry a global scale per tensor or per expert. ippon reads MLX's own convention and the multiplier
 that Ollama and NVIDIA ModelOpt store. Projections with different global scales still join, with one multiplier per
 row.
+
+ippon also reads NVIDIA ModelOpt's mixed-precision exports from the Hub, such as `nemotron:nvfp4`. Their NVFP4
+matrices are the same bytes as MLX's NVFP4. Their FP8 matrices have one FP32 scale per tensor, which ippon reads as
+MXFP8 with every group scale at 1 and that scale as the multiplier. No stored value changes. ippon keeps the
+activations in FP16 or BF16, where NVIDIA's own NVFP4 serving on Blackwell GPUs also quantizes them, so ippon leaves
+out each `input_scale`.
 
 These formats use stock [MLX 0.32.4 quantized operators](https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.quantize.html).
 On an M5, they also use ippon's own quantized matmul, which ippon chooses at load from the matrix shape and row count. Its
@@ -150,8 +157,9 @@ setting for one projection, use the full name of the projection without `.weight
 
 A quantized matrix has a U32 `*.weight` and `*.scales`, and affine also has `*.biases`. Floating-point encodings
 require U8 scale bytes. ippon raises an error for missing scales, inconsistent bits, groups or shapes, incompatible
-dtypes, and a global scale on any format but NVFP4. A dense projection stays floating point. This loader reads MLX
-packed layouts and does not import every NVIDIA ModelOpt or compressed-tensors export layout.
+dtypes, and a global scale on any format but NVFP4 and MXFP8 (a multiplier only). A dense projection stays floating
+point. This loader reads MLX packed layouts and ModelOpt's mixed NVFP4 and FP8 exports. It does not read other
+ModelOpt exports or compressed-tensors layouts.
 
 A single stacked expert bank must have one encoding. ippon does not support arbitrarily different encodings among
 individual experts. Clef's joint head must keep floating-point weights.

@@ -666,6 +666,19 @@ MODELS = (
                 name="nemotron:bf16",
                 reference="nemotron/decision-8b.json.gz",
             ),
+            Build(
+                "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4@ef1a265d1bb1cf78685ef48cf249a9e3e0b28535",
+                Size(7.1),
+                "past bound",
+                (
+                    "0.192 from the creator's fp32, top answer changed on 2 of 25. NVIDIA's quantization-aware NVFP4 "
+                    "and FP8 weights, with activations in fp16 where NVIDIA's serving quantizes them too. Loads only "
+                    "by name, with a drift warning"
+                ),
+                name="nemotron:nvfp4",
+                reference="nemotron/decision-8b.json.gz",
+                distance=0.192,
+            ),
         ),
     ),
     Model(

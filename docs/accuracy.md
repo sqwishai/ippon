@@ -159,6 +159,7 @@ ippon ran the quantized builds that the creators publish, computing in fp16, aga
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, images (17) | 0.0085 | 0.0185 | passes |
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, audio (18) | 0.0075 | 0.0144 | passes. On the requests llama.cpp b11960 takes, 0.0071 from fp32 against llama.cpp's 0.0072 (it refuses requests without a state, and spoken questions) |
 | h2oai/h2o-lightning-4b-gguf Q8_0 with its F16 mmproj, one-way, images (18) | 0.0071 | 0.0302 | passes |
+| nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4 (`nemotron:nvfp4`), NVFP4 and FP8 weights with fp16 activations | 0.192 | 0.0209 | top answer changed on 2 of 25. NVIDIA's own 4-bit build moves less than half as far as ippon's 4-bit rounding of the BF16 build (0.513), and further than its 6-bit one (0.121). No reference on the build's own weights yet |
 
 These differences come from the quantization, because an 8-bit build is a different model from its creator's fp32
 model. ippon is responsible for computing the build itself faithfully, and that check needs a reference on the build's

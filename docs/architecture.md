@@ -290,7 +290,7 @@ traits, the runtime picks the fastest correct way to run the model.
 
 | Trait | Values | What the runtime does |
 |---|---|---|
-| Layers | Qwen3.5 hybrid, LFM2, LFM3 (set attention), ModernBERT, dense decoders (Llama, Mistral, Qwen2, Qwen3, with YaRN and grouped-norm variants), BERT, DeBERTa, Gemma 3 and 4 | the `arch` module and its kernels |
+| Layers | Qwen3.5 hybrid, LFM2, LFM3 (set attention), ModernBERT, dense decoders (Llama, Mistral, Ministral 3, Qwen2, Qwen3, with YaRN and grouped-norm variants), BERT, DeBERTa, Gemma 3 and 4 | the `arch` module and its kernels |
 | Attention | causal / non-causal / block / set | Causal reads a shared prefix once. Non-causal reads every prompt whole. Block reads the marked prefix both ways once and each question after it. Set reads every prompt whole. In it, the state reads its questions, and each question reads the state and itself |
 | Prompts | one per question / one for all questions | prefix then tails / a single pass |
 | Readout | label logits at slots, a code readout (d3, Perplexity), a joint schema head (Clef) | last layer for the read rows only, every row for a whole-sequence head |

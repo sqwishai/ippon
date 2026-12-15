@@ -18,8 +18,22 @@ from typing import Any
 
 from .checkpoint import invalid_file, weight_files
 
-# bytes per value of each dtype a header may name: the floating ones, packed U32 weights, U8 encoded scales, integers
-WIDTH = {"F64": 8, "F32": 4, "F16": 2, "BF16": 2, "I64": 8, "I32": 4, "U32": 4, "I16": 2, "U16": 2, "I8": 1, "U8": 1}
+# bytes per value of each dtype a header may name: the floating ones, packed U32 weights, U8 encoded scales, integers,
+# and e4m3 bytes (a ModelOpt export's FP8 weights and NVFP4 scales, read packed: modelopt.py)
+WIDTH = {
+    "F64": 8,
+    "F32": 4,
+    "F16": 2,
+    "BF16": 2,
+    "I64": 8,
+    "I32": 4,
+    "U32": 4,
+    "I16": 2,
+    "U16": 2,
+    "I8": 1,
+    "U8": 1,
+    "F8_E4M3": 1,
+}
 COMPUTED = ("F16", "BF16", "F32")  # the floating dtypes MLX computes in on the GPU
 FLOATS = (*COMPUTED, "F64")  # every floating dtype a weight may be stored in
 

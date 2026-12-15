@@ -66,6 +66,9 @@ MEASURED: dict[str, Level] = {
     "kev-4b:q6": "noticeable",  # 5.3 points, 1 of 20
     "kev-9b:q4": "a lot",  # 29.9 points, 1 of 20
     "kev-9b:q6": "close",  # 3.9 points, 0 of 20
+    "nemotron:nvfp4": "noticeable",  # 19.2 points, 2 of 25: NVIDIA's own quantization-aware build
+    "nemotron:q4": "a lot",  # 51.3 points, 2 of 25
+    "nemotron:q6": "noticeable",  # 12.1 points, 0 of 25
     "pplx-flash:q4": "noticeable",  # 16.0 points, 0 of 15
     "pplx-flash:q6": "noticeable",  # 6.6 points, 1 of 15
     "torchcast:q4": "a lot",  # 43.1 points, 3 of 26
