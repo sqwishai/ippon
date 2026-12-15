@@ -46,7 +46,11 @@ LLAMA_FLAGS = {
     "d1-omni-2B": ("-ngl", "all", "-c", "32768", "-b", "32768", "-ub", "32768", *SLOTS),
     "clef-flash": ("-ngl", "all", "-c", "32768", "-b", "32768", "-ub", "32768", *SLOTS),
     "h2o-4b": ("-ngl", "all", "-c", "40960", *SLOTS),
+    "nemotron-8b": ("-ngl", "all", "-c", "32768", "-b", "32768", "-ub", "32768", *SLOTS),  # both ways, as d1's
 }
+# llama.cpp's first release that reads Nemotron 3.5 Decision (b13263, the merge of ggml-org/llama.cpp#33620): the
+# kit's other llama.cpp arms stay on b11960, the release their numbers were published on
+LLAMA_NEMOTRON = "llama-b13263"
 # On a Mac with 8 GB or less, llama.cpp's buffers for a 32,768-token batch don't fit (Metal out of memory on an M1
 # Air): there every GGUF build's window is SMALL_WINDOW, which holds the longest generated request
 # (about 6,100 tokens), for llama.cpp and for ippon on the same file alike, and llama.cpp's prompt cache is 1 GB.
@@ -82,6 +86,9 @@ GGUF = {  # the creators' Q8_0 GGUF builds: name, file under --models, longest p
     "clef-flash": ("Clef-Flash-GGUF/Clef-Flash-Q8_0.gguf", 16384),  # llama.cpp's -c is 32768: Clef's own window
     "h2o-4b": ("h2o-lightning-4b-gguf/h2o-lightning-4b-Q8_0.gguf", 40944),  # H2O's Mac path: one way, its context
 }
+# GGUF builds that ippon does not read, converted from the creator's checkpoint at full precision by the converter of
+# the llama.cpp release that reads them (setup.sh nemotron): llama.cpp on the file, ippon on the checkpoint itself
+CONVERTED = {"nemotron-8b": ("nemotron-decision-8b-gguf/nemotron-decision-8b-BF16.gguf", 32768, "nemotron-8b")}
 # each GGUF build's picture and audio parts, loaded as llama.cpp users serve a multimodal model (--mmproj); ippon finds
 # the same file beside the model's
 MMPROJ = {
@@ -101,6 +108,7 @@ IPPON = {  # ippon in-process: name, folder under --models, longest prompt, a fi
     "d3-1-nano": ("d3-1-nano", 32768, "decision_config.json"),  # vllm-sr/d3.1-nano
     "elephant-1": ("elephant-1", 32768, "config.json"),  # qev's longest branch (--max-branch-tokens)
     "joey-1": ("joey-1", 32768, "config.json"),  # elephant-1's runtime and limits, at 2B
+    "nemotron-8b": ("nemotron-decision-8b", 32768, "decision.json"),  # NVIDIA Nemotron 3.5 Decision 8B
     "kettei-core": ("kettei-core", 65536, "config.json"),  # the SDK's request limit
     "kettei-dot": ("kettei-dot", 65536, "config.json"),
     "jeff-medium": ("jeff-1.1-medium", 8192, "head.safetensors"),  # the creator's input limit
@@ -169,6 +177,14 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
             ],
             "needs": [models / file],
         }
+    for name, (file, window, base) in CONVERTED.items():
+        server = llama_server.parent.parent / LLAMA_NEMOTRON / "llama-server"
+        out[f"{name}-llama-BF16"] = {
+            "cmd": [*py("harness"), str(ADAPTERS / "llama_systemone.py"), "--server", str(server), "--gguf",
+                    str(models / file), "--max-input", str(window)],
+            "server": llama_flags(base, small),
+            "needs": [models / file, server],
+        }  # fmt: skip
     for name, (folder, window, need) in IPPON.items():
         out[f"{name}-ippon"] = {
             "cmd": [
@@ -312,6 +328,13 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
             "needs": [models / name / "config.json", envs.parent / "makers/onejev/qev/readout.py"],
             "env": {**MPS, "QEV_SOURCE": str(envs.parent / "makers/onejev")},
         }  # fmt: skip
+    out["nemotron-8b-maker-mps"] = {  # NVIDIA's documented server (transformers serve, the checkpoint's code) on MPS
+        "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "nemotron", "--python",
+                str(envs / "nemotron/bin/python"), "--model", str(models / "nemotron-decision-8b"),
+                "--max-input", "32768"],
+        "needs": [models / "nemotron-decision-8b" / "modeling_nemotron_decision.py", envs / "nemotron/bin/python"],
+        "env": MPS,
+    }  # fmt: skip
     out["jeff-qwen-4b-maker-mps"] = {  # Jeff's own server (v1.4.0, jeff.serve) on MPS, bf16, batching on
         "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "jeff", "--python",
                 str(envs / "jeff/bin/python"), "--model", str(models / "jeff-1.1-qwen-4b"), "--max-input", "8192"],

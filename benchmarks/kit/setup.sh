@@ -9,6 +9,8 @@
 #   sh setup.sh ollama [DIR]    # Ollama v0.40.13's official macOS release, under ../bin, its MLX builds in DIR/ollama
 #   sh setup.sh models [DIR]    # every model at the revision timed, under DIR (default ~/models)
 #   sh setup.sh rivals [DIR]    # the other runtimes of the same models, at their releases, and their own builds
+#   sh setup.sh nemotron [DIR]  # llama.cpp b13263, its first release that reads Nemotron 3.5 Decision, and the BF16
+#                               # GGUF its converter makes from the checkpoint, under DIR/nemotron-decision-8b-gguf
 #   sh setup.sh                 # all five
 #
 # Each runtime gets its own environment with the versions its creator pins or documents, so none of them runs on
@@ -24,6 +26,8 @@ RIVALS=$KIT/../rivals
 OMLX_COMMIT=23b671f64f0a64f532e38d692a6c480ea704418d  # jundot/omlx v0.7.2
 LLAMA=b11960  # v0.8.0's build, the same commit, 8642541; the first release that reads d1-2B and d1-Omni-2B
 LLAMA_SHA256=58e5a5e1d7c2bf66cedd9c29e0323f3e570660a70a1e2156d32eed08f4cc1e3c
+LLAMA_NEMOTRON=b13263  # the first release with ggml-org/llama.cpp#33620 (Nemotron 3.5 Decision), for that model only
+LLAMA_NEMOTRON_SHA256=e75a86a80bed55dc6b0e3cc21b9a49a6afebe5d44c05b80e6484750d85f121db
 OLLAMA=v0.40.13
 OLLAMA_SHA256=bae29252232b9e1358cf5801a7d65a07442af18fb5467cb68c7fc3711f59c511  # ollama-darwin.tgz
 OLLAMA_PORT=11439  # the pulling server's, on 127.0.0.1 only
@@ -61,7 +65,29 @@ envs() {
   env_ glide "torch==2.14.0" "transformers==5.17.0" "tokenizers==0.23.2" "safetensors==0.8.0" \
     "huggingface_hub==1.33.0" "jinja2==3.1.6" "numpy==2.5.3" "pillow==12.3.0" "fastapi==0.142.2" "uvicorn==0.54.0" \
     "anyio==4.15.1"
+  # NVIDIA's server for Nemotron 3.5 Decision: its card's `transformers[serving]==5.23.0`, torch's Mac wheel
+  env_ nemotron "torch==2.15.0" "transformers[serving]==5.23.0"
   "$ENVS/ippon/bin/python" -I -c "import ippon.machine as m; print('ippon', m.revision())"
+}
+
+nemotron() {  # llama.cpp's first release that reads the model, and the BF16 GGUF its own converter makes
+  MODELS=${1:-$HOME/models}
+  mkdir -p "$BIN" "$RIVALS"
+  archive=$BIN/llama-$LLAMA_NEMOTRON-bin-macos-arm64.tar.gz
+  [ -f "$archive" ] || curl -fL -o "$archive" \
+    "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_NEMOTRON/llama-$LLAMA_NEMOTRON-bin-macos-arm64.tar.gz"
+  echo "$LLAMA_NEMOTRON_SHA256  $archive" | shasum -a 256 -c -
+  mkdir -p "$BIN/llama-$LLAMA_NEMOTRON"
+  tar -xzf "$archive" -C "$BIN/llama-$LLAMA_NEMOTRON" --strip-components 1
+  xattr -dr com.apple.quarantine "$BIN/llama-$LLAMA_NEMOTRON" 2> /dev/null || true
+  source=$RIVALS/llama.cpp-$LLAMA_NEMOTRON
+  [ -d "$source/.git" ] || git clone -q --depth 1 --branch "$LLAMA_NEMOTRON" https://github.com/ggml-org/llama.cpp.git "$source"
+  env_ gguf -r "$source/requirements/requirements-convert_hf_to_gguf.txt"
+  mkdir -p "$MODELS/nemotron-decision-8b-gguf"
+  # the converter imports its own conversion/ package beside it, so it runs without -I
+  "$ENVS/gguf/bin/python" "$source/convert_hf_to_gguf.py" "$MODELS/nemotron-decision-8b" --outtype bf16 \
+    --outfile "$MODELS/nemotron-decision-8b-gguf/nemotron-decision-8b-BF16.gguf"
+  "$BIN/llama-$LLAMA_NEMOTRON/llama-server" --version
 }
 
 llama() {
@@ -165,6 +191,7 @@ models() {
   get vllm-sr/d3.1-nano 2235850e24a41221d669e87578e87f845dd3388b d3-1-nano  # the kit's names keep dots for files
   get baselabs/elephant-1 b3f8a93462fb1051a9de031e94a7ff380e254072 elephant-1
   get baselabs/joey-1 87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9 joey-1
+  get nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 23d5cfcfa6df559b92b1d4be81c7d980055f829e nemotron-decision-8b
   get Sqwish/Kettei-Core 5a9821633c8bb15b92b677d368083ec04720d164 kettei-core
   get Sqwish/Kettei-Dot a8ef982f8736cbac710899810f87bb53668be6d1 kettei-dot
   get torchcast-ai/torchcast-decision-4b 492bfb19662f3c6e601cc9c4bd2911ac95609ed4 torchcast-decision-4b  # v1.3.1
@@ -188,6 +215,7 @@ case ${1:-all} in
   models) models "${2:-}" ;;
   ollama) ollama "${2:-}" ;;
   rivals) rivals "${2:-}" ;;
-  all) envs; llama; ollama; models; rivals ;;
-  *) echo "usage: sh setup.sh [envs|llama|ollama [DIR]|models [DIR]|rivals [DIR]]"; exit 2 ;;
+  nemotron) nemotron "${2:-}" ;;
+  all) envs; llama; ollama; models; rivals; nemotron ;;
+  *) echo "usage: sh setup.sh [envs|llama|ollama [DIR]|models [DIR]|rivals [DIR]|nemotron [DIR]]"; exit 2 ;;
 esac

@@ -5,7 +5,8 @@
     envs/harness/bin/python -I adapters/maker_serve.py --engine torchcast-4b-maker-mps --family torchcast \
         --python envs/torchcast/bin/python --model ~/models/torchcast-decision-4b --max-input 16384
 
-d3: vllm-sr's d3_server.py, in its default batches of eight questions, as in tf_systemone.py. torchcast: the
+nemotron: NVIDIA's `transformers serve` with the checkpoint's code, bf16 on MPS. d3: vllm-sr's d3_server.py,
+in its default batches of eight questions, as in tf_systemone.py. torchcast: the
 checkpoint's torchcast_decision.server (v1.3.1), every question of a request in one padded batch, bf16 under
 autocast. glide: Fastino's glide.server (v1.2.0, shipped in each GLiDE checkpoint) on MPS in its default bf16,
 with its micro-batching of concurrent requests at its defaults. kev: Kev's own kev.serve (KEV_SOURCE: its checkout,
@@ -112,6 +113,17 @@ def strands_server(python: str, model: Path, port: int) -> list[str]:
     return [python, "-I", "-c", run]
 
 
+def nemotron_server(python: str, model: Path, port: int) -> list[str]:
+    # NVIDIA's documented server for the checkpoint (its card's "Transformers HTTP Serving"): `transformers serve` with
+    # the checkpoint's remote code, in bf16, on MPS where the card names cuda:0
+    run = (
+        "import sys; from transformers.cli.transformers import main; "
+        f"sys.argv = ['transformers', 'serve', {str(model)!r}, '--trust-remote-code', '--device', 'mps', "
+        f"'--dtype', 'bfloat16', '--host', '127.0.0.1', '--port', '{port}']; sys.exit(main())"
+    )
+    return [python, "-I", "-c", run]
+
+
 # a family's server command, the sources it runs (hashed into the result), /health's status once it is warm (None: it is
 # ready once /v1/models answers), and how
 # it runs a request's questions
@@ -146,6 +158,12 @@ FAMILIES = {
         ("kev/serve.py", "kev/model.py", "kev/mlx_model.py", "kev/api.py", "kev/checkpoint.py"),
         None,
         "the state once and every question a row after it, batched with other requests (its MLX backend)",
+    ),
+    "nemotron": (
+        nemotron_server,
+        ("modeling_nemotron_decision.py", "decision_utils.py", "decision_attention.py"),
+        "ok",
+        "each question its own read after the state, as the checkpoint's system_one runs them",
     ),
     "strands": (
         strands_server,
