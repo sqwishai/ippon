@@ -1,0 +1,493 @@
+{
+ "engine": "nemotron-8b-throughput-maker-mps",
+ "campaign": {
+  "kit_commit": "e105ddd1058436fc76298b0a633373f3e60df076",
+  "library_commit": "e105ddd1058436fc76298b0a633373f3e60df076",
+  "generator_sha256": "28d704c69251dea8c62508ab9ee5ffa35224e4b4abdd15563ed462a1d1ea5725",
+  "date": "2026-12-15",
+  "machine": {
+   "chip": "Apple M5 Pro",
+   "architecture": "applegpu_g17s",
+   "memory_gib": 48,
+   "macos": "27.0.1",
+   "mlx": "0.32.4",
+   "ippon": "0.3.7",
+   "revision": "e105ddd1",
+   "power": {
+    "mode": "2",
+    "ac": true
+   },
+   "kernel_rule": "m5-7"
+  },
+  "workloads": [
+   {
+    "name": "text",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1,50"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-throughput-maker-mps",
+      "nemotron-8b-throughput-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "typical",
+    "options": [
+     "--sizes",
+     "500",
+     "--questions",
+     "3"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-throughput-maker-mps",
+      "nemotron-8b-throughput-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "repeat",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "repeat"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-throughput-maker-mps",
+      "nemotron-8b-throughput-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "grow",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "grow"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-throughput-maker-mps",
+      "nemotron-8b-throughput-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "concurrent",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--clients",
+     "8"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-throughput-maker-mps",
+      "nemotron-8b-throughput-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "burst",
+    "options": [
+     "--sizes",
+     "300",
+     "--questions",
+     "1",
+     "--clients",
+     "16"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-throughput-maker-mps",
+      "nemotron-8b-throughput-ippon-serve"
+     ]
+    ],
+    "alone": []
+   }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+   "file": "MODEL_BUILDS.json",
+   "sha256": "83891d0b2554452621b328c8ac51a49878b8e8bf9e671c77c1439e06d7ea91fa"
+  }
+ },
+ "meta": {
+  "runtime": "transformers 5.23.0 + torch 2.15.0 (mps)",
+  "versions": {
+   "tokenizers": "0.23.3",
+   "transformers": "5.23.0",
+   "accelerate": "1.16.0",
+   "safetensors": "0.8.0",
+   "torch": "2.15.0"
+  },
+  "family": "nemotron",
+  "device": "mps",
+  "server_cmd": [
+   "python",
+   "-I",
+   "-c",
+   "import sys; from transformers.cli.transformers import main; sys.argv = ['transformers', 'serve', '~/models/nemotron-decision-8b-throughput', '--trust-remote-code', '--device', 'mps', '--dtype', 'bfloat16', '--host', '127.0.0.1', '--port', '52751']; sys.exit(main())"
+  ],
+  "endpoint": "/v1/systemone",
+  "server_source": "modeling_nemotron_decision.py",
+  "source_sha256": {
+   "modeling_nemotron_decision.py": "e6b78d37b500ee3568fb3aa10e4ff9ba8ab0f742845bc4aa6a21a26bb37da6ac",
+   "decision_utils.py": "80d4b449df758e87c5afe056c636fa9b31b4fbac153db13b9b94dd02edeb39cc",
+   "decision_attention.py": "29cd9c6ea3e268e20061adb806f280feab79010e0c35d6e70d9197652cc1f9b0"
+  },
+  "model_dir": "~/models/nemotron-decision-8b-throughput",
+  "revision": "23d5cfcfa6df559b92b1d4be81c7d980055f829e",
+  "health": {
+   "status": "ok"
+  },
+  "question_method": "one native /v1/systemone request containing all questions, run each question its own read after the state, or every question in one read after it where decision.json names state_sees_no_questions, as the checkpoint's system_one runs them",
+  "transport": "native HTTP"
+ },
+ "device": {
+  "chip": "Apple M5 Pro",
+  "memory_bytes": 51539607552,
+  "gpu_cores": "20",
+  "macos": "27.0.1",
+  "macos_build": "26A434",
+  "python": "3.12.14",
+  "python_executable": "~/Desktop/sqwish-benchmarking/ippon-bench/benchmarks/envs/harness/bin/python",
+  "platform": "macOS-27.0.1-arm64-arm-64bit"
+ },
+ "start": {
+  "time": "2026-12-15T23:05:06+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by runningboardd, runningboardd, runningboardd, caffeinate, caffeinate, coreaudiod, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120 (display sleep prevented by Safari)\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 19456.00M  used = 18224.38M  free = 1231.62M  (encrypted)",
+  "memory_free_pct": "48%",
+  "load_avg": [
+   1.82421875,
+   2.11376953125,
+   2.3759765625
+  ]
+ },
+ "config": {
+  "http_transport_retries": 2,
+  "http_retry_backoff_s": 0.05,
+  "n": 20,
+  "warmup": 2,
+  "sizes": [
+   1000
+  ],
+  "questions": [
+   1
+  ],
+  "seed": 0,
+  "max_input": 32768,
+  "gap_s": 0.0,
+  "chars_per_token": 3.7,
+  "clients": 1,
+  "media": null,
+  "scenario": "repeat",
+  "min_n": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0
+ },
+ "skipped_sizes": {},
+ "after_load": {
+  "self": {
+   "phys_footprint": 21971424,
+   "lifetime_max_phys_footprint": 22004192
+  },
+  "server": {
+   "phys_footprint": 19733231056,
+   "lifetime_max_phys_footprint": 19745191328
+  },
+  "engine": {
+   "server_phys_footprint": 19733231056
+  }
+ },
+ "requests": [
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 955.14,
+   "tokens": 1383,
+   "state_chars": 3704,
+   "request_sha256": "7ae35c560ac432d94a9a224436aecaca55185e8e30e5fcc596fe6163d7f32893",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.09009299427270889,
+     "no": 0.9099070057272911
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 965.62,
+   "tokens": 1414,
+   "state_chars": 3704,
+   "request_sha256": "5d5dfb37012ef6d7bfa7f6f0adbc8f23dba88796001ffdccf2edb1cc8a068d6d",
+   "power": "2/AC",
+   "answers": {
+    "team": {
+     "billing": 0.1007038950920105,
+     "technical": 0.10719873011112213,
+     "shipping": 0.7920974493026733
+    }
+   },
+   "first": 1,
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 950.33,
+   "tokens": 1397,
+   "state_chars": 3704,
+   "request_sha256": "b2a4c620d5eeb1ed3ed1b29d290c0c888d29b3a0aa2bcfcf5bd3fbeca53d03eb",
+   "power": "2/AC",
+   "answers": {
+    "urgency": {
+     "0": 0.4555581510066986,
+     "1": 0.5162150263786316,
+     "2": 0.028226841241121292
+    }
+   },
+   "first": 2,
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 945.56,
+   "tokens": 1381,
+   "state_chars": 3704,
+   "request_sha256": "5c0f6e0ab32a7c6993cdbf77f046faea4dd7b43ec87a2c3b16e2da26734803ca",
+   "power": "2/AC",
+   "answers": {
+    "churn": {
+     "yes": 0.005554925184696913,
+     "no": 0.9944450748153031
+    }
+   },
+   "first": 3,
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 2,
+   "ms": 947.64,
+   "tokens": 1404,
+   "state_chars": 3704,
+   "request_sha256": "b2e9e0edfebafa52c7cec38f967d27a9e85ad8581a01efbcd96f35f879ace828",
+   "power": "2/AC",
+   "answers": {
+    "tone": {
+     "positive": 0.002223743125796318,
+     "neutral": 0.10065429657697678,
+     "negative": 0.8971219658851624
+    }
+   },
+   "first": 4,
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 3,
+   "ms": 958.21,
+   "tokens": 1386,
+   "state_chars": 3704,
+   "request_sha256": "f04df0cb64f4375252b1d5b039159ddbf1aead23065bb071dabddaa50d970ea1",
+   "power": "2/AC",
+   "answers": {
+    "promised": {
+     "yes": 0.9046505093574524,
+     "no": 0.09534949064254761
+    }
+   },
+   "first": 5,
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 4,
+   "ms": 992.77,
+   "tokens": 1445,
+   "state_chars": 3704,
+   "request_sha256": "2f255285fd03c30ee20730a4f05b6851acb164e6eb4670eba8910811b838cfd6",
+   "power": "2/AC",
+   "answers": {
+    "topic": {
+     "billing": 0.002694737398996949,
+     "access": 0.0005306252860464156,
+     "delivery": 0.9898473620414734,
+     "defect": 0.005529242567718029,
+     "other": 0.0013980113435536623
+    }
+   },
+   "first": 6,
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 7,
+   "ms": 937.35,
+   "tokens": 1394,
+   "state_chars": 3704,
+   "request_sha256": "48da6d6d1dffe6b0b0d48045847da75b53da546f0266c14ce9cf62bfa9ffbd1e",
+   "power": "2/AC",
+   "answers": {
+    "channel": {
+     "email": 0.49558138847351074,
+     "phone": 0.43734902143478394,
+     "chat": 0.0670696496963501
+    }
+   },
+   "first": 9,
+   "problems": []
+  }
+ ],
+ "set_aside": [
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 5,
+   "ms": 981.86,
+   "tokens": 1429,
+   "state_chars": 3704,
+   "request_sha256": "e008951ebe90f79424d04ae32509bb9264fb474b840c7dba989037dd1fdd45e6",
+   "power": "2/AC",
+   "answers": {
+    "satisfaction": {
+     "0": 0.23003226518630981,
+     "1": 0.754246711730957,
+     "2": 0.01219126209616661,
+     "3": 0.002118523698300123,
+     "4": 0.0014112411299720407
+    }
+   },
+   "first": 7,
+   "problems": [],
+   "busy": [
+    "process (52%)"
+   ]
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 6,
+   "ms": 953.9,
+   "tokens": 1383,
+   "state_chars": 3704,
+   "request_sha256": "d6fc2f12002931e9de4df6ba90b397b528d125fedca330d2ce79b2ee37704a90",
+   "power": "2/AC",
+   "answers": {
+    "reference": {
+     "yes": 0.9902915358543396,
+     "no": 0.0097084641456604
+    }
+   },
+   "first": 8,
+   "problems": [],
+   "busy": [
+    "process (54%)"
+   ]
+  }
+ ],
+ "errors": [],
+ "complete": true,
+ "busy": [],
+ "activity_errors": [],
+ "end": {
+  "time": "2026-12-15T23:05:17+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by caffeinate, caffeinate, caffeinate, powerd, runningboardd, runningboardd, runningboardd, coreaudiod, coreaudiod)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120 (display sleep prevented by Safari)\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 19456.00M  used = 18224.38M  free = 1231.62M  (encrypted)",
+  "memory_free_pct": "48%",
+  "load_avg": [
+   1.84423828125,
+   2.109375,
+   2.37109375
+  ]
+ },
+ "memory": {
+  "self": {
+   "phys_footprint": 21987808,
+   "lifetime_max_phys_footprint": 22020576
+  },
+  "server": {
+   "phys_footprint": 19733296592,
+   "lifetime_max_phys_footprint": 19745191328
+  },
+  "engine_peak_sampled": 19733296592,
+  "engine_now": {
+   "server_phys_footprint": 19733296592
+  }
+ },
+ "summary": {
+  "1000x1": {
+   "median_ms": 948.99,
+   "median_ci_ms": [
+    937.35,
+    992.77
+   ],
+   "n": 6,
+   "min_ms": 937.35,
+   "max_ms": 992.77,
+   "tokens": 1397
+  }
+ },
+ "stopped": {
+  "1000x1": "settled"
+ }
+}

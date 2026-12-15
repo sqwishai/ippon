@@ -8,6 +8,10 @@
   NVIDIA's quantization-aware NVFP4 and FP8 export, which NVIDIA serves on Blackwell GPUs. ippon reads ModelOpt's
   mixed-precision exports as MLX's own NVFP4 and MXFP8, with no stored value changed. Like every build below 8 bits it
   loads only by name, with a drift warning.
+- **Nemotron 3.5 Decision's throughput mode** - an `ippon.json` with
+  `{"decision_attention_layout": "state_sees_no_questions"}` reads NVIDIA's throughput mode, verified against the
+  checkpoint's own code in that layout. ippon reads the state once for every question of a request and keeps it for
+  the next request with the same state. Its answers differ from the default accuracy mode's, as NVIDIA's card says.
 - **joey-1** - Base Labs' 2B decision model for text and images (`ippon pull joey`), verified against Base Labs' own
   runtime. It runs on elephant-1's adapter, as both ship the same serving code.
 - **The skill and README point to fine-tuning on Sqwish's console** - when a model keeps getting a user's labelled

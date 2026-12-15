@@ -102,6 +102,7 @@ requests.
 | Sqwish Labs' Kettei Core (22 requests, the 20 standard ones it accepts and 2 with 120 and 255 options) | 0.0109 | 0.0362 | 0.0369 |
 | Sqwish Labs' Kettei Dot (the same 22) | 0.0048 | 0.0428 (past bound on 40-questions) | 0.0324 |
 | NVIDIA Nemotron 3.5 Decision 8B (26 requests, the 20 standard ones it accepts and 6 of its own: control-token text, 120 and 255 options) | 0.0055 | 0.0306 (past bound on 40-questions) | 0.0209 |
+| NVIDIA Nemotron 3.5 Decision 8B, throughput mode (the same 26, in NVIDIA's `state_sees_no_questions` layout) | 0.0032 | 0.0249 | 0.0254 |
 | Base Labs elephant-1, images (19 image requests at its `<image:N>` placeholders or the state's start) | 0.0122 | 0.0479 | 0.0195 |
 | Base Labs joey-1, images (the same 19) | 0.0106 | 0.1035 (past bound on gray-and-palette) | 0.0557 |
 | H2O-Lightning-4B, two-way, images (18 image requests) | 0.0097 | 0.0750 | 0.0787 |

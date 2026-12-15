@@ -149,6 +149,7 @@ README_CAMPAIGNS = (
     "m5pro-2026-12-11-d3-1-nano",  # vllm-sr d3.1-nano beside vllm-sr's own server, every workload it reads
     "m5pro-2026-12-14-joey-1",  # Base Labs' joey-1 beside their runtime, the text workloads elephant-1 runs
     "m5pro-2026-12-15-nemotron",  # NVIDIA's Nemotron 3.5 Decision 8B beside NVIDIA's server and llama.cpp b13263
+    "m5pro-2026-12-15-nemotron-throughput",  # the same in NVIDIA's throughput mode, beside NVIDIA's server
 )
 HEADLINE_MODELS = 4  # the speed headline names the first four of README_ORDER that were timed
 README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<model>-light.svg and -dark.svg there
