@@ -1,0 +1,898 @@
+{
+ "engine": "nemotron-8b-maker-mps",
+ "campaign": {
+  "kit_commit": "442e3b3698bb16f1882602a79ae044e97f4096d9",
+  "library_commit": "4d3f7c6926f6cc6a8c7528c5a128028a192f6947",
+  "generator_sha256": "28d704c69251dea8c62508ab9ee5ffa35224e4b4abdd15563ed462a1d1ea5725",
+  "date": "2026-12-15",
+  "machine": {
+   "chip": "Apple M5 Pro",
+   "architecture": "applegpu_g17s",
+   "memory_gib": 48,
+   "macos": "27.0.1",
+   "mlx": "0.32.4",
+   "ippon": "0.3.7",
+   "revision": "4d3f7c69",
+   "power": {
+    "mode": "2",
+    "ac": true
+   },
+   "kernel_rule": "m5-7"
+  },
+  "workloads": [
+   {
+    "name": "text",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1,50"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-maker-mps",
+      "nemotron-8b-ippon-serve"
+     ],
+     [
+      "nemotron-8b-llama-BF16",
+      "nemotron-8b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "typical",
+    "options": [
+     "--sizes",
+     "500",
+     "--questions",
+     "3"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-maker-mps",
+      "nemotron-8b-ippon-serve"
+     ],
+     [
+      "nemotron-8b-llama-BF16",
+      "nemotron-8b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "repeat",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "repeat"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-maker-mps",
+      "nemotron-8b-ippon-serve"
+     ],
+     [
+      "nemotron-8b-llama-BF16",
+      "nemotron-8b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "grow",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--scenario",
+     "grow"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-maker-mps",
+      "nemotron-8b-ippon-serve"
+     ],
+     [
+      "nemotron-8b-llama-BF16",
+      "nemotron-8b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "concurrent",
+    "options": [
+     "--sizes",
+     "1000",
+     "--questions",
+     "1",
+     "--clients",
+     "8"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-maker-mps",
+      "nemotron-8b-ippon-serve"
+     ],
+     [
+      "nemotron-8b-llama-BF16",
+      "nemotron-8b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   },
+   {
+    "name": "burst",
+    "options": [
+     "--sizes",
+     "300",
+     "--questions",
+     "1",
+     "--clients",
+     "16"
+    ],
+    "pairs": [
+     [
+      "nemotron-8b-maker-mps",
+      "nemotron-8b-ippon-serve"
+     ],
+     [
+      "nemotron-8b-llama-BF16",
+      "nemotron-8b-ippon-serve"
+     ]
+    ],
+    "alone": []
+   }
+  ],
+  "samples": 20,
+  "min_samples": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0,
+  "close": 0.1,
+  "warmup": 2,
+  "rounds": 2,
+  "model_builds": {
+   "file": "MODEL_BUILDS.json",
+   "sha256": "7cbdb4827a71319da03ede960f738598c0a29ab0febddd426ef88767f2fffb3d"
+  }
+ },
+ "meta": {
+  "runtime": "transformers 5.23.0 + torch 2.15.0 (mps)",
+  "versions": {
+   "tokenizers": "0.23.3",
+   "transformers": "5.23.0",
+   "accelerate": "1.16.0",
+   "safetensors": "0.8.0",
+   "torch": "2.15.0"
+  },
+  "family": "nemotron",
+  "device": "mps",
+  "server_cmd": [
+   "python",
+   "-I",
+   "-c",
+   "import sys; from transformers.cli.transformers import main; sys.argv = ['transformers', 'serve', '~/models/nemotron-decision-8b', '--trust-remote-code', '--device', 'mps', '--dtype', 'bfloat16', '--host', '127.0.0.1', '--port', '61599']; sys.exit(main())"
+  ],
+  "endpoint": "/v1/systemone",
+  "server_source": "modeling_nemotron_decision.py",
+  "source_sha256": {
+   "modeling_nemotron_decision.py": "e6b78d37b500ee3568fb3aa10e4ff9ba8ab0f742845bc4aa6a21a26bb37da6ac",
+   "decision_utils.py": "80d4b449df758e87c5afe056c636fa9b31b4fbac153db13b9b94dd02edeb39cc",
+   "decision_attention.py": "29cd9c6ea3e268e20061adb806f280feab79010e0c35d6e70d9197652cc1f9b0"
+  },
+  "model_dir": "~/models/nemotron-decision-8b",
+  "revision": "23d5cfcfa6df559b92b1d4be81c7d980055f829e",
+  "health": {
+   "status": "ok"
+  },
+  "question_method": "one native /v1/systemone request containing all questions, run each question its own read after the state, as the checkpoint's system_one runs them",
+  "transport": "native HTTP"
+ },
+ "device": {
+  "chip": "Apple M5 Pro",
+  "memory_bytes": 51539607552,
+  "gpu_cores": "20",
+  "macos": "27.0.1",
+  "macos_build": "26A434",
+  "python": "3.12.14",
+  "python_executable": "~/Desktop/sqwish-benchmarking/ippon-bench/benchmarks/envs/harness/bin/python",
+  "platform": "macOS-27.0.1-arm64-arm-64bit"
+ },
+ "start": {
+  "time": "2026-12-15T19:28:31+00:00",
+  "powermode": "2",
+  "pmset_g": "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        /var/vm/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                0 (sleep prevented by caffeinate, caffeinate, coreaudiod, coreaudiod, powerd)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         120\n tcpkeepalive         1\n powermode            2\n womp                 1",
+  "power_source": [
+   "Now drawing from 'AC Power'"
+  ],
+  "therm": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+  "swapusage": "total = 18432.00M  used = 16989.31M  free = 1442.69M  (encrypted)",
+  "memory_free_pct": "54%",
+  "load_avg": [
+   1.15576171875,
+   1.28173828125,
+   1.625
+  ]
+ },
+ "config": {
+  "http_transport_retries": 2,
+  "http_retry_backoff_s": 0.05,
+  "n": 20,
+  "warmup": 2,
+  "sizes": [
+   1000
+  ],
+  "questions": [
+   1,
+   50
+  ],
+  "seed": 0,
+  "max_input": 32768,
+  "gap_s": 0.0,
+  "chars_per_token": 3.7,
+  "clients": 1,
+  "media": null,
+  "scenario": "fresh",
+  "min_n": 6,
+  "precision": 0.03,
+  "cell_seconds": 90.0
+ },
+ "skipped_sizes": {},
+ "after_load": {
+  "self": {
+   "phys_footprint": 20070856,
+   "lifetime_max_phys_footprint": 20070856
+  },
+  "server": {
+   "phys_footprint": 17500992640,
+   "lifetime_max_phys_footprint": 17500992640
+  },
+  "engine": {
+   "server_phys_footprint": 17500992640
+  }
+ },
+ "requests": [
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 2358.28,
+   "tokens": 1385,
+   "state_chars": 3704,
+   "request_sha256": "fdec963f69ee1bd0c99ea6507f9c344a59a1abf926b778c4148faf72764ae91e",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10087861865758896,
+     "no": 0.899121381342411
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 1057.36,
+   "tokens": 1384,
+   "state_chars": 3704,
+   "request_sha256": "6db269afd727ee0ab2d90ef928beba6a3a2399ce7f2ae4bd556e66f531c79556",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10669060051441193,
+     "no": 0.8933093994855881
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 50,
+   "rep": 0,
+   "ms": 46558.46,
+   "tokens": 69616,
+   "state_chars": 3704,
+   "request_sha256": "ae89518fa4af654372f65e85e40752081e6b4a5d3678540cee526834a6d3cc76",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10087861865758896,
+     "no": 0.899121381342411
+    },
+    "team": {
+     "billing": 0.2564639449119568,
+     "technical": 0.16558557748794556,
+     "shipping": 0.5779504179954529
+    },
+    "urgency": {
+     "0": 0.5266871452331543,
+     "1": 0.46479976177215576,
+     "2": 0.008513105101883411
+    },
+    "churn": {
+     "yes": 0.0034834241960197687,
+     "no": 0.9965165758039802
+    },
+    "tone": {
+     "positive": 0.0020039614755660295,
+     "neutral": 0.4065171182155609,
+     "negative": 0.5914788842201233
+    },
+    "promised": {
+     "yes": 0.9796676635742188,
+     "no": 0.02033233642578125
+    },
+    "topic": {
+     "billing": 0.004036783240735531,
+     "access": 0.0006387117900885642,
+     "delivery": 0.9877682328224182,
+     "defect": 0.006655530072748661,
+     "other": 0.0009007280459627509
+    },
+    "satisfaction": {
+     "0": 0.07296910881996155,
+     "1": 0.8889456987380981,
+     "2": 0.034468166530132294,
+     "3": 0.002576124621555209,
+     "4": 0.0010408483212813735
+    },
+    "reference": {
+     "yes": 0.9902915358543396,
+     "no": 0.0097084641456604
+    },
+    "channel": {
+     "email": 0.4764143228530884,
+     "phone": 0.4764143228530884,
+     "chat": 0.04717140644788742
+    },
+    "credited": {
+     "yes": 0.9980732202529907,
+     "no": 0.0019267797470092773
+    },
+    "complexity": {
+     "0": 0.008181702345609665,
+     "1": 0.9165807962417603,
+     "2": 0.07523753494024277
+    },
+    "area": {
+     "payments": 0.014414003118872643,
+     "app": 0.2895129919052124,
+     "shipping": 0.6945055723190308,
+     "account": 0.0015674502355977893
+    },
+    "deadline": {
+     "yes": 0.6513549089431763,
+     "no": 0.34864509105682373
+    },
+    "error": {
+     "yes": 0.9960545301437378,
+     "no": 0.003945469856262207
+    },
+    "next_step": {
+     "reply": 0.43271446228027344,
+     "escalate": 0.5556163787841797,
+     "refund": 0.0037437137216329575,
+     "close": 0.007925441488623619
+    },
+    "duplicate_charge": {
+     "yes": 0.007577241398394108,
+     "no": 0.9924227586016059
+    },
+    "late_delivery": {
+     "yes": 0.9046505093574524,
+     "no": 0.09534949064254761
+    },
+    "damaged_item": {
+     "yes": 0.4687906503677368,
+     "no": 0.5312093496322632
+    },
+    "login_failure": {
+     "yes": 0.1561049073934555,
+     "no": 0.8438950926065445
+    },
+    "workaround": {
+     "yes": 0.1561049073934555,
+     "no": 0.8438950926065445
+    },
+    "escalated": {
+     "yes": 0.9914224743843079,
+     "no": 0.008577525615692139
+    },
+    "replacement": {
+     "yes": 0.014063626527786255,
+     "no": 0.9859363734722137
+    },
+    "cancel_order": {
+     "yes": 0.024423088878393173,
+     "no": 0.9755769111216068
+    },
+    "cancel_plan": {
+     "yes": 0.002714985515922308,
+     "no": 0.9972850144840777
+    },
+    "invoice_correction": {
+     "yes": 0.9924227595329285,
+     "no": 0.007577240467071533
+    },
+    "multiple_users": {
+     "yes": 0.09009299427270889,
+     "no": 0.9099070057272911
+    },
+    "data_export": {
+     "yes": 0.0012065897462889552,
+     "no": 0.998793410253711
+    },
+    "account_security": {
+     "yes": 0.04208773002028465,
+     "no": 0.9579122699797153
+    },
+    "price_change": {
+     "yes": 0.998245358467102,
+     "no": 0.0017546415328979492
+    },
+    "repeat_contact": {
+     "yes": 0.8933094143867493,
+     "no": 0.10669058561325073
+    },
+    "follow_up": {
+     "yes": 0.859663724899292,
+     "no": 0.140336275100708
+    },
+    "resolved": {
+     "yes": 0.0009697519708424807,
+     "no": 0.9990302480291575
+    },
+    "outage": {
+     "yes": 0.07159119844436646,
+     "no": 0.9284088015556335
+    },
+    "owner": {
+     "customer": 0.027382174506783485,
+     "support": 0.4559541344642639,
+     "specialist": 0.5166637301445007
+    },
+    "evidence": {
+     "logs": 0.009095527231693268,
+     "payment": 0.06313547492027283,
+     "tracking": 0.9277690052986145
+    },
+    "scope": {
+     "single": 0.9856056571006775,
+     "team": 0.010949089191854,
+     "service": 0.0034452839754521847
+    },
+    "remedy": {
+     "refund": 0.0093506695702672,
+     "fix": 0.19992612302303314,
+     "information": 0.7907231450080872
+    },
+    "stage": {
+     "new": 0.007704549934715033,
+     "investigating": 0.9479588270187378,
+     "resolved": 0.044336628168821335
+    },
+    "payment_state": {
+     "pending": 0.0010311993537470698,
+     "captured": 0.0009994726860895753,
+     "refunded": 0.9979693293571472
+    },
+    "contact_reason": {
+     "failure": 0.5577042698860168,
+     "change": 0.007955224253237247,
+     "question": 0.43434053659439087
+    },
+    "reply_style": {
+     "apology": 0.6374619603157043,
+     "instructions": 0.14223699271678925,
+     "confirmation": 0.22030097246170044
+    },
+    "business_impact": {
+     "0": 0.20975327491760254,
+     "1": 0.6460855603218079,
+     "2": 0.1441611796617508
+    },
+    "frustration": {
+     "0": 0.16906750202178955,
+     "1": 0.8065759539604187,
+     "2": 0.024356484413146973
+    },
+    "resolution_progress": {
+     "0": 0.19098597764968872,
+     "1": 0.8040810227394104,
+     "2": 0.004933013580739498
+    },
+    "clarity": {
+     "0": 0.22981566190719604,
+     "1": 0.7535365223884583,
+     "2": 0.016647791489958763
+    },
+    "financial_impact": {
+     "0": 0.5872144103050232,
+     "1": 0.40358617901802063,
+     "2": 0.009199416264891624
+    },
+    "effort": {
+     "0": 0.4132823944091797,
+     "1": 0.46831029653549194,
+     "2": 0.11840738356113434
+    },
+    "retention_risk": {
+     "0": 0.48383432626724243,
+     "1": 0.5150389671325684,
+     "2": 0.0011266431538388133
+    },
+    "evidence_quality": {
+     "0": 0.02753361314535141,
+     "1": 0.8565455675125122,
+     "2": 0.11592083424329758
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "warmup",
+   "size": 1000,
+   "nq": 50,
+   "rep": 1,
+   "ms": 47239.2,
+   "tokens": 69466,
+   "state_chars": 3704,
+   "request_sha256": "dd7a678f2b73c14916fad649f64ed12ffcb93c4c3ede76ce44bddbd72d206c83",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10669060051441193,
+     "no": 0.8933093994855881
+    },
+    "team": {
+     "billing": 0.26856231689453125,
+     "technical": 0.16289128363132477,
+     "shipping": 0.5685464143753052
+    },
+    "urgency": {
+     "0": 0.5262468457221985,
+     "1": 0.464411199092865,
+     "2": 0.009341999888420105
+    },
+    "churn": {
+     "yes": 0.0037072529084980488,
+     "no": 0.996292747091502
+    },
+    "tone": {
+     "positive": 0.00213293032720685,
+     "neutral": 0.4064645767211914,
+     "negative": 0.5914024710655212
+    },
+    "promised": {
+     "yes": 0.9783847332000732,
+     "no": 0.021615266799926758
+    },
+    "topic": {
+     "billing": 0.003347320482134819,
+     "access": 0.0006591264973394573,
+     "delivery": 0.9879777431488037,
+     "defect": 0.007086277473717928,
+     "other": 0.0009295173804275692
+    },
+    "satisfaction": {
+     "0": 0.07778547704219818,
+     "1": 0.8902076482772827,
+     "2": 0.02861567959189415,
+     "3": 0.0023489180020987988,
+     "4": 0.0010423259809613228
+    },
+    "reference": {
+     "yes": 0.9902915358543396,
+     "no": 0.0097084641456604
+    },
+    "channel": {
+     "email": 0.5076462030410767,
+     "phone": 0.44799619913101196,
+     "chat": 0.044357627630233765
+    },
+    "credited": {
+     "yes": 0.9979493021965027,
+     "no": 0.0020506978034973145
+    },
+    "complexity": {
+     "0": 0.008100553415715694,
+     "1": 0.9074898362159729,
+     "2": 0.08440970629453659
+    },
+    "area": {
+     "payments": 0.01130211167037487,
+     "app": 0.330296128988266,
+     "shipping": 0.6568722724914551,
+     "account": 0.0015295743942260742
+    },
+    "deadline": {
+     "yes": 0.622459352016449,
+     "no": 0.377540647983551
+    },
+    "error": {
+     "yes": 0.9959298968315125,
+     "no": 0.004070103168487549
+    },
+    "next_step": {
+     "reply": 0.47862106561660767,
+     "escalate": 0.5094894766807556,
+     "refund": 0.0036543169990181923,
+     "close": 0.008235130459070206
+    },
+    "duplicate_charge": {
+     "yes": 0.007577241398394108,
+     "no": 0.9924227586016059
+    },
+    "late_delivery": {
+     "yes": 0.9149009585380554,
+     "no": 0.08509904146194458
+    },
+    "damaged_item": {
+     "yes": 0.4843800961971283,
+     "no": 0.5156199038028717
+    },
+    "login_failure": {
+     "yes": 0.16451646387577057,
+     "no": 0.8354835361242294
+    },
+    "workaround": {
+     "yes": 0.14033624529838562,
+     "no": 0.8596637547016144
+    },
+    "escalated": {
+     "yes": 0.9914224743843079,
+     "no": 0.008577525615692139
+    },
+    "replacement": {
+     "yes": 0.014063626527786255,
+     "no": 0.9859363734722137
+    },
+    "cancel_order": {
+     "yes": 0.027585284784436226,
+     "no": 0.9724147152155638
+    },
+    "cancel_plan": {
+     "yes": 0.0029810331761837006,
+     "no": 0.9970189668238163
+    },
+    "invoice_correction": {
+     "yes": 0.9914224743843079,
+     "no": 0.008577525615692139
+    },
+    "multiple_users": {
+     "yes": 0.11920291185379028,
+     "no": 0.8807970881462097
+    },
+    "data_export": {
+     "yes": 0.0013250223128125072,
+     "no": 0.9986749776871875
+    },
+    "account_security": {
+     "yes": 0.03963883966207504,
+     "no": 0.960361160337925
+    },
+    "price_change": {
+     "yes": 0.9981897473335266,
+     "no": 0.0018102526664733887
+    },
+    "repeat_contact": {
+     "yes": 0.8991213440895081,
+     "no": 0.10087865591049194
+    },
+    "follow_up": {
+     "yes": 0.8438951373100281,
+     "no": 0.15610486268997192
+    },
+    "resolved": {
+     "yes": 0.0010649625910446048,
+     "no": 0.9989350374089554
+    },
+    "outage": {
+     "yes": 0.07159119844436646,
+     "no": 0.9284088015556335
+    },
+    "owner": {
+     "customer": 0.029096784070134163,
+     "support": 0.4551502764225006,
+     "specialist": 0.5157528519630432
+    },
+    "evidence": {
+     "logs": 0.008174015209078789,
+     "payment": 0.047038208693265915,
+     "tracking": 0.9447877407073975
+    },
+    "scope": {
+     "single": 0.9837201833724976,
+     "team": 0.01238320954144001,
+     "service": 0.003896549576893449
+    },
+    "remedy": {
+     "refund": 0.009783322922885418,
+     "fix": 0.1629069447517395,
+     "information": 0.8273097276687622
+    },
+    "stage": {
+     "new": 0.007151041645556688,
+     "investigating": 0.9366016387939453,
+     "resolved": 0.056247301399707794
+    },
+    "payment_state": {
+     "pending": 0.0011323249200358987,
+     "captured": 0.0010974869364872575,
+     "refunded": 0.9977701902389526
+    },
+    "contact_reason": {
+     "failure": 0.5730607509613037,
+     "change": 0.0076790181919932365,
+     "question": 0.4192602336406708
+    },
+    "reply_style": {
+     "apology": 0.63166743516922,
+     "instructions": 0.15003415942192078,
+     "confirmation": 0.21829843521118164
+    },
+    "business_impact": {
+     "0": 0.1995813101530075,
+     "1": 0.6544018983840942,
+     "2": 0.14601680636405945
+    },
+    "frustration": {
+     "0": 0.1685210019350052,
+     "1": 0.8039687275886536,
+     "2": 0.027510296553373337
+    },
+    "resolution_progress": {
+     "0": 0.17241375148296356,
+     "1": 0.8225399851799011,
+     "2": 0.005046258680522442
+    },
+    "clarity": {
+     "0": 0.21916450560092926,
+     "1": 0.7649592757225037,
+     "2": 0.015876222401857376
+    },
+    "financial_impact": {
+     "0": 0.5723174810409546,
+     "1": 0.4187164306640625,
+     "2": 0.008966038003563881
+    },
+    "effort": {
+     "0": 0.4253510534763336,
+     "1": 0.45278382301330566,
+     "2": 0.12186511605978012
+    },
+    "retention_risk": {
+     "0": 0.46824654936790466,
+     "1": 0.5305928587913513,
+     "2": 0.0011606671614572406
+    },
+    "evidence_quality": {
+     "0": 0.02732929214835167,
+     "1": 0.8501893281936646,
+     "2": 0.12248139083385468
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 0,
+   "ms": 921.45,
+   "tokens": 1384,
+   "state_chars": 3704,
+   "request_sha256": "6d247b8bd755026c018693b12cc148583c49e5c7e43882e1c90a16e3e7608136",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10669060051441193,
+     "no": 0.8933093994855881
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 1,
+   "ms": 913.25,
+   "tokens": 1384,
+   "state_chars": 3704,
+   "request_sha256": "249319ff3899d1ea4fd4e3ce8d17db329019e8cf332720983591cb2df9892939",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.09534946084022522,
+     "no": 0.9046505391597748
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 2,
+   "ms": 915.78,
+   "tokens": 1383,
+   "state_chars": 3704,
+   "request_sha256": "28fc41c1ff9247d1f20db8faaad4890436f8dedb8fdae97fc1ba8672cc0b08ac",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10669060051441193,
+     "no": 0.8933093994855881
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 3,
+   "ms": 915.87,
+   "tokens": 1384,
+   "state_chars": 3704,
+   "request_sha256": "28a479e7822318239663c96fa3b016351d967db0da9cd1af7338736e01139c00",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10087861865758896,
+     "no": 0.899121381342411
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 4,
+   "ms": 912.94,
+   "tokens": 1384,
+   "state_chars": 3704,
+   "request_sha256": "8026e6c1ef5ccb05401bed632f6e44ab6137f178dcc0407ba0af00dea09e1e4e",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10087861865758896,
+     "no": 0.899121381342411
+    }
+   },
+   "problems": []
+  },
+  {
+   "phase": "timed",
+   "size": 1000,
+   "nq": 1,
+   "rep": 5,
+   "ms": 913.19,
+   "tokens": 1382,
+   "state_chars": 3704,
+   "request_sha256": "fc674e3f94ef48b76f89fa8bcc60472d884fd3ed00cd1b77006c031955c18ebf",
+   "power": "2/AC",
+   "answers": {
+    "refund": {
+     "yes": 0.10087861865758896,
+     "no": 0.899121381342411
+    }
+   },
+   "problems": []
+  }
+ ],
+ "set_aside": [],
+ "errors": [],
+ "complete": false
+}

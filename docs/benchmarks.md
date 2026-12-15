@@ -189,6 +189,8 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | Kev-9B · Ollama BF16 | Ollama 0.40.13 | 708.7 | 612.3 | +16% | 6/6 | 0.005700 |
 | d3.1-nano · full checkpoint | vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1 | 1,047.2 | 149.9 | +7x | 6/6 | 0.008619 |
 | joey-1 · BF16 | Base Labs' runtime · Transformers 5.19.0 · PyTorch 2.8.0 | 1,061.8 | 151.4 | +7x | 6/6 | 0.006041 |
+| Nemotron 3.5 Decision 8B · BF16 | NVIDIA's server · Transformers 5.23.0 · PyTorch 2.15.0 | 898.2 | 749.0 | +20% | 6/6 | 0.003717 |
+| Nemotron 3.5 Decision 8B · BF16 | llama.cpp b13263 | 1,866.4 | 749.0 | +2.5x | 6/6 | 0.000541 |
 
 ### 50-question request time
 
@@ -228,6 +230,8 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | Kev-9B · Ollama BF16 | Ollama 0.40.13 | 3,791.0 | 1,340.9 | 13.2 | 37.3 | +2.8x | 350/350 | 0.014452 |
 | d3.1-nano · full checkpoint | vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1 | 5,259.5 | 489.1 | 9.5 | 102.2 | +11x | 300/300 | 0.012391 |
 | joey-1 · BF16 | Base Labs' runtime · Transformers 5.19.0 · PyTorch 2.8.0 | 5,527.7 | 564.7 | 9.0 | 88.5 | +9.8x | 300/300 | 0.006606 |
+| Nemotron 3.5 Decision 8B · BF16 | NVIDIA's server · Transformers 5.23.0 · PyTorch 2.15.0 | 45,306.7 | 37,992.7 | 1.1 | 1.3 | +19% | 1094/1100 | 0.033037 |
+| Nemotron 3.5 Decision 8B · BF16 | llama.cpp b13263 | 109,758.5 | 37,992.7 | 0.5 | 1.3 | +2.9x | 1100/1100 | 0.007221 |
 
 Matching top answers do not establish numerical parity, and the maximum probability gap is an absolute difference. These comparisons measure runtime agreement, not task accuracy.
 
@@ -538,6 +542,24 @@ The other runtime over native HTTP, one native /v1/systemone request containing 
 - 50 questions, per-round speed change +9.8x.
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-14-joey-1/r1/joey-1-maker-mps.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-14-joey-1/r1/joey-1-ippon-serve.json)
+
+#### Nemotron 3.5 Decision 8B · BF16 against NVIDIA's server · Transformers 5.23.0 · PyTorch 2.15.0
+
+The other runtime over native HTTP, one native /v1/systemone request containing all questions, run each question its own read after the state, as the checkpoint's system_one runs them, and ippon over native HTTP. 1 paired round, 6 timed requests per arm per workload.
+
+- 1 question, per-round speed change +19.9%.
+- 50 questions, per-round speed change +19.3%.
+- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-15-nemotron/r1/nemotron-8b-maker-mps.json)
+- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-15-nemotron/r1/nemotron-8b-ippon-serve.json)
+
+#### Nemotron 3.5 Decision 8B · BF16 against llama.cpp b13263
+
+The other runtime over native HTTP, one request, and ippon over native HTTP. 1 paired round, 6 timed requests per arm per workload.
+
+- 1 question, per-round speed change +2.5x.
+- 50 questions, per-round speed change +2.9x.
+- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-15-nemotron/r1/nemotron-8b-llama-BF16.json)
+- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-15-nemotron/r1/nemotron-8b-ippon-serve.json)
 
 ### Kettei Core and Kettei Dot on ippon
 

@@ -358,6 +358,7 @@ MAKER_CODE = (
     ("jeff", "Jonathan Geuter's server"),
     ("kev", "Jared Palmer's server"),
     ("strands", "AWS Strands' server"),
+    ("nemotron", "NVIDIA's server"),
 )
 
 

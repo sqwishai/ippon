@@ -15,7 +15,7 @@
 **TL;DR:**
 - Down to 15 ms for 100 tokens of text, 39 ms for 10 s of audio, 249 ms for a 1 MP image and under 1 s for a 4 s
   720p video, on an M5 Pro
-- 4.6x faster than the models' own code (up to 57x), 3.4x faster than llama.cpp (up to 24x), 55% faster
+- 4.4x faster than the models' own code (up to 57x), 3.3x faster than llama.cpp (up to 24x), 55% faster
   than oMLX (up to 11x) and 34% faster than Ollama (up to 2.9x), on average over every model and workload we timed
 - The same probabilities as the models' own code, where Ollama drifts up to 16x further
 - 45% less memory than Ollama on average (up to 68% less)
@@ -32,7 +32,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-hero-dark.svg">
-    <img alt="On average over every model and workload, time to answer the same requests on the same model builds, and how much faster ippon is. ippon is 34% faster than Ollama, 55% faster than oMLX, 3.4x faster than llama.cpp and 4.6x faster than the creators' own code" src="docs/assets/readme-hero-light.svg" width="700">
+    <img alt="On average over every model and workload, time to answer the same requests on the same model builds, and how much faster ippon is. ippon is 34% faster than Ollama, 55% faster than oMLX, 3.3x faster than llama.cpp and 4.4x faster than the creators' own code" src="docs/assets/readme-hero-light.svg" width="700">
   </picture>
 </p>
 
@@ -474,6 +474,16 @@ With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 759 m
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-joey-1-dark.svg">
   <img alt="joey-1: ippon beside Base Labs' runtime on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-joey-1-light.svg" width="830">
+</picture>
+
+</details>
+
+<details>
+<summary><b>Nemotron 3.5 Decision 8B</b> ~1,066 ms, up to 2.7x faster than NVIDIA's server and llama.cpp</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-nemotron-3-5-decision-8b-dark.svg">
+  <img alt="Nemotron 3.5 Decision 8B: ippon beside NVIDIA's server and llama.cpp on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-nemotron-3-5-decision-8b-light.svg" width="830">
 </picture>
 
 </details>
