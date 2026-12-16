@@ -2072,6 +2072,15 @@ def readme_charts(report: dict, section_key: str | None = None) -> str:
                     "v1.3, so its own package is the other runtime.",
                     "",
                 ]
+            if model["name"] == "Nemotron 3.5 Decision 8B":  # its every workload and its throughput mode, drawn once
+                lines += [
+                    "Every workload, and the model's own throughput mode, as ippon's speed-up over each runtime.",
+                    "",
+                    '<img alt="Nemotron 3.5 Decision 8B: how much faster ippon is than llama.cpp and '
+                    "NVIDIA's server, in the default and throughput modes, for every workload\" "
+                    f'src="{stem}-all.svg" width="830">',
+                    "",
+                ]
             lines += ["</details>", ""]
     return "\n".join(lines).rstrip("\n")
 

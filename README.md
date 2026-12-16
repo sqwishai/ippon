@@ -486,6 +486,10 @@ With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 759 m
   <img alt="Nemotron 3.5 Decision 8B: ippon beside NVIDIA's server and llama.cpp on the same builds, for typical call, same context again, context grown and 16 clients at once" src="docs/assets/readme-nemotron-3-5-decision-8b-light.svg" width="830">
 </picture>
 
+Every workload, and the model's own throughput mode, as ippon's speed-up over each runtime.
+
+<img alt="Nemotron 3.5 Decision 8B: how much faster ippon is than llama.cpp and NVIDIA's server, in the default and throughput modes, for every workload" src="docs/assets/readme-nemotron-3-5-decision-8b-all.svg" width="830">
+
 </details>
 
 <details>
