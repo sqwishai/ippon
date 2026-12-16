@@ -92,9 +92,8 @@ https://github.com/sqwishai/ippon.
   published.
 - Multimodal, with text, images, audio and video, each read the way the model's own code reads it.
 - Made for agents, with many questions in one read, growing conversations and one model shared by all your agents.
-- Our own models, Kettei Core and Kettei Dot, lead the open decision models of their size, and you can fine-tune
-  Kettei on your own labelled examples at [console.sqwish.ai](https://console.sqwish.ai)
-  ([fine-tuning](#fine-tune-kettei-on-your-own-data)).
+- When a model gets your cases wrong, you can fine-tune a Kettei decision model on your own labelled examples at
+  [console.sqwish.ai](https://console.sqwish.ai) ([fine-tuning](#fine-tune-kettei-on-your-own-data)).
 - Plugs in to the [Sqwish Labs SDK](https://docs.sqwish.ai/guides/sdks), the decision APIs of TypeSafe, Perplexity and
   SGLang, Claude Code, Codex, Cursor, Hermes, OpenCode, Pi and MCP.
 - Private and light, because nothing you send leaves your Mac and ippon uses less memory than Ollama and oMLX
