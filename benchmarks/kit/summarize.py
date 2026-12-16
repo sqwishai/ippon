@@ -2086,23 +2086,29 @@ def readme_charts(report: dict, section_key: str | None = None) -> str:
 
 
 def preview(model: dict) -> str:
-    """The line a folded chart shows before it opens: ippon's time in a typical call and its lead there,
-    "~438 ms, up to 2x faster than Cloudflare's code, Ollama, llama.cpp and oMLX". The README's Speed section says
-    once that this number is a typical call on ippon. A model timed without one names the workload its number is."""
+    """The line a folded chart shows before it opens: ippon's time in a typical call and its lead over each runtime
+    there, largest first, "~1,066 ms, 2.7x faster than llama.cpp and 23% faster than NVIDIA's server". Each runtime
+    gets its own lead, since one lead before every name would claim the largest against all of them. "up to" marks a
+    runtime timed on more than one build. The README's Speed section says once that this number is a typical call on
+    ippon. A model timed without one names the workload its number is."""
     timed = [p for p in model["panels"] if p["unit"] == "ms" and any(c["rivals"] for c in p["clusters"])]
     panel = next((p for p in timed if p["title"] == "Typical call"), timed[0] if timed else None)
     if panel is None:
         return ""
     clusters = [c for c in panel["clusters"] if c["rivals"]]
     fastest = min(c["ippon"] for c in clusters)
-    ratios = [r["ratio"] for c in clusters for r in c["rivals"]]
-    runtimes = _listed(sorted({bare(short_runtime(r)) for c in clusters for r in c["rivals"]}))
-    lead = compared(max(ratios))
-    up_to = "up to " if len(ratios) > 1 and lead.endswith("faster") else ""
+    ratios: dict[str, list[float]] = {}
+    for rival in (r for c in clusters for r in c["rivals"]):
+        ratios.setdefault(bare(short_runtime(rival)), []).append(rival["ratio"])
+    leads = []
+    for runtime, theirs in sorted(ratios.items(), key=lambda item: (-max(item[1]), item[0])):
+        lead = compared(max(theirs))
+        up_to = "up to " if len(theirs) > 1 and lead.endswith("faster") else ""
+        leads.append(f"{up_to}{lead} than {runtime}")
     took = (
         f"~{fastest:,.0f} ms" if panel["title"] == "Typical call" else f"{panel['title'].lower()} in {fastest:,.0f} ms"
     )
-    return f"{took}, {up_to}{lead} than {runtimes}"
+    return f"{took}, {_listed(leads)}"
 
 
 def escape_attr(text: str) -> str:

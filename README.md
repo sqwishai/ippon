@@ -457,7 +457,7 @@ Per-model timings for typical calls, repeated contexts, growing agent conversati
 </details>
 
 <details>
-<summary><b>Clef-Flash 9B</b> ~437 ms, up to 2x faster than Cloudflare's code, Ollama, llama.cpp and oMLX</summary>
+<summary><b>Clef-Flash 9B</b> ~437 ms, 2x faster than Cloudflare's code, 50% faster than llama.cpp, 20% faster than oMLX and 3% faster than Ollama</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-clef-flash-9b-dark.svg">
@@ -479,7 +479,7 @@ With 16 clients at once, llama.cpp's median wait is lower than ippon's, at 759 m
 </details>
 
 <details>
-<summary><b>Nemotron 3.5 Decision 8B</b> ~1,066 ms, up to 2.7x faster than NVIDIA's server and llama.cpp</summary>
+<summary><b>Nemotron 3.5 Decision 8B</b> ~1,066 ms, 2.7x faster than llama.cpp and 23% faster than NVIDIA's server</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-nemotron-3-5-decision-8b-dark.svg">
@@ -523,7 +523,7 @@ Every workload, and the model's own throughput mode, as ippon's speed-up over ea
 </details>
 
 <details>
-<summary><b>Kev-9B</b> ~322 ms, up to 52% faster than Jared Palmer's server and Ollama</summary>
+<summary><b>Kev-9B</b> ~322 ms, 52% faster than Jared Palmer's server and 50% faster than Ollama</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-9b-dark.svg">
@@ -533,7 +533,7 @@ Every workload, and the model's own throughput mode, as ippon's speed-up over ea
 </details>
 
 <details>
-<summary><b>Kev-4B</b> ~187 ms, up to 58% faster than Jared Palmer's server and Ollama</summary>
+<summary><b>Kev-4B</b> ~187 ms, 58% faster than Ollama and 44% faster than Jared Palmer's server</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-kev-4b-dark.svg">
@@ -632,7 +632,7 @@ for d1, and Ollama refuses video for every decision model.
 
 <!-- text-images-video charts: benchmarks/kit/summarize.py --readme -->
 <details>
-<summary><b>d3-mini</b> ~513 ms, up to 7.6x faster than Ollama, oMLX and vllm-sr's server</summary>
+<summary><b>d3-mini</b> ~513 ms, 7.6x faster than vllm-sr's server, 44% faster than Ollama and 18% faster than oMLX</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-mini-dark.svg">
@@ -644,7 +644,7 @@ On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 5 of i
 </details>
 
 <details>
-<summary><b>d3-flash</b> ~920 ms, up to 4.8x faster than Ollama, oMLX and vllm-sr's server</summary>
+<summary><b>d3-flash</b> ~920 ms, 4.8x faster than vllm-sr's server, 29% faster than Ollama and 19% faster than oMLX</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d3-flash-dark.svg">
@@ -666,7 +666,7 @@ On the 48 GB Apple M5 Pro, with growing images, Ollama returned errors on 6 of i
 </details>
 
 <details>
-<summary><b>d1-2B</b> ~67 ms, up to 4.3x faster than Liquid's code, Ollama and llama.cpp</summary>
+<summary><b>d1-2B</b> ~67 ms, 4.3x faster than llama.cpp, 79% faster than Liquid's code and up to 21% faster than Ollama</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d1-2b-dark.svg">
@@ -685,7 +685,7 @@ checkpoint and 76 ms on llama.cpp with the same Q8_0 file.
 
 <!-- text-images-video-audio charts: benchmarks/kit/summarize.py --readme -->
 <details>
-<summary><b>d1-Omni-2B</b> ~67 ms, up to 4.4x faster than Liquid's code, Ollama and llama.cpp</summary>
+<summary><b>d1-Omni-2B</b> ~67 ms, 4.4x faster than llama.cpp, 71% faster than Liquid's code and up to 19% faster than Ollama</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-d1-omni-2b-dark.svg">
