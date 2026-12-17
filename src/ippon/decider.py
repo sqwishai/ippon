@@ -215,11 +215,11 @@ class Decider:
         chosen = resolve(profile, switched=switches)
         opened = locate.open_model(model, adapter, settings)
         directory, found, base = opened.directory, opened.adapter, opened.base
-        if directory.source.as_stored and meant.changes_weights:
-            kept = [name for name in NAMES if not PRECISIONS[name].changes_weights]
-            raise UnsupportedModel(f"{model} is quantized already: load it as it is (precision {listing(kept)})")
         stored = opened.stored()
         formats = directory.source.formats(directory, stored)
+        if (directory.source.as_stored or formats) and meant.changes_weights:  # formats: its quantized matrices
+            kept = [name for name in NAMES if not PRECISIONS[name].changes_weights]
+            raise UnsupportedModel(f"{model} is quantized already: load it as it is (precision {listing(kept)})")
         try:
             needed = admission.admit(
                 stored,

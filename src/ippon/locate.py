@@ -33,6 +33,7 @@ from .hub import Download
 from .model_dir import BASE_FILES, SETTINGS, Listing, ModelDir, config_of
 from .modelopt import configured, headers
 from .quantization import get as get_precision
+from .quantization import inspect as packed_formats
 from .safetensors import Tensor, tensors
 
 if TYPE_CHECKING:
@@ -61,9 +62,9 @@ class Inspected:
     """A model as a check finds it before its weights are downloaded: its files (small ones, or configs and a
     listing), its adapter, the revision it reads, what a pull downloads (`downloads`, and their count and bytes in
     `download`), its tensors from their headers (none for a GGUF build, which is `resident` bytes as it is stored),
-    whether it is a quantized build that loads only as stored (its source's `as_stored`), a LoRA adapter's base
-    (repo, revision), the organisation that published it (`creator`, "local model" for a folder or an Ollama build),
-    and where it is when it is on this Mac already (`local`: a folder or a GGUF file)."""
+    whether it is a quantized build that loads only as stored (its source's `as_stored`, or quantized matrices in its
+    folder), a LoRA adapter's base (repo, revision), the organisation that published it (`creator`, "local model" for
+    a folder or an Ollama build), and where it is when it is on this Mac already (`local`: a folder or a GGUF file)."""
 
     directory: ModelDir
     adapter: Adapter
@@ -199,6 +200,8 @@ def inspect(model: str, adapter: str | None = None, *, metadata_only: bool = Fal
     _refuse_activation_quantized(directory)
     if configured(directory.config) is not None:  # a ModelOpt export: checked as the MLX packings it loads as
         stored = headers(stored, directory.quantization)
+    if as_stored is None:  # a folder of quantized matrices (an 8-bit or NVFP4 build) loads only as stored too
+        as_stored = directory.source.as_stored or bool(packed_formats(stored, directory.quantization))
     base = found.base(directory)
     if base is not None:  # a LoRA: its base's weights are read too
         planned.append(Download(f"{base[0]}@{base[1]}", BASE_FILES))
@@ -215,7 +218,7 @@ def inspect(model: str, adapter: str | None = None, *, metadata_only: bool = Fal
         (files, size),
         stored,
         resident,
-        directory.source.as_stored if as_stored is None else as_stored,
+        as_stored,
         base,
         creator.split("/")[0] if creator else "local model",
         local,

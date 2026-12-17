@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A quantized build is never reported at a precision it does not run at** - `--precision q8` or `q4` on a build
+  that is quantized already (`nemotron:nvfp4`, an MLX 8-bit build) loaded its stored weights and reported the precision
+  asked for. ippon now refuses it and names the precisions it runs at, and `ippon pull --dry-run` no longer lists sizes
+  for precisions such a build cannot load at.
+
 ## 0.3.9 (17 December 2026)
 
 - **A fresh install works again** - tokenizers 1.0, released on 15 December, rewrote the API ippon reads every
