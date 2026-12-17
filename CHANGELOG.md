@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A fresh install works again** - tokenizers 1.0, released on 15 December, rewrote the API ippon reads every
+  model's tokenizer through, so a new install of 0.3.8 failed on every model. ippon now asks for tokenizers below 1.0.
 - **`ippon pull nemotron:nvfp4` and `ippon serve nemotron:nvfp4` work** - 0.3.8 refused NVIDIA's NVFP4 build before
   loading it ("unsupported packed layout F8_E4M3"), because the check before a download or load read the export's
   NVFP4 and FP8 matrices as they are stored rather than as the MLX packings they load as.
