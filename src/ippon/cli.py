@@ -1092,6 +1092,14 @@ def _serve(args: argparse.Namespace) -> int:
     colour = terminal.colour_on(sys.stderr)
     titles = [names.title(spec.split("=", 1)[-1]) for spec in args.model]  # NAME=MODEL: the model it serves
     print(terminal.styled(f"ippon: loading {', '.join(titles)}...", colour, "2"), file=sys.stderr, flush=True)
+    show_warning = warnings.showwarning
+    warned: list[bool] = []  # a warning while the model loads, like a low-bit build's drift notice, follows that line
+
+    def noting(*given: Any, **named: Any) -> None:
+        warned.append(True)
+        show_warning(*given, **named)
+
+    warnings.showwarning = noting
     from .residency import Heartbeat
     from .serve import run, specs
 
@@ -1114,6 +1122,7 @@ def _serve(args: argparse.Namespace) -> int:
 
     def listening(host: str, port: int, first: Any) -> None:
         nonlocal record
+        warnings.showwarning = show_warning
         record = replace(record, port=port, url=url_of(port, host), status="serving")
         daemon.record(record)
         others = f" and {len(served) - 1} more on their first requests" if len(served) > 1 else ""
@@ -1135,8 +1144,9 @@ def _serve(args: argparse.Namespace) -> int:
         ]
         width = shutil.get_terminal_size().columns - 1
         shown = (brand.sticker(header, sys.stderr, width, 26) if colour else None) or header
-        # the loading line gives way to the header, and the answers follow under it
-        print("\x1b[1A\x1b[2K" + "\n".join(["", *shown, ""]), file=sys.stderr, flush=True)
+        # the loading line gives way to the header, unless a warning came after it, and the answers follow under it
+        up = "" if warned else "\x1b[1A\x1b[2K"
+        print(up + "\n".join(["", *shown, ""]), file=sys.stderr, flush=True)
 
     try:
         run(
@@ -1158,6 +1168,7 @@ def _serve(args: argparse.Namespace) -> int:
             max_body=None if args.max_body_mb is None else args.max_body_mb << 20,
         )
     finally:
+        warnings.showwarning = show_warning
         daemon.forget(record)
     return 0
 

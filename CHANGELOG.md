@@ -8,6 +8,9 @@
   and a new dialogue each call, Kettei Dot answers in 98 ms instead of 363 ms and Kettei Core in 332 ms instead of
   1,298 ms (M5 Pro). [Catalog-first tool selection](docs/agents.md#catalog-first-tool-selection) shows how to lay a
   request out for it.
+- **`ippon serve` shows a low-bit build's notice whole** - at a terminal, the line that gave way to the header was the
+  last line of a notice printed while the model loaded, such as `nemotron:nvfp4`'s precision notice, which lost its end.
+  The loading line now stays when a notice follows it.
 - **A quantized build is never reported at a precision it does not run at** - `--precision q8` or `q4` on a build
   that is quantized already (`nemotron:nvfp4`, an MLX 8-bit build) loaded its stored weights and reported the precision
   asked for. ippon now refuses it and names the precisions it runs at, and `ippon pull --dry-run` no longer lists sizes

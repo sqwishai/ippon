@@ -15,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+import warnings
 import weakref
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import closing, suppress
@@ -1324,3 +1325,28 @@ def test_server_memory_budget_applies_mlx_limits_and_aborts_over_budget_passes(
     finally:
         batcher.close()
     assert mx.get_memory_limit() == original_limit
+
+
+@pytest.mark.parametrize("warned", [False, True])
+def test_the_loading_line_gives_way_unless_a_warning_follows_it(monkeypatch: pytest.MonkeyPatch, warned: bool) -> None:
+    """At a terminal, serve's loading line gives way to the header once the model is ready. A warning printed while
+    the model loads, like a low-bit build's drift notice, comes after that line, so the line stays and the warning is
+    shown whole."""
+
+    class Terminal(io.StringIO):
+        def isatty(self) -> bool:
+            return True
+
+    def run(served: Any, options: Any, memory: Any, host: str, port: int, listening: Any, **_: Any) -> None:
+        if warned:
+            warnings.warn("toy runs at NVFP4. Its answers move a little from full precision.", stacklevel=1)
+        listening(host, port, None)
+
+    out = Terminal()
+    monkeypatch.setattr(sys, "stderr", out)
+    monkeypatch.setattr(serve, "run", run)
+    monkeypatch.setattr(serve, "specs", lambda models, precision: [serve.Spec("toy", "toy", "auto")])
+    assert main(["serve", "toy", "--port", "0"]) == 0
+    text = out.getvalue()
+    assert ("\x1b[1A" in text) is not warned  # the cursor goes up to the loading line only when nothing followed it
+    assert "serving at" in text
