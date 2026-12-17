@@ -67,7 +67,8 @@ class Source(Protocol):
 
     @property
     def as_stored(self) -> bool:
-        """Whether it is a quantized build, which loads only as it is stored (never quantized again)."""
+        """Whether every build it holds is quantized (a GGUF file, an Ollama build), so it loads only as it is stored
+        (never quantized again). A folder says so by its quantized matrices (`locate.inspect`, `Decider.load`)."""
         ...
 
     @property

@@ -19,6 +19,10 @@ To run a model below 8 bits, ask for it in one of these ways.
 3. Give the name of a low-bit build that `ippon pull --list` shows, as in `d3-mini:nvfp4`.
 4. Give the folder, Hub id, GGUF file or `ollama://` tag of a low-bit build.
 
+ippon quantizes only a full-precision build. A build that is quantized already, such as an MLX 8-bit build or
+`nemotron:nvfp4`, loads as it is stored. ippon refuses a precision that changes its weights, and names the precisions
+that it runs at.
+
 ```sh
 ippon run kettei-core:q4 request.json
 ```
@@ -137,7 +141,7 @@ execution. The peak at a given context length can be higher. On the `Decider` th
 `details["checkpoint"]` identifies the imported manifest, and `details["formats"]` lists packed modes.
 
 Integrity checks are automatic, so there is no `verify=True` load argument. The separate `ippon verify` command checks
-probabilities. Imported builds refuse precision options that change the weights. You can still select the compute
+probabilities. Imported builds, like every quantized build, refuse precision options that change the weights. You can still select the compute
 precision (`auto`, `fp16`, `bf16`, `fp32`), and result diagnostics report it.
 
 ## Native safetensors metadata

@@ -75,8 +75,9 @@ tokens.
   images through the encoder file beside them.
 - For models that read left to right, a context sent again or grown by one message is cheap, because ippon keeps
   what it has read. Keep a growing state's earlier text exactly as it was, with the new part last. A field after it
-  that changes each time, like a step or stage label, makes the model read most of the state again. Models that read
-  both ways (d1, d3) read a grown or changed context again. An identical request comes from the answer cache for
-  every model.
+  that changes each time, like a step or stage label, makes the model read most of the state again. Put what every
+  request repeats, like a tool catalog, first in the state, under a key that also sorts first (`catalog`, as some
+  creators' code sorts keys), and what changes after it, so that the model reads the catalog once. Models that read both ways (d1, d3) read a grown or changed
+  context again. An identical request comes from the answer cache for every model.
 - Errors are JSON with an `exit_code`. If you get `overloaded` (8) or a 503, retry later and never start a second
   server.

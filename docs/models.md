@@ -347,7 +347,8 @@ the same state. To use it, put `{"decision_attention_layout": "state_sees_no_que
 accuracy mode. On ippon's 25 test requests, NVIDIA's own code changes the top answer of 6 requests between the two
 modes, so compare both modes on your own requests before you change. In this mode a request is refused when the
 state and all its questions together are more than 131,072 tokens, or have more than 1,024 options, as NVIDIA's
-code refuses it.
+code refuses it. `ippon verify nemotron --settings FILE` checks this mode against NVIDIA's own answers in it, which
+ippon ships with the default mode's. A Nemotron request needs a state in both modes, as NVIDIA's code requires.
 
 ## Limits you may meet
 

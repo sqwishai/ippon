@@ -103,6 +103,8 @@ tokenizes on its own. For a state that grows at its end (an agent's conversation
 back to the end of a state that is cut short.
 
 Keep 1 mark per prompt, because every mark costs each recurrent layer a split of its pass and a copy of its state.
+A model that reads left to right and whose every layer is attention also resumes between marks, so its marks matter
+less there.
 `answer()` (the creator's response shape) and `input_tokens()` (its usage count) have defaults. If the creator's
 server reports something else, override them.
 

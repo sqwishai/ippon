@@ -37,8 +37,12 @@
   with every level's probability, and `Answer.expected_level` in Python gives the expected level.
 - Answers are under `answers`; inspect `usage`, optional `truncated`, and `diagnostics` provenance.
 - Ask questions about one state together; use lint to catch ambiguous or overlapping choices.
+- Put what every request repeats (a tool catalog) first in the state, under a key that also sorts first (some
+  creators' code sorts keys), and what changes after it; ippon reuses the shared reading (`diagnostics.kept_tokens`).
+  docs/agents.md#catalog-first-tool-selection
 - Models may refuse unsupported media; image URLs are never fetched.
-- Weight-changing precision options and experimental kernels require explicit selection; memory pressure never
+- Weight-changing precision options and experimental kernels require explicit selection, and a build that is quantized
+  already refuses them; memory pressure never
   substitutes a different model. Bare families can resolve to a published quantized build; use FAMILY:TAG to pin it.
 
 ## Failure handling
