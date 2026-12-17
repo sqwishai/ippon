@@ -13,9 +13,11 @@ import numpy as np
 import pytest
 
 from helpers import assert_mlx_equal
+from ippon import locate
 from ippon.errors import UnsupportedModel
 from ippon.model_dir import ModelDir
 from ippon.quant import JoinedMatrix, JoinedStacked, QuantizedMatrix, Stacked, arrays, concat, mm, rows
+from ippon.quantization import inspect as quantization_formats
 from ippon.weights import Weights
 
 FORMATS = [("mxfp8", 8, 32), ("nvfp4", 4, 16), ("mxfp4", 4, 32)]
@@ -374,3 +376,34 @@ def test_a_modelopt_export_reads_as_mlx_packings_at_its_own_values(tmp_path: Pat
     assert np.array(b.dense(mx.float32)).tolist() == [[1.75] * 32, [2.0**-8, -(2.0**-8)] * 16]
     product = mm(mx.full((1, 32), 8.0, mx.float16), b)  # unscaled, row 0 sums 32 x 448 x 8 = 114,688
     assert np.array(product.astype(mx.float32)).tolist() == [[448.0, 0.0]]
+
+
+def test_a_modelopt_export_passes_the_check_before_loading(tmp_path: Path) -> None:
+    """`ippon pull nemotron:nvfp4` checks a ModelOpt export from its headers before any download: its e4m3 and
+    two-codes-a-byte matrices are checked as the MLX packings they load as, not refused as unknown layouts."""
+    stored = {
+        "classifier.weight": ("U8", (2, 8), bytes(16)),
+        "classifier.weight_scale": ("F8_E4M3", (2, 1), bytes([0x38, 0x40])),
+        "classifier.weight_scale_2": ("F32", (), struct.pack("<f", 0.5)),
+        "classifier.input_scale": ("F32", (), struct.pack("<f", 3.0)),
+    }
+    header, offset = {}, 0
+    for name, (dtype, shape, data) in stored.items():
+        header[name] = {"dtype": dtype, "shape": list(shape), "data_offsets": [offset, offset + len(data)]}
+        offset += len(data)
+    text = json.dumps(header).encode()
+    text += b" " * (-len(text) % 8)
+    blob = b"".join(data for _, _, data in stored.values())
+    (tmp_path / "model.safetensors").write_bytes(struct.pack("<Q", len(text)) + text + blob)
+    layers = {"classifier": {"quant_algo": "NVFP4", "group_size": 16}}
+    quantization = {"quant_method": "modelopt", "quant_algo": "MIXED_PRECISION", "quantized_layers": layers}
+    config = {
+        "model_type": "bert",
+        "architectures": ["BertForSequenceClassification"],
+        "id2label": {"0": "no", "1": "yes"},
+    }
+    (tmp_path / "config.json").write_text(json.dumps({**config, "quantization_config": quantization}))
+    (tmp_path / "tokenizer.json").write_text("{}")
+
+    found = locate.inspect(str(tmp_path), metadata_only=True)
+    assert quantization_formats(found.stored, found.directory.quantization) == {"nvfp4": 1}

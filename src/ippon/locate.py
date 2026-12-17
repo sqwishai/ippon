@@ -31,6 +31,7 @@ from .gguf import source as gguf_source
 from .gguf.header import Header, read_header
 from .hub import Download
 from .model_dir import BASE_FILES, SETTINGS, Listing, ModelDir, config_of
+from .modelopt import configured, headers
 from .quantization import get as get_precision
 from .safetensors import Tensor, tensors
 
@@ -196,6 +197,8 @@ def inspect(model: str, adapter: str | None = None, *, metadata_only: bool = Fal
         creator = pinned
     found.validate(directory)
     _refuse_activation_quantized(directory)
+    if configured(directory.config) is not None:  # a ModelOpt export: checked as the MLX packings it loads as
+        stored = headers(stored, directory.quantization)
     base = found.base(directory)
     if base is not None:  # a LoRA: its base's weights are read too
         planned.append(Download(f"{base[0]}@{base[1]}", BASE_FILES))
