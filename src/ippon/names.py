@@ -387,6 +387,16 @@ def reference(model: str | Path) -> Path | None:
     return reference_file(named.build.reference) if named and named.build.reference else None
 
 
+def layout_references(model: str | Path) -> dict[str, Path]:
+    """The references of the named build `model` in its other attention layouts (verified.py's `layouts`), by
+    layout; none for a model ippon names none for."""
+    if not isinstance(model, str):
+        return {}
+    named = find(model)[0] if is_name(model) else of_load(model)
+    found = {layout: reference_file(file) for layout, file in named.build.layouts} if named else {}
+    return {layout: path for layout, path in found.items() if path is not None}
+
+
 def reference_file(file: str) -> Path | None:
     """A reference file by its path under references/, from the wheel or a checkout; None where neither has it."""
     return next((root / file for root in REFERENCES if (root / file).is_file()), None)

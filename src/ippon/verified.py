@@ -107,6 +107,9 @@ class Build:
     # the file under references/ its answers were checked against (the creator's, for text), shipped in the wheel so
     # `ippon verify NAME` checks it on any Mac without a clone; "" for a build with none
     reference: str = ""
+    # its references in the attention layouts a setting chooses besides decision.json's (decision_attention_layout),
+    # each (layout, file under references/), shipped too: `ippon verify NAME` checks the one the model loads in
+    layouts: tuple[tuple[str, str], ...] = ()
     # a build past the bound: the largest distance of its answers from the creator's fp32 ones, as recorded (`ippon
     # suite` takes a verify within 10% of it as matching the record)
     distance: float | None = None
@@ -665,6 +668,7 @@ MODELS = (
                 "0.0055, bound 0.021 (bf16 0.031, past it)",
                 name="nemotron:bf16",
                 reference="nemotron/decision-8b.json.gz",
+                layouts=(("state_sees_no_questions", "nemotron/decision-8b-throughput.json.gz"),),
             ),
             Build(
                 "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4@ef1a265d1bb1cf78685ef48cf249a9e3e0b28535",

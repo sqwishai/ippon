@@ -59,10 +59,11 @@ class BuildHook(BuildHookInterface):
             shutil.rmtree(self._dir, ignore_errors=True)
 
     def _references(self) -> list[str]:
-        """The `reference` files of verified.py's builds. The catalog needs only the standard library, so it runs
-        here without importing ippon, whose dependencies a build doesn't have."""
+        """The `reference` and `layouts` files of verified.py's builds. The catalog needs only the standard library,
+        so it runs here without importing ippon, whose dependencies a build doesn't have."""
         catalog = runpy.run_path(str(Path(self.root) / "src/ippon/verified.py"))
-        return sorted({build.reference for build in catalog["BUILDS"] if build.reference})
+        found = {build.reference for build in catalog["BUILDS"] if build.reference}
+        return sorted(found | {file for build in catalog["BUILDS"] for _, file in build.layouts})
 
     def _native(self) -> Path:
         """Builds the library and the hook; the directory they are in."""

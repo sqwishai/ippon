@@ -919,7 +919,8 @@ def _verify(args: argparse.Namespace) -> int:
                 f"{args.model} has no reference ippon ships: give one with --reference (or use --invariance or "
                 "--against, with --requests)"
             )
-        report = verify_model(args.model, shipped, **load_options(args))
+        layouts = None if args.reference else names.layout_references(args.model)
+        report = verify_model(args.model, shipped, layouts=layouts, **load_options(args))
     print(json.dumps(report.to_json(), indent=2) if args.json else report.text())
     return 0 if report.passed else 1
 

@@ -268,19 +268,33 @@ class Report:
         )
 
 
-def verify_model(model: str, reference: str | Path, **load: Any) -> Report:
+def verify_model(
+    model: str, reference: str | Path, *, layouts: Mapping[str, Path] | None = None, **load: Any
+) -> Report:
     """Run every request of a reference file through `model` and compare tokens, probabilities and token counts;
     a tokens-only reference (no probabilities) checks the prompts and their count without running the model.
-    `load` are `Decider.load`'s options (precision, profile, switches, chunk, ...)."""
+    `layouts` are references by attention layout (names.layout_references), one of which replaces `reference` when
+    the model loads in its layout; a reference made in another layout than the model loads in is refused. `load` are
+    `Decider.load`'s options (precision, profile, switches, chunk, ...)."""
     ref = load_reference(reference)
-    media = media_files(reference, ref)
-    image_token = ref.get("media_format", {}).get("image_token")
-    audio_token = ref.get("media_format", {}).get("audio_token")
-    video_token = ref.get("media_format", {}).get("video_token")
     tokens_only = all("probabilities" not in case for case in ref["requests"])
-    bound = float(ref.get("bound", BOUND))
     reports = []
     with Decider.load(model, **({"pin_memory": False} | load | {"warm_up": not tokens_only})) as decider:
+        layout = decider.details.get("attention_layout")
+        chosen = (layouts or {}).get(layout) if layout is not None else None
+        if chosen is not None:
+            reference, ref = chosen, load_reference(chosen)
+        made = ref.get("maker", {}).get("layout")
+        if layout is not None and made is not None and made != layout:
+            raise InvalidRequest(
+                f"{model} loads in the {layout} layout and {Path(reference).name} was made in {made}: verify it "
+                f"against a reference made in {layout} (--reference)"
+            )
+        media = media_files(reference, ref)
+        image_token = ref.get("media_format", {}).get("image_token")
+        audio_token = ref.get("media_format", {}).get("audio_token")
+        video_token = ref.get("media_format", {}).get("video_token")
+        bound = float(ref.get("bound", BOUND))
         checkpoint = decider.details.get("checkpoint")
         same_checkpoint = ref.get("reference_kind") in ("serving", "checkpoint_dequantized")
         if same_checkpoint and checkpoint and ref.get("model", {}).get("revision") != checkpoint:

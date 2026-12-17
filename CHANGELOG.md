@@ -6,6 +6,10 @@
   that is quantized already (`nemotron:nvfp4`, an MLX 8-bit build) loaded its stored weights and reported the precision
   asked for. ippon now refuses it and names the precisions it runs at, and `ippon pull --dry-run` no longer lists sizes
   for precisions such a build cannot load at.
+- **`ippon verify nemotron` checks throughput mode against its own reference** - with
+  `decision_attention_layout` set to `state_sees_no_questions`, verify compared the answers with the default mode's
+  reference and reported a large miss (0.717). It now checks them against NVIDIA's throughput-mode reference, which
+  the wheel ships too (0.0032, bound 0.025), and refuses a reference made in another mode than the model loads in.
 
 ## 0.3.9 (17 December 2026)
 
