@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.9 (17 December 2026)
+
 - **A fresh install works again** - tokenizers 1.0, released on 15 December, rewrote the API ippon reads every
   model's tokenizer through, so a new install of 0.3.8 failed on every model. ippon now asks for tokenizers below 1.0.
 - **`ippon pull nemotron:nvfp4` and `ippon serve nemotron:nvfp4` work** - 0.3.8 refused NVIDIA's NVFP4 build before
