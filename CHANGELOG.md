@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`ippon pull nemotron:nvfp4` and `ippon serve nemotron:nvfp4` work** - 0.3.8 refused NVIDIA's NVFP4 build before
+  loading it ("unsupported packed layout F8_E4M3"), because the check before a download or load read the export's
+  NVFP4 and FP8 matrices as they are stored rather than as the MLX packings they load as.
+
 ## 0.3.8 (15 December 2026)
 
 - **Nemotron 3.5 Decision 8B** - NVIDIA's 8B decision model (`ippon pull nemotron`, and `nemotron:q8` at 8 bits),
