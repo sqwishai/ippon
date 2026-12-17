@@ -210,6 +210,23 @@ def test_kept_prefixes_give_the_hidden_states_of_fresh_reads(tmp_path: Path, fam
             close(got, whole(m, prompt))
     assert store.stats.hits >= 2
 
+    # Two catalogs with the same introduction, then a new query for the first one. The first
+    # difference falls before any saved state. A recurrent layer must read from the start.
+    catalog = tokens(173, 31)
+    other = catalog[:139] + tokens(34, 32)
+    # The last request is too short to leave enough fresh rows for the same matrix operations.
+    cases = [(catalog, 530, 0), (other, 530, 139), (catalog, 530, 173), (catalog, 15, 0)]
+    for i, (tools, length, shared) in enumerate(cases):
+        state = [*tools, 10 + i, *tokens(length, 40 + i)]
+        prompt = questions(state, marks=(len(state),))[0]
+        current = plan([prompt])
+        expected = shared if m.attention_share == 1 else 0
+        assert store.resumable(current.prefix) == expected
+        before = store.stats.tokens_reused
+        (got,) = run(m, current, prefixes=store)
+        assert store.stats.tokens_reused - before == expected
+        close(got, whole(m, prompt))
+
 
 @pytest.mark.parametrize("family", list(EVERY))
 def test_a_batch_matches_reading_every_prompt_alone(tmp_path: Path, family: str) -> None:

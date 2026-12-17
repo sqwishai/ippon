@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A tool catalog sent before each new request is read once** - on a model that reads causally with attention
+  layers only, a request now resumes inside an earlier reading, not only at the positions ippon saved, and reads
+  enough tokens again after the cut that every probability stays the same. With API-Bank's 53 tools first in the state
+  and a new dialogue each call, Kettei Dot answers in 98 ms instead of 363 ms and Kettei Core in 332 ms instead of
+  1,298 ms (M5 Pro). [Catalog-first tool selection](docs/agents.md#catalog-first-tool-selection) shows how to lay a
+  request out for it.
 - **A quantized build is never reported at a precision it does not run at** - `--precision q8` or `q4` on a build
   that is quantized already (`nemotron:nvfp4`, an MLX 8-bit build) loaded its stored weights and reported the precision
   asked for. ippon now refuses it and names the precisions it runs at, and `ippon pull --dry-run` no longer lists sizes

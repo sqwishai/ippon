@@ -41,6 +41,7 @@ from contextvars import ContextVar
 import mlx.core as mx
 
 from .arch.base import Backbone, Cache
+from .arch.cache import HybridCache
 from .errors import DecisionError, out_of_memory
 from .options import Strategy
 from .plan import DEFAULT_CHUNK, Plan, Prompt, Tail, chunks
@@ -322,7 +323,10 @@ def from_prefix(backbone: Backbone, plan: Plan, chunk: int, prefixes: Prefixes |
         for at in sorted({done + m for m in ahead or () if m} | {p for p in cache.kept if done < p <= len(prefix)}):
             marks[at] = cache.checkpoint(at)
         # a later request is likely to share the prefix up to its last mark (the state's end), not past it
-        prefixes.keep(prefix, cache, marks, prefix_rows, list(inherited), max(plan.marks, default=None))
+        minimum = cache.minimum_tail(backbone.ops, chunk) if isinstance(cache, HybridCache) else None
+        prefixes.keep(
+            prefix, cache, marks, prefix_rows, list(inherited), max(plan.marks, default=None), minimum_tail=minimum
+        )
     return hidden
 
 

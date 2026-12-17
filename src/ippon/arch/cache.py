@@ -23,9 +23,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import mlx.core as mx
+
+from ..kernels import attention
+
+if TYPE_CHECKING:
+    from .ops import Ops
 
 
 @dataclass
@@ -82,6 +87,12 @@ class Keys:
 
     length: int
     layers: tuple[tuple[mx.array, mx.array] | None, ...]
+
+    def checkpoint(self, at: int) -> Checkpoint:
+        """An attention-only prefix with ordinary positions needs just its length to resume."""
+        assert all(kv is not None for kv in self.layers)
+        assert 0 <= at <= self.length
+        return Checkpoint(at, (None,) * len(self.layers))
 
     @property
     def nbytes(self) -> int:
@@ -155,6 +166,23 @@ class HybridCache:
         )
         mx.async_eval([a for kv in layers if kv is not None for a in kv])  # type: ignore[no-untyped-call]
         return Keys(n, layers)
+
+    def minimum_tail(self, ops: Ops, chunk: int) -> int | None:
+        """Rows to leave fresh after a cut between marks. None requires an actual checkpoint."""
+        if self.offsets or any(isinstance(layer, Recurrent) for layer in self.layers):
+            return None  # keys alone cannot recover a position shift or recurrent state
+        if not ops.mlx_fitted:
+            return None  # the row thresholds are specific to the measured version of MLX
+        # A small matrix pass rounds differently (M5 Pro, Kettei Dot, 55 to 329 rows: up to 0.0044).
+        minimum = 512
+        # At head size 256, MLX on older chips fuses only self-attention from an empty cache.
+        # On M5 Pro, dropping below its fused path moved Gemma 3 270M probabilities by 0.0077.
+        if any(isinstance(layer, Attention) and layer.k.shape[-1] == attention.HEAD for layer in self.layers):
+            if not ops.mlx_nax:
+                return None
+            minimum = attention.NAX_ROWS
+        # A custom chunk size can leave a last pass as short as a quarter chunk (plan.chunks).
+        return minimum if chunk // 4 >= minimum else None
 
     def restore(self, keys: Keys, checkpoint: Checkpoint) -> None:
         """Continue an empty cache from a kept prefix, at the checkpoint's position: the keys and values before it

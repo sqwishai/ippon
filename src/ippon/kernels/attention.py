@@ -23,6 +23,7 @@ from __future__ import annotations
 import mlx.core as mx
 
 HEAD = 256
+NAX_ROWS = 1024  # minimum query rows for MLX's fused masked attention at this head size
 QUERY_ROWS = 128
 VECTOR_ROWS = 8
 # attention=bounded reads in query blocks only from this many bytes of scores (`score_bytes`), 4,096 tokens of 16 query
@@ -71,7 +72,7 @@ def mlx_fuses(q: mx.array, k: mx.array, mask: mx.array | str | None, nax: bool) 
     if q.shape[2] <= VECTOR_ROWS:  # its vector kernel
         return True
     if nax:
-        return q.shape[2] >= 1024 and isinstance(mask, (str, mx.array))
+        return q.shape[2] >= NAX_ROWS and isinstance(mask, (str, mx.array))
     return isinstance(mask, str) and q.shape[2] >= 2048 and q.shape[2] == k.shape[2]
 
 

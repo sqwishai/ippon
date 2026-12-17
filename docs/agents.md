@@ -226,6 +226,42 @@ catch-all choices. Examine `truncated` in responses. If ippon must not cut input
 `--truncation error`. The selected build must support the media you send, and ippon does not fetch image URLs.
 `diagnostics` identifies the actual build and execution path.
 
+## Catalog-first tool selection
+
+When many requests choose from the same tools, put the long descriptions first. Keep the catalog in a stable
+order and send the current request after it. Give the model every eligible tool name as a choice. Use the same
+loaded model for successive requests.
+
+For a new router, try keeping the catalog in `state` and putting the changing request in the question. This also
+gives models that can reuse only a complete state a chance to reuse it.
+
+```python
+from ippon import Choice, Decider
+
+tools = {
+    "search_issues": "Find existing issues by keyword, author or label.",
+    "list_reviews": "List the reviews and approvals on a pull request.",
+    "none": "No available tool handles this request.",
+}
+with Decider.load("kettei-dot") as model:
+    for message in ["Find issues about timeouts", "Who approved pull request 42?"]:
+        result = model.decide(
+            state={"tools": tools},
+            questions={"tool": Choice(f"Which tool handles this request?\n{message}", list(tools))},
+        )
+        print(result["tool"].top, result.kept_tokens, result.repeat)
+```
+
+If your state already looks like `{"tools": tools, "message": message}`, keep it. On supported causal models
+ippon can reuse the start of a long state even when its last field changes. If the message comes first, the
+model may interpret the same tool descriptions differently on every call. ippon preserves the order you send.
+Before changing an existing layout, compare both versions on labeled requests, including close calls.
+
+The first call fills the cache. On subsequent calls, check `kept_tokens` with different messages and
+`repeat` false. Over HTTP, request `?diagnostics=1` on the same server. Send the full catalog each time, including
+any edits. A short catalog, a model that reads the whole input both ways, or a cache eviction can mean little or
+no reuse. See [how ippon keeps prefixes](architecture.md#kept-prefixes-prefixespy).
+
 ## Agents that call decision models themselves
 
 Some agents ask a decision model from their own scripts, plugins or routing. Point them at a running server. The

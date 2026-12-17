@@ -417,11 +417,21 @@ A mark splits the recurrence inside the pass, and it never splits the pass. Each
 mark costs every recurrent layer a split and a copy of its state. A request that resumes from a mark reads the few
 tokens after it again.
 
-A later request can resume when its prefix starts with the same tokens up to one of those positions. It copies the
-keys and values before that position and reads on from there. A hybrid model has a recurrent state only where ippon
-saved it, so only those positions can be resumed from. Beyond a budget, entries go least recently used first. The
-budget is 1/16 of memory, at most 4 GB, and `Decider.load(..., prefix_budget=0)` or `--prefix-budget 0` turns it off.
-Non-causal models keep nothing.
+A later request can resume at a saved position when every token before it matches. A hybrid model needs the
+recurrent state saved there. A model that reads the state both ways as a block needs an exact match for that
+whole block. A model that reads the entire prompt both ways keeps nothing.
+
+With causal attention alone and ordinary token positions, ippon can also resume between saved positions.
+It looks up the first 128 tokens, then compares token IDs from the start to find the longest safe match.
+It leaves at least 512 or 1,024 prefix tokens to read after a new cut to avoid switching to smaller operations
+that round differently. ippon sticks to saved positions on unmeasured MLX versions, with smaller chunks
+that can leave too few rows, or where the chip cannot keep the same attention path.
+An existing saved position can still give more reuse. This helps when a long
+[tool catalog](agents.md#catalog-first-tool-selection) precedes a changing message in the same state.
+
+ippon copies the keys and values up to the chosen position and reads on from there. Beyond a budget, entries go
+least recently used first. The budget is 1/16 of memory, at most 4 GB. `Decider.load(..., prefix_budget=0)` or
+`--prefix-budget 0` turns it off.
 
 A head that reads every position, such as Clef's, also needs the final hidden states of the prefix. So a lone
 prompt's plan can end its prefix at the last mark of the state, even past readouts, because readouts count back from

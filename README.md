@@ -273,6 +273,10 @@ keeps its answers by default. It returns the answer the model gave the first tim
 does not sample. Agents send the same request many times, so the saving adds up. To turn the answer cache off, use
 `--answer-cache 0`.
 
+For agents that route requests across many tools, see
+[catalog-first tool selection](docs/agents.md#catalog-first-tool-selection). Keep the descriptions stable
+across calls so the model can reuse their reading.
+
 `ippon skills` teaches your agent when a decision model is worth asking, and [Agents](docs/agents.md) covers Cursor
 and other MCP hosts.
 
