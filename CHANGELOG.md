@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.10 (17 December 2026)
+
 - **A tool catalog sent before each new request is read once** - on a model that reads causally with attention
   layers only, a request now resumes inside an earlier reading, not only at the positions ippon saved, and reads
   enough tokens again after the cut that every probability stays the same. With API-Bank's 53 tools first in the state
