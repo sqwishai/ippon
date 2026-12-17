@@ -29,4 +29,9 @@ def test_prompts_refusals_and_counts_are_the_checkpoints() -> None:
     for case in refused:
         with pytest.raises(InvalidRequest):
             fmt.render(parse_request(case["request"]))
+    asked = found["requests"][0]["request"]
+    with pytest.raises(InvalidRequest, match="needs one"):  # the checkpoint refuses a request without a state
+        fmt.render(parse_request({k: v for k, v in asked.items() if k != "state"}))
+    # and takes the empty assets System One's HTTP schema sends with a text request
+    assert fmt.render(parse_request({**asked, "assets": {}})) == fmt.render(parse_request(asked))
     renderings(fmt, [c for c in found["requests"] if "error" not in c], 25)

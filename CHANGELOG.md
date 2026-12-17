@@ -10,6 +10,9 @@
   `decision_attention_layout` set to `state_sees_no_questions`, verify compared the answers with the default mode's
   reference and reported a large miss (0.717). It now checks them against NVIDIA's throughput-mode reference, which
   the wheel ships too (0.0032, bound 0.025), and refuses a reference made in another mode than the model loads in.
+- **Requests in NVIDIA's System One format work** - a request with an empty `assets` object, which that format
+  sends with text, was refused as an unknown field. Nemotron now refuses a request without a state, as NVIDIA's code
+  does, so it never answers questions with nothing to decide about.
 
 ## 0.3.9 (17 December 2026)
 

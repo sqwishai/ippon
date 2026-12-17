@@ -87,6 +87,7 @@ def test_each_question_type_is_parsed_in_the_callers_order() -> None:
         ({"questions": {"q": {"type": "noul"}}, "images": "aGk="}, "list of base64"),
         ({"questions": {"q": {"type": "noul"}}, "images": ["https://example.com/a.png"]}, r"images\[0\]: URLs"),
         ({"questions": {"q": {"type": "noul"}}, "temperature": 1}, "unknown field"),
+        ({"questions": {"q": {"type": "noul"}}, "assets": {"a.png": "aGk="}}, "'assets' may only be empty"),
         ({"state": 3, "questions": {"q": {"type": "noul"}}}, "'state'"),
         ({"questions": {"q": {"type": "maybe"}}}, "'type'"),
         ({"questions": {"q": {"type": "noul", "weight": 2}}}, "unknown field"),

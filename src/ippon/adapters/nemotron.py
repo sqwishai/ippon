@@ -147,6 +147,8 @@ class NemotronFormat(FormatBase):
         """What the checkpoint's code refuses (decision_utils._questions)."""
         if request.images or request.audio or request.videos:
             raise InvalidRequest("this model reads text: a request without images, audio or videos")
+        if request.state is None:
+            raise InvalidRequest("this model decides about a state: a request needs one")
         if not 1 <= len(request.questions) <= self.max_questions:
             raise InvalidRequest(f"this model takes 1 to {self.max_questions} questions a request")
         for question in request.questions:

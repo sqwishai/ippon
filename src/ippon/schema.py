@@ -272,7 +272,10 @@ def parse_request(body: object) -> Request:
     if not isinstance(body, Mapping):
         raise InvalidRequest("a request is a JSON object")
     for key in body:
-        if key not in _REQUEST_FIELDS:
+        if key == "assets":  # System One's HTTP schema sends assets={} with a text request, as NVIDIA's code accepts
+            if body[key] != {}:
+                raise InvalidRequest("'assets' may only be empty: send media in 'images', 'audio', 'videos' or 'files'")
+        elif key not in _REQUEST_FIELDS:
             raise InvalidRequest(_unknown(key, _REQUEST_FIELDS, "a request"))
     model = body.get("model")
     if model is not None and not isinstance(model, str):
