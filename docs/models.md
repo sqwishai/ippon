@@ -24,7 +24,7 @@ the creator's code gives on the [standard requests](../references/requests/stand
 | `jaredpalmer/kev` | jaredpalmer/kev-4b and kev-9b (Qwen3.5 bases), text | Qwen3.5 with a LoRA adapter and a pointer head | the state read once, every question its own causal row after it | answers 0.0023 and 0.0027 from fp32 (bounds 0.010, 0.011) |
 
 Sqwish Labs' Kettei Core and Kettei Dot run on ippon. Both have verified prompts on 20 accepted requests. Their answers
-differ from the SDK's fp32 by at most 0.0067 and 0.0026 (bounds 0.037 and 0.032).
+differ from the SDK's fp32 by at most 0.0109 and 0.0048 (bounds 0.037 and 0.032).
 
 Quantized MLX builds load as they are, such as the community build mlx-community/clef-flash-8bit (its packed weights
 and Qwen3.5's norm weights stored as 1 + w). ippon checks it against the runtime it was published for, in fp32 on its
@@ -310,7 +310,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `Sqwish/Kettei-Core@5a9821633c8bb15b92b677d368083ec04720d164` | 10.1 GB (bf16) | verified (0.0067, bound 0.037 (bf16 0.045, past it)) |
+| `Sqwish/Kettei-Core@5a9821633c8bb15b92b677d368083ec04720d164` | 10.1 GB (bf16) | verified (0.0109, bound 0.037 (bf16 0.045, past it)) |
 
 ### Kettei Dot
 
@@ -319,7 +319,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `Sqwish/Kettei-Dot@a8ef982f8736cbac710899810f87bb53668be6d1` | 2.2 GB (bf16) | verified (0.0026, bound 0.032) |
+| `Sqwish/Kettei-Dot@a8ef982f8736cbac710899810f87bb53668be6d1` | 2.2 GB (bf16) | verified (0.0048, bound 0.032) |
 <!-- /builds -->
 
 ```python
