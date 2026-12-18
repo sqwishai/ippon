@@ -184,8 +184,9 @@ def fetch(model: str, patterns: Sequence[str]) -> Path:
                 )
             )
             # NEVER drops every pickle, so one an adapter names exactly comes on its own, at the snapshot's commit,
-            # where the repository has one: the probe asks for every adapter's, and a model has only its own
-            for name in (p for p in patterns if p in safe):
+            # where the repository has one: the probe asks for every adapter's, and a model has only its own. Offline
+            # the snapshot's folder already holds any that was downloaded, and asking for the rest would fail the load
+            for name in (p for p in patterns if p in safe and not constants.HF_HUB_OFFLINE):
                 with suppress(RemoteEntryNotFoundError):
                     hf_hub_download(repo, name, revision=path.name)
     except DecisionError:

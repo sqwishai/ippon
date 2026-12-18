@@ -398,11 +398,12 @@ def test_transfer_preserves_partial_and_resumes_the_exact_http_range(
         assert not partial.exists()
         assert events[-1].phase == "complete"
         assert events[-1].done == len(data)
-        # Pull records the weights' manifest; a later offline load first asks for configs with other patterns.
+        # Pull records the weights' manifest; a later offline load first asks for its probe, with other patterns and
+        # an adapter's pickle (Kev's head.pt) the repository doesn't hold.
         monkeypatch.setenv("IPPON_CACHE", str(tmp_path / "cache"))
         hub.record_download("org/model", ("*.safetensors",), folder)
         monkeypatch.setattr(constants, "HF_HUB_OFFLINE", True)
-        assert hub.fetch("org/model", ("*.json",)) == folder
+        assert hub.fetch("org/model", hub.probe()) == folder
     finally:
         server.shutdown()
         server.server_close()
