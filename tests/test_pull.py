@@ -430,9 +430,12 @@ def test_a_renamed_repository_downloads_under_the_name_it_was_asked_by(monkeypat
     assert downloads.info("org/old-name@" + "7ac669b8" * 5).id == "org/old-name"
 
 
-def test_no_network_is_a_failed_download_never_a_model_ippon_cant_run(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_network_is_a_failed_download_never_a_model_ippon_cant_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """An agent reads unsupported_model (exit 4) as "take another build": only the Hub's own answer that the repository
     isn't there may say it, and a connection that failed is download_failed (exit 13), to run again."""
+    from huggingface_hub import constants
 
     def failing(error: Exception) -> Any:
         def model_info(self: Any, repo: str, **kw: Any) -> Any:
@@ -443,6 +446,21 @@ def test_no_network_is_a_failed_download_never_a_model_ippon_cant_run(monkeypatc
     monkeypatch.setattr(huggingface_hub.HfApi, "model_info", failing(httpx2.ConnectError("no route to host")))
     with pytest.raises(DownloadFailed, match="run the command again"):
         downloads.info("org/model")
+    # A pull the network cut short left an AutoTrust decider's configs and none of its weights, and its adapter matches
+    # by a weights file (head.safetensors): the next pull without the Hub is to run again, as huggingface_hub answers a
+    # failed connection with the snapshot's folder, whatever it holds.
+    monkeypatch.setattr(constants, "HF_HUB_CACHE", str(tmp_path / "hub"))
+    monkeypatch.setattr(constants, "HF_HUB_OFFLINE", False)
+    monkeypatch.setenv("IPPON_CACHE", str(tmp_path / "cache"))
+    snapshot = tmp_path / "hub" / "models--autotrust--decider" / "snapshots" / ("7ac669b8" * 5)
+    snapshot.mkdir(parents=True)
+    (snapshot / "config.json").write_text('{"model_type": "qwen3_5_text", "architectures": ["Qwen3_5ForCausalLM"]}')
+    (snapshot / "judge_config.json").write_text('{"slots": {"verbalizers": []}}')
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", lambda *a, **k: str(snapshot))
+    absent = httpx2.Response(404, request=httpx2.Request("GET", "https://huggingface.co/autotrust/decider/head.pt"))
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", failing(RemoteEntryNotFoundError("no", response=absent)))
+    with pytest.raises(DownloadFailed, match="run the command again"):
+        pull.prepare(f"autotrust/decider@{snapshot.name}")
     missing = httpx2.Response(404, request=httpx2.Request("GET", "https://huggingface.co/api/models/org/model"))
     monkeypatch.setattr(huggingface_hub.HfApi, "model_info", failing(RepositoryNotFoundError("gone", response=missing)))
     with pytest.raises(ModelNotFound) as refused:

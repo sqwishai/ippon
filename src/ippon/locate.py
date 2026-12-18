@@ -183,6 +183,10 @@ def inspect(model: str, adapter: str | None = None, *, metadata_only: bool = Fal
                 directory = _listed(text)
                 small = directory.path
             except DownloadFailed:  # no Hub: a complete download already here answers, as an offline load reads it
+                # A partial one is to run again: its folder lacks the weights an adapter may match by (AutoTrust's
+                # head.safetensors), so reading it would answer that no adapter matches
+                if hub.downloaded_weights(text) is None:
+                    raise
                 small = hub.fetch(text, hub.probe())
                 directory = ModelDir.open(small)
         else:
