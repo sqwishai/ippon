@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 (19 December 2026)
+
 ippon runs on MLX 0.33.0. Every build answers within the accuracy [accuracy.md](docs/accuracy.md) lists for it, as
 fast as with ippon 0.3.10 or faster, and a sliding-window model reads a 4,000-word state up to 11% faster.
 
