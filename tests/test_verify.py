@@ -3,12 +3,14 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from ippon.errors import InvalidRequest
 from ippon.verify import Report, RequestReport, compare, load_reference, verify_model
 from test_generic_adapters import ids, qwen3_classifier
 
@@ -124,7 +126,8 @@ def test_the_report_needs_every_request_within_bound_and_top() -> None:
 
 def test_a_tokens_only_reference_checks_prompts_counts_and_refusals_on_a_checkpoint(tmp_path: Path) -> None:
     """Each request's prompt and its count against the creator's, without running the model; a request the creator's
-    code refuses matches only when ippon refuses it too. A media reference's text-only request reads as it is."""
+    code refuses matches only when ippon refuses it too. A media reference's text-only request reads as it is, and
+    a model that takes no images refuses a request with one."""
     qwen3_classifier(tmp_path)
     choice = {"type": "choice", "criteria": ["support", "billing"]}
     unlabelled = {"type": "noul", "instructions": "Is it about money?"}  # names none of the model's labels
@@ -151,3 +154,12 @@ def test_a_tokens_only_reference_checks_prompts_counts_and_refusals_on_a_checkpo
     }
     assert [f.split(":")[0] for f in report.failures] == ["other", "counted", "answered", "answered"]
     assert report.text().startswith(f"{tmp_path}: 5 requests, prompt tokens and counts only")
+    (tmp_path / "media").mkdir()
+    (tmp_path / "media" / "a.png").write_bytes(png := b"\x89PNG\r\n\x1a\n")
+    pictured = {"state": "w1", "questions": {"c": choice}, "images": ["a.png"]}
+    media = [{"name": "a.png", "sha256": sha256(png).hexdigest()}]
+    case = {"name": "pictured", "request": pictured, "media": media, "prompts": [ids("w1")]}
+    media_format = {"image_token": 63, "directory": "media"}
+    reference.write_text(json.dumps({"schema": "ippon-reference/1", "media_format": media_format, "requests": [case]}))
+    with pytest.raises(InvalidRequest, match=r"images: .* takes text only"):  # a text-only model refuses its images
+        verify_model(str(tmp_path), reference, precision="fp32", keep_awake=None)

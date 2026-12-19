@@ -310,6 +310,7 @@ def verify_model(
                     else:
                         reports.append(RequestReport(case["name"], False, None, False))
                     continue
+                decider.check_media(request)  # the format reads only the media it takes
                 rendering = decider.format.render(request)
                 # a media reference names the creator's image token (and audio and video tokens): its prompts are the
                 # whole prompt with that token where the placeholders (arch/common) are, the clip's rows' the audio

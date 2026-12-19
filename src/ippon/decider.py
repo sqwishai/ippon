@@ -593,9 +593,10 @@ class Decider:
             "truncated": [c.to_json() for c in rendering.cuts],
         }
 
-    def _render(self, request: Request) -> Rendering:
+    def check_media(self, request: Request) -> None:
+        """InvalidRequest when `request` holds media this model doesn't take: images, an audio clip, a spoken
+        question or videos (`Format.media`)."""
         taken = self.format.media
-        check_anchors(request, self.format.anchors)
         spoken = any(q.spoken is not None for q in request.questions)
         given_media = (
             ("images", request.images),
@@ -607,6 +608,10 @@ class Decider:
             if given and kind not in taken:
                 who = self.name or self.adapter
                 raise InvalidRequest(f"{kind}: {who} takes {', '.join(sorted(taken)) or 'text only'}")
+
+    def _render(self, request: Request) -> Rendering:
+        check_anchors(request, self.format.anchors)
+        self.check_media(request)
         check_images(request.images)
         for q in request.questions:
             most = self.format.most_options(q.type)
