@@ -1753,8 +1753,8 @@ def readme_headline(report: dict) -> str:
         )
     machine = report["machine"]
     paragraphs.append(
-        f"Every result here was measured on an {machine['chip']} with {machine['memory_bytes'] / 2**30:g} GB, "
-        f"macOS {machine['macos']} and MLX {report['mlx']}."
+        f"Every result here was measured on an {machine['chip']} with {machine['memory_bytes'] / 2**30:g} GB and "
+        f"macOS {machine['macos']}."
     )
     text = " ".join(paragraphs)
     if lead:
@@ -1780,9 +1780,9 @@ def alone_title(report: dict) -> str:
 
 
 def setting(record: dict) -> str:
-    """The Mac and MLX that this record's own selected campaign ran on."""
+    """The Mac that this record's own selected campaign ran on."""
     machine = record["machine"]
-    return f"{machine['chip']}, {machine['memory_bytes'] / 2**30:g} GiB, macOS {machine['macos']}, MLX {record['mlx']}"
+    return f"{machine['chip']}, {machine['memory_bytes'] / 2**30:g} GiB, macOS {machine['macos']}"
 
 
 def measurement_note(record: dict) -> str:
