@@ -205,6 +205,21 @@ def mask(r: Rows, causal: bool, window: int | None = None) -> mx.array | str | N
     return r.masks[key]
 
 
+def native_window(r: Rows, causal: bool, window: int, keys: int, read: Read | None) -> bool:
+    """Whether a windowed layer reads pass `r` by MLX's own windowed attention (`Ops.attention`'s `window`), which
+    sees the keys `mask` gives: the keys are the cache and the pass's rows in order, the queries are those rows or
+    their last ones (MLX aligns the queries with the last keys), and no mask but a causal one applies. A pass no two
+    of whose positions are farther apart than the window keeps `mask`'s plain one."""
+    return (
+        r.start + r.n - 1 > window
+        and not r.is_branch
+        and not r.padded
+        and (causal or r.groups is None)
+        and keys == r.start + r.n
+        and (read is None or (read.size > 0 and read.suffix(r.n)))
+    )
+
+
 def _mask(r: Rows, causal: bool) -> mx.array | str | None:
     if r.groups is not None and not causal:  # set prompts: the state reads every token, a question the state, itself
         state = r.groups < 0
@@ -241,6 +256,9 @@ def attend(
     if window is not None and keys.shape[2] == n and banded_pass(r, window):
         o = banded(q, keys, values, r, causal, window, scale, ops)
         return (o if read is None else read.take(o, axis=2)).transpose(0, 2, 1, 3)
+    if window is not None and ops.mlx_fitted and native_window(r, causal, window, keys.shape[2], read):
+        q = q if read is None else read.take(q, axis=2)
+        return ops.attention(q, keys, values, scale, "causal" if causal else None, window).transpose(0, 2, 1, 3)
     m = mask(r, causal, window)
     if read is None and r.is_branch and r.head and causal and (window is None or r.start + n - 1 <= window):
         # a branch's head (the prefix's last rows) reads causally, on MLX's fused attention (its rows are the last

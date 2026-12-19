@@ -8,8 +8,8 @@ MLX's own matmuls, which are the reference path.
 
 ## Why the choice matters
 
-The MLX 0.32.4 baseline uses a fixed tile for each shape, which is 64 × 128 output values per threadgroup for an M5
-dense matmul. A decision request multiplies a few dozen to a few thousand rows by each matrix. At a few hundred rows,
+MLX's own matmul uses a fixed tile for each shape, which is 64 × 128 output values per
+threadgroup for an M5 Pro dense matmul. A decision request multiplies a few dozen to a few thousand rows by each matrix. At a few hundred rows,
 those tiles leave GPU cores idle. On the M5 Pro's 20 cores, ippon timed every tile. Where MLX's tile filled the GPU
 fewer than 4 times over, a better tile existed in 85 to 100% of the row bands. Where it filled the GPU 16 times or
 more, a better tile existed in 23% of the row bands.
@@ -21,7 +21,7 @@ SIMD group and a split of K as parameters. So they fill the GPU where MLX's fixe
 
 | Mac | Quantized weights (4- to 8-bit affine, MXFP8, MXFP4 or NVFP4) | Full-precision weights (fp16, bf16) |
 |---|---|---|
-| any M5 (base, Pro, Max, Ultra) | ippon's quantized kernel from 16 rows, with MXFP8 unpacked to full precision from 4,096 | on an M5 with 20 GPU cores (the M5 Pro), the thin kernel to 160 rows, a 64 × 32 tile to 384, then MLX's matmul or, for a down projection, a 32 × 64 tile. Other M5s use MLX's matmul |
+| any M5 (base, Pro, Max, Ultra) | ippon's quantized kernel from 16 rows for MXFP8, MXFP4, NVFP4 and an affine fused gate/up, with MXFP8 unpacked to full precision from 4,096. An affine plain multiply runs MLX's quantized matmul, apart from 128 rows and more where MLX would split its K | on an M5 with 20 GPU cores (the M5 Pro), the thin kernel to 160 rows, a 64 × 32 tile to 384, then MLX's matmul or, for a down projection, a 32 × 64 tile. Other M5s use MLX's matmul |
 | M1 and M2 | MLX's quantized matmul, with MXFP8 unpacked to full precision from 224 | MLX's matmul |
 | M3 | MLX's quantized matmul | MLX's matmul |
 | M4, and an M5 before macOS 26.2 | MLX's quantized matmul, with MXFP8 and Q8_0 unpacked to full precision from 1,024 | on an M4 with 20 GPU cores (an M4 Pro), 32-row tiles at 65 to 96 and 129 to 160 rows. Other rows, other M4s and an M5 before macOS 26.2 use MLX's matmul |
@@ -32,14 +32,23 @@ rows only, and kept prefixes ([architecture.md](architecture.md)).
 
 ## How the rule was fitted
 
-The rule (`choices.py`) was fitted on the M5 Pro (20 GPU cores, MLX 0.32.4). The data came from
-`scripts/measure_kernels.py`, which timed every variant of every matrix shape of the README's builds at 16 to 4,096
-rows. It timed the quantized shapes again at 1,024 to 16,384 rows.
+The rule (`choices.py`) was fitted on the M5 Pro (20 GPU cores). The data
+came from `scripts/measure_kernels.py`, which timed every variant of every matrix shape of the README's builds at 16
+to 4,096 rows. It timed the quantized shapes again at 1,024 to 16,384 rows.
 
 - For quantized weights, the variant `(64, 16, 1)` runs from 16 rows. This variant has 64 rows per threadgroup, 16
   per SIMD group and K whole. For MXFP8, `(128, 16, 1)` runs from 256 rows while the input is at most 24 MiB (3,072
   rows of a 4,096-wide matrix). Past that size, `(128, 16, 1)` fell 5 to 50% behind MLX's quantized matmul. Fewer
   than 16 rows run MLX's quantized matmul.
+
+  An affine matrix's plain multiply runs MLX's quantized matmul, apart from 128 rows and more where MLX would split
+  its K (`choices.mlx_splits_k`). MLX runs it with the schedule that ippon's kernel was built from, at the same
+  `(64, 16, 1)` shape, and it splits K when a matrix has few output tiles. On the M5 Pro, across 17 shapes of Kettei
+  Core, Kettei Dot and Clef-Flash 8-bit and d1-2B's Q8_0, MLX's took 1 to 48% less time at 16 rows, where its split
+  pays. From 128 rows, ippon's kernel was 6% faster on average in the 14 cells MLX splits, and up to 14% faster. In
+  the 112 cells MLX doesn't split, MLX's was 1% faster on average. With this rule, Kettei Core's 100-word
+  requests took 3.2% less time than with MLX's at every row count. The fused gate/up keeps ippon's kernel, which was 7% faster to 2x at groups of
+  64, and 20 to 43% faster from 32 rows at groups of 32.
 
   From 4,096 rows, MXFP8 weights are unpacked to full precision on every call. MLX's matmul then multiplies them as a
   full-precision matrix of their shape. Across 13 shapes, this was a median 8.4% faster than the kernel at 4,096 rows
@@ -73,35 +82,39 @@ count from the chip. The tables below show how the rule compared on the M5 Pro, 
 | tiles tuned on each Mac | 1.7% longer | 10.1% longer |
 | MLX's matmul | 8.9% longer | 25.5% longer |
 
-| Quantized format | Cells | `(64, 16, 1)` against the best of MLX's paths, median | Longer in |
+On Kettei Dot, the full-precision tiles ran from 6% slower to 44% faster than MLX's matmul at 96 to 512 rows.
+
+| Quantized matrices | Cells | `(64, 16, 1)` against the best of MLX's paths, median | Slower in |
 |---|---:|---:|---:|
-| 8-bit, groups of 32 | 216 | 16 to 20% faster | 5 cells, at most 6% |
-| 8-bit, groups of 64 | 144 | 19 to 21% faster | 1 cell |
-| MXFP8 | 156 | 6 to 10% faster (the rule, with `(128, 16, 1)` from 256 rows, was a median 10% faster and took longer in 2 cells by at most 0.4%) | 6 cells, at most 3% |
+| MXFP8, plain multiply | 48 | 1.5x | 1 cell, at 16 rows, 4% slower |
+| MXFP8, fused gate/up | 12 | 1.9x | none |
+| NVFP4, plain multiply | 48 | 1.6x | none |
+| NVFP4, fused gate/up | 12 | 1.9x | none |
+| 8-bit, groups of 64, fused gate/up | 22 | 1.4x | none |
+| 8-bit, groups of 32, fused gate/up | 12 | 1.3x | 1 cell, at 16 rows, 3% slower |
+| 8-bit, groups of 64, plain multiply | 128 | 0.5% slower | 79 cells |
+| 8-bit, groups of 32, plain multiply | 48 | 3% slower | 36 cells |
 
-MLX's paths are its quantized matmul and, for the affine formats, its rows given as 2 halves of a batch and its
-weights unpacked to full precision. Each path was timed from 16 to 4,096 rows, with the plain multiply and the fused
-gate/up together.
+MLX's paths are its quantized matmul, its weights unpacked to full precision and, for the affine formats, its rows
+given as 2 halves of a batch. Each path was timed from 16 to 4,096 rows on Nemotron 3.5 Decision's NVFP4 build
+(MXFP8 and NVFP4), Kettei Core, Kettei Dot and Clef-Flash 8-bit (groups of 64), and d1-2B's Q8_0 (groups of 32).
+An affine plain multiply runs ippon's kernel only where MLX would split its K, as above.
 
-At 3,072 to 16,384 rows, the rule's choices (measured as rule `m5-2`) were a median 3% faster than MLX's quantized
-matmul for MXFP8 and 10% faster for affine 8-bit. Unpacking pays only for MXFP8. For affine 8-bit, unpacking was a
-median 1 to 2% faster from 12,288 rows and slower below 8,192 rows. The MXFP8 kernel trailed a matmul with weights
-unpacked beforehand by 8 to 19%.
+Nemotron 3.5 Decision's MXFP8 matrices carry a per-row or per-matrix scale besides their blocks' own. At 4,096 rows,
+unpacking them was 1.31 to 1.41x as fast as MLX's quantized matmul, and ippon's kernel was 1.09 to 1.19x as fast as
+unpacking.
 
 This table gives the time that the choices save on whole requests on the M5 Pro, against MLX's own matmuls
-(`--switch gemm=mlx`). The runs were fresh-process A/Bs of 4 rounds, with 100 and 1,000 words and 1 and 8 questions.
+(`--switch gemm=mlx`). The runs were fresh-process A/Bs of 4 rounds of 12 requests, with 100 and 1,000 words and 1
+question.
 
-| Model | Time saved |
-|---|---:|
-| d1-3B, Q8_0 GGUF | 17 to 28% |
-| Clef-Flash 9B, MLX 8-bit | 10 to 18% |
-| d1-omni-600M | 7 to 23% |
-| d1-3B | 6 to 25% |
-| pplx-decider flash v1.2 | 4 to 6% |
-
-ippon does not support Liquid's d1-3B and d1-omni-600M (LFM2) or pplx-decider flash v1.2. Against tiles tuned on
-each Mac, the rule was no different on Clef-Flash 8-bit, and within 3% on d1-3B and pplx-decider flash. On each of
-these 2 models, the rule was slower in one cell of 161 to 384 rows.
+| Model | 100 words | 1,000 words | Time saved |
+|---|---:|---:|---:|
+| Nemotron 3.5 Decision 8B, NVFP4 | 220.6 to 152.4 ms | 1,071.0 to 702.3 ms | 31 to 34% |
+| Kettei Core, q8 | 56.1 to 47.2 ms | 356.5 to 279.2 ms | 16 to 22% |
+| joey-1 | 42.2 to 33.9 ms | 160.5 to 126.8 ms | 20 to 21% |
+| Kettei Dot | 17.1 to 13.2 ms | 80.0 to 71.1 ms | 11 to 23% |
+| Clef-Flash 9B, MLX 8-bit | 153.0 to 137.7 ms | 725.2 to 651.3 ms | 10% |
 
 ## Other M5 chips
 
@@ -113,7 +126,7 @@ neutral to 20% faster.
 Every M5 has about 15 GB/s of memory bandwidth per GPU core. So the difference comes from what Apple does not
 publish, such as cache sizes. ippon chooses a chip's tiles only after that chip is measured. Any other M5 runs MLX's
 matmul for full-precision matrices, which cannot be slower than itself. Quantized matrices take ippon's kernels on
-every M5, and d1-2B's Q8_0 was up to 28% faster on the base M5.
+every M5, apart from an affine plain multiply that MLX doesn't split.
 
 ## M1 to M4
 
@@ -149,27 +162,27 @@ until an M3 is measured. `ippon suite` measures the choices on any Mac it runs o
 
 ## MLX versions
 
-The choices also need an MLX of the minor version they were fitted on (`profiles.FITTED_MLX`, 0.32.4). ippon's
-kernels are MLX's own with other tiles, and which tile wins moves with MLX. Any MLX 0.32 keeps the choices. Only an
+The choices also need an MLX of the minor version they were checked on (`profiles.FITTED_MLX`, 0.33.0). ippon's
+kernels are MLX's own with other tiles, and which tile wins moves with MLX. Any MLX 0.33 keeps the choices. Only an
 install outside ippon's range brings another minor version. With that version, ippon runs MLX's own matmuls, and
 `ippon doctor` says so.
 
 The same check covers the other facts measured on MLX's kernels. These facts are which attention calls MLX fuses
-itself and which Gated DeltaNet head counts its kernels take. Under another MLX, ippon assumes neither.
+itself or reads unfused, its sliding window, and which Gated DeltaNet head counts its kernels take. Under another
+MLX, ippon assumes none of them.
 
-The M5 Pro (20 GPU cores, 48 GiB) also ran the same 300 quantized operation/row cells on 2 MLX versions. These were
-MLX 0.32.4 and the unmodified commit `065ec4683` from before MLX 0.32.5. The cells covered
-Clef-Flash MXFP8 and affine 8-bit, d3-mini, d3-flash and d1-2B MXFP8 shapes at 16 to 4,096 rows. On the newer MLX,
-ippon's 16-row MXFP8 rule took a median 19.7% longer, against 31.6% faster on 0.32.4. At 32 to 4,096 rows, it stayed
-6.2 to 17.9% faster by row band. Affine plain multiplies took a median 0.6% longer, while the fused GLU stayed 2.2%
-faster.
+## Attention
 
-On the newer MLX, whole requests took longer with MLX's own matmuls (`gemm=mlx`) on all 4 builds with a complete A/B.
-Median times increased 6.7 to 16.4% on d3-mini, 2.5 to 14.1% on d3-flash, 8.3 to 16.6% on d1, and 1.3 to 4.4% on
-affine Clef. For affine Clef, the median intervals overlap, so the verdict comes from the p95 tails. MLX 0.32.4
-already has the NAX quantized and gated-delta kernels. The newer commits add staged affine split-K and the quantized
-route for 6 to 16 rows.
-[Per-band tables, raw measurements, upstream commits and limits](../references/kernels/mlx-065ec46/README.md).
+A sliding-window layer (d1-2B, d1-Omni-2B, Jeff 1.1, Gemma 3, ModernBERT) gives MLX's attention its window, and MLX
+skips the keys outside it, where a mask visits every key. The output is the same to the bit. On the M5 Pro, a
+4,000-word request took 11% less time this way on Jeff 1.1 and 6% less on d1-2B.
+
+MLX reads the attention calls it doesn't fuse at head sizes 192, 256 and 512 on its unfused path. That path makes 2
+passes over the probabilities after the softmax, which change nothing when every query sees a key, as in every call
+ippon makes. Where MLX reads a call unfused, ippon composes the same operations without those passes
+(`kernels/attention.unfused`), with the same output to the bit. On the M5 Pro that call was 6 to 56% faster than
+MLX's own at 300 to 2,600 rows, for Gemma 4's layers read both ways and its head-512 layers, Qwen3.5's full layers
+read both ways, and a branch's tree mask.
 
 ## Numbers
 
@@ -199,7 +212,7 @@ Each source below has a production caller.
 |---|---|---|
 | `gemm.metal`, `gemm_glu.metal`, `gemm_thin.metal`, `gemm_tile_loop.metal` | an M5, at rows the rule gives a tile | `gemm.gemm`, `gemm.glu_gemm` → `Ops.mm`, `Ops.glu_mm` |
 | `gemm_simd.metal`, `gemm_glu_simd.metal` | an M4 with 20 GPU cores, full-precision weights at 65 to 96 and 129 to 160 rows | `gemm.gemm`, `gemm.glu_gemm` → `Ops.mm`, `Ops.glu_mm` |
-| `qgemm.metal`, `qgemm_staged.metal`, `qgemm_affine.metal`, `qgemm_affine_loader.metal`, `qgemm_fp.metal`, `qgemm_fp_loader.metal` | an M5, quantized weights (4- to 8-bit affine, MXFP8, MXFP4 or NVFP4) from 16 rows | `qgemm.qmm`, `qgemm.glu_qmm` → `quant.mm`, `quant.glu_mm` |
+| `qgemm.metal`, `qgemm_staged.metal`, `qgemm_affine.metal`, `qgemm_affine_loader.metal`, `qgemm_fp.metal`, `qgemm_fp_loader.metal` | an M5, MXFP8, MXFP4 or NVFP4 weights and a 4- to 8-bit affine fused gate/up, from 16 rows, and an affine plain multiply MLX would split, from 128 | `qgemm.qmm`, `qgemm.glu_qmm` → `quant.mm`, `quant.glu_mm` |
 | `activation_silu.metal`, `activation_gelu.metal`, `activation_gelu_tanh.metal`, `activation_identity.metal`, `erf.metal` | inside the fused matmul kernels | `activations.activation_source`, with SiLU (dense, Qwen3.5, LFM2 and LFM3), exact GELU (ModernBERT), tanh GELU (Gemma 3 and 4), none for a plain multiply |
 | `norm.metal`, `norm_add_store.metal`, `norm_add_sum.metal`, `norm_weight_at.metal` | every Mac | `norm.add_norm` → `Ops.norm`, `Ops.add_norm`, for decoders, encoders, vision towers and grouped norms |
 | `norm_gated.metal`, `conv_causal.metal`, `delta.metal` | every Mac | `norm.gated_norm`, `conv.causal_conv`, `delta.delta_inputs` → Qwen3.5's DeltaNet layers |

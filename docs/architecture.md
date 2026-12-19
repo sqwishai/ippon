@@ -494,7 +494,8 @@ final-normed hidden states of the requested rows only, and the last layer skips 
 `arch/common.py` holds what the families share. This is the pass layouts (`Rows`), RoPE at each row's position, the
 masks, attention for the read rows, and the `Passes` mixin. The mixin implements the 3 passes over an architecture's
 `_forward`. At the marks of a pass, recurrent layers keep their state in `cache.kept`. They split the recurrence
-there and do not split the pass.
+there and do not split the pass. A sliding-window layer gives MLX its window instead of a mask when the pass's rows
+follow the cache in order, as in every pass but a branch or a padded batch (`native_window`).
 
 A `_forward` runs its layers through `Passes._layers`, each layer's `_layer` in turn. With the compile switch, each
 layer runs as an `mx.compile` trace per layer kind and pass shape. The inputs of the trace are the layer's weights,
@@ -564,7 +565,9 @@ is how every fused or chosen path is A/B'd.
 | `attention` | `mlx`, `bounded` | `mlx` is the default. `bounded` evaluates MLX attention in at most 128 query rows at a time, each against all keys, for unmasked head-size-256 calls whose scores would occupy at least 512 MiB. This explicit memory mode runs layers eagerly, including requests that never need splitting |
 
 `choices.py` picks a kernel for each band of input rows of each matrix. It does this at load and for the shapes that
-the loaded model has. On an M5, quantized matrices take ippon's quantized kernel from 16 rows. On an M5 with 20 GPU
+the loaded model has. On an M5, MXFP8, MXFP4 and NVFP4 matrices and an affine fused gate/up take ippon's quantized
+kernel from 16 rows. An affine plain multiply takes MLX's quantized matmul, apart from 128 rows and more where MLX
+would split its K. On an M5 with 20 GPU
 cores (the M5 Pro), full-precision matrices take MLX's thin kernel to 160 rows, a 64 × 32 tile to 384 and MLX's
 matmul above. Other M5s use MLX's matmul for them. From 65 rows, MLX's fixed
 tile leaves GPU cores idle or rereads the weights.

@@ -19,7 +19,7 @@ the creator's code gives on the [standard requests](../references/requests/stand
 | `nvidia/nemotron-decision` | nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 (text) | Ministral 3, full attention both ways, 256 option codes at a readout token | every question its own prompt after the system turn and state (the creator's default layout), in shared batches, or the state once and kept, each question after it (the creator's throughput mode, by `ippon.json`) | prompts verified (26 of 26, 1 refusal included, against the checkpoint's own code, with control-token text in the state, options and instructions). Answers 0.0055 from its fp32 (bound 0.021, its own bf16 distance), and q8 0.0193. Throughput mode 0.0032 from its fp32 in that layout (bound 0.025) |
 | `autotrust/decider` | autotrust/AutoTrust-Decider-Mini-9B (text) | Qwen3.5, causal, its LoRA merged at load, a 24-slot fp32 head at the last token | every question its own prompt, the state after the question's kind | prompts verified (32 of 32, 14 refusals included, against the model card's System 1 code). Answers 0.0019 from its fp32 (bound 0.014). Scores take 6 levels and choices 2 to 16 options, as the card's code does |
 | `fastino/glide` | fastino/GLiDE-2B and GLiDE-9B (text) | Qwen3.5 with non-causal full attention (the 9B reading 2 blocks of middle layers twice), 255-code readout | every question's prompt whole, in shared batches | prompts verified (20 of 21, as the creator's code takes a choice's criteria as a map only, against Fastino's `glide` package). Answers 0.0022 and 0.0063 from its fp32 (bounds 0.016, 0.011) |
-| `jgeuter/jeff` | jgeuter/Jeff-1.1-Medium (Gemma 4 12B) and Jeff-1.1-Qwen-4B (Qwen3.5 4B), text | the base with a merged LoRA and a decision head, its full-attention layers reading the prompt both ways | every question its own prompt | Medium: answers 0.0474 from the creator's bf16 (bound 0.057), no fp32 reference. Qwen-4B: answers 0.0033 from its fp32 (bound 0.01) |
+| `jgeuter/jeff` | jgeuter/Jeff-1.1-Medium (Gemma 4 12B) and Jeff-1.1-Qwen-4B (Qwen3.5 4B), text | the base with a merged LoRA and a decision head, its full-attention layers reading the prompt both ways | every question its own prompt | Medium: answers 0.0516 from the creator's bf16 (bound 0.057), no fp32 reference. Qwen-4B: answers 0.0033 from its fp32 (bound 0.01) |
 | `strands/decider` | StrandsAgents/strands-decider-{E2B,E4B,12B}-gemma4-v2-2611 (text) | Gemma 4 (E2B/E4B per-layer embeddings and KV-shared layers; 12B dense), every layer in prefix-bidirectional mode with no sliding window, 255-code readout (`readout.safetensors`) | the state read once both ways, then each question over the state and both ways within itself; E2B/E4B keep their per-layer embedding tables on host | prompts verified (430 of 430 text golden requests on E2B, E4B and 12B). Answers against the creator's bf16 golden vectors: E2B 0.0031 mean TV (max 0.025, 180/180 top-1), E4B 0.0037 mean TV (max 0.024, 90/90 top-1), 12B 0.0039 mean TV (max 0.034, 89/90 top-1 up to 32.7K tokens) |
 | `jaredpalmer/kev` | jaredpalmer/kev-4b and kev-9b (Qwen3.5 bases), text | Qwen3.5 with a LoRA adapter and a pointer head | the state read once, every question its own causal row after it | answers 0.0023 and 0.0027 from fp32 (bounds 0.010, 0.011) |
 
@@ -44,7 +44,7 @@ them to fp16, the model at full size. Against each creator's fp32 reference, the
 
 | Build | Worst difference | Bound | |
 |---|---|---|---|
-| LiquidAI/d1-2B-GGUF, Q8_0 | 0.0102 | 0.0162 | passes, 0.0023 from llama.cpp b11960 on the same file |
+| LiquidAI/d1-2B-GGUF, Q8_0 | 0.0098 | 0.0162 | passes, 0.0023 from llama.cpp b11960 on the same file |
 | LiquidAI/d1-Omni-2B-GGUF, Q8_0 | 0.045 | 0.0172 | the build's own, as llama.cpp b11960 on the same file is 0.0033 from ippon and 0.043 from fp32 |
 
 ippon reads a GGUF's tensors itself. Where MLX reads a file, ippon reads the same values bit for bit. ippon keeps BF16
@@ -172,7 +172,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b` | 4.4 GB | verified (0.0021, bound 0.018. Images 0.051, bound 0.059. Videos 0.016, bound 0.042) |
+| `vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b` | 4.4 GB | verified (0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.015, bound 0.042) |
 
 ### d3-flash
 
@@ -201,7 +201,7 @@ runs, but a check that its note names is still open or past its bound.
 | Load | Weights | Checked |
 |---|---:|---|
 | `h2oai/h2o-lightning-4b@4ab7b8d60408495cb2a8c14a9454a1ac30d8c12f` | 9.3 GB (bf16) | verified (0.0040, bound 0.019. Images 0.0097, bound 0.079 (one way 0.0035, bound 0.030)) |
-| `h2oai/h2o-lightning-4b-gguf:Q8_0` | 4.5 GB | past bound (the build's own Q8_0, read one way, at 0.024, bound 0.0104. 0.0043 from llama.cpp's on the same file) |
+| `h2oai/h2o-lightning-4b-gguf:Q8_0` | 4.5 GB | past bound (the build's own Q8_0, read one way, at 0.025, bound 0.0104. 0.0043 from llama.cpp's on the same file) |
 
 ### Jeff-1.1-Medium
 
@@ -210,7 +210,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `jgeuter/Jeff-1.1-Medium@540c40924dd67c715d3367309ba6744bac754b00` | 25.4 GB (bf16) | verified (0.0474 from the creator's bf16 on the Mac's GPU, bound 0.057: its fp32 fits no 48 GB Mac) |
+| `jgeuter/Jeff-1.1-Medium@540c40924dd67c715d3367309ba6744bac754b00` | 25.4 GB (bf16) | verified (0.0516 from the creator's bf16 on the Mac's GPU, bound 0.057: its fp32 fits no 48 GB Mac) |
 
 ### Jeff-1.1-Qwen-4B
 

@@ -142,10 +142,10 @@ for i, (group, model, other, ours) in enumerate(s.readme_pairs()):
     pct = -12.0 if i == 0 else 40.0  # one comparison ippon loses
     pairs.append({"group": group, "model": model, "runtime": "runtime 1.0", "other_engine": other,
                   "ippon_engine": ours, "rounds": 2, "campaign": "c", "date": "2026-10-27",
-                  "machine": machine, "mlx": "0.32.4", "library_commit": "0" * 40,
+                  "machine": machine, "mlx": "0.33.0", "library_commit": "0" * 40,
                   "cells": [{"ippon_ms": n, "other_ms": n * (1 + pct / 100), "speed_percent": pct, "samples": [20, 20]}
                             for n in (ms, ms * 50)]})
-report = {"library_commit": "0" * 40, "date": "2026-10-27", "mlx": "0.32.4", "pairs": pairs,
+report = {"library_commit": "0" * 40, "date": "2026-10-27", "mlx": "0.33.0", "pairs": pairs,
           "machine": machine}
 models = s.chart_models(report)
 drawn = [(m["name"], r["order"]) for m in models for p in m["panels"] if p["key"] == "one"
@@ -355,7 +355,7 @@ def campaign(name, date, pairs, solo, base):
         run = {"engine": engine, "campaign": manifest, "complete": True, "errors": [], "busy": [],
                "config": config, "start": {"time": date + "T10:00:00"}, "end": {"time": date + "T10:01:00"},
                "device": {"chip": "Apple M5 Pro", "memory_bytes": 48 * 2**30, "macos": "27.0.1"},
-               "meta": {"transport": "native HTTP", "revision": commit[:7], "mlx": "0.32.4",
+               "meta": {"transport": "native HTTP", "revision": commit[:7], "mlx": "0.33.0",
                         "display_runtime": "runtime 1.0"}, "requests": rows}
         save(folder / f"{engine}.json", run)
     return folder
@@ -515,7 +515,7 @@ for workload in workloads:
                "config": {"sizes": [size], "questions": [nq], "clients": clients, "scenario": scenario},
                "start": {"time": "2026-10-30T01:00:00"},
                "device": {"chip": "Apple M5 Pro", "memory_bytes": 48 * 2**30, "macos": "27.0.1"},
-               "meta": {"transport": "native HTTP", "revision": "a" * 7, "mlx": "0.32.4",
+               "meta": {"transport": "native HTTP", "revision": "a" * 7, "mlx": "0.33.0",
                         "display_runtime": "Ollama 0.40.13"},
                "concurrent": {"span_s": clients / (2 if engine == other else 4)}}
         (folder / f"{engine}{suffix}.json").write_text(json.dumps(run))

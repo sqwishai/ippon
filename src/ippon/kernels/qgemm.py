@@ -1,11 +1,13 @@
-"""The affine-quantized matmul (x @ w.T for a packed 2- to 8-bit w) on the M5's neural accelerators, with its row
-block, its rows per SIMD group and a K split as template parameters, so that each quantized matrix shape and number
-of rows can run the variant that fills this chip's GPU best (choices.py picks it).
+"""The quantized matmul (x @ w.T for a packed 2- to 8-bit w) on the M5's neural accelerators, with its row block, its
+rows per SIMD group and a K split as template parameters, so that each quantized matrix shape and number of rows can
+run the variant that fills this chip's GPU best (choices.py picks it).
 
-MLX 0.32.4 runs a prompt's rows through one fixed 64 x 64 x 64 tile of 2 x 2 SIMD groups, and a matrix with few
-output tiles through split-K on SIMD-group kernels (not the neural accelerators). This is MLX's next schedule for
-the same tile (its main branch, #4682: `QuantizedBlockLoaderStaged` and `qmm_t_nax_staged_impl`, MIT, Copyright
-Apple Inc.), built as an `mx.fast.metal_kernel` on the released MLX's NAX fragments (steel/gemm/nax.h):
+This is MLX's staged schedule (#4682: `QuantizedBlockLoaderStaged` and `qmm_t_nax_staged_impl`, MIT, Copyright Apple
+Inc.), built as an `mx.fast.metal_kernel` on MLX's NAX fragments (steel/gemm/nax.h). MLX 0.33 runs it at one shape,
+a 64-row block of four 16-row SIMD groups with K whole (QTILE's), and a matrix with few output tiles from 8 rows
+through a K split sized to the GPU's cores, so an affine matrix's plain multiply ties with this kernel from 128 rows
+and is faster below (choices.py runs MLX's there). MXFP8, MXFP4 and NVFP4 matrices, and the fused GLU, still run
+faster here:
 
 - the 64 x 64 tile of weights is unpacked into threadgroup memory, double-buffered, one barrier per 64-deep K step;
   each thread fetches the next step's packed words, scale and bias into registers before the current step's
@@ -19,11 +21,11 @@ only in the order of the fp32 sums. N must be a multiple of 64; K of 64, of the 
 Every loop over a thread's registers is unrolled in full, as MLX's are: rolled, the register arrays it indexes spill
 to memory and the kernel ran at a quarter of MLX's speed.
 
-Measured on the M5 Pro (group size 64, fp16, in a chain of distinct weight copies), against the faster of
-MLX's quantized matmul and its rows given as two halves of a batch, at the best variant: 8-bit 6-90% faster at 16 to
-2,048 rows over seven decision models' shapes (Clef-Flash's 4096x12288 down
-projection 76% at 16 rows, 35% at 333, 15% at 2,048), 4-bit 2% to 2.2x; 25 to 30 TFLOPS from 1,024 rows, where
-MLX's reaches 22 to 27.
+Measured on the M5 Pro (fp16, in a chain of distinct weight copies), against the faster of MLX 0.33's quantized
+matmul and its rows given as two halves of a batch: an 8-bit fused GLU 7% to 2x faster at 16 to 4,096 rows (Kettei
+Dot, group size 64) and 20-43% from 32 rows (d1-2B's Q8_0, group size 32), MXFP8 and NVFP4 matrices 5% to 2.1x from
+32 rows (Nemotron 3.5 Decision's NVFP4 build). An 8-bit plain multiply ran from 12% faster than MLX's to 1.9x its
+time (d1-2B's 2048x7680 down projection at 16 rows), and from 128 rows mostly within 7% of it.
 
 `glu_qmm` is a [gate; up] matrix's gated linear unit in the same kernel's epilogue: each 64-row tile of weights it
 unpacks is 32 gate rows and the same 32 up rows, so act(gate) * up comes from the fp32 sums of one tile, rounded

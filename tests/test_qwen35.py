@@ -60,7 +60,8 @@ def test_rows_read_on_the_gpu_match_every_row(tmp_path: Path, split: int, reques
     every = read(list(range(split, 23)))
     for rows in (list(range(12, 23)), list(range(9, 14)), [22], [17, 9, 21]):
         want = every[[r - split for r in rows]]
-        np.testing.assert_allclose(read(rows), want, atol=1e-3 * float(np.abs(want).max()), rtol=0)
+        # a few rows' fp32 matmuls are exact on an M5 and every row's round to about TF32 (MLX 0.33): up to 1.4e-3
+        np.testing.assert_allclose(read(rows), want, atol=2e-3 * float(np.abs(want).max()), rtol=0)
 
 
 def test_bf16_stays_close_to_fp32(tmp_path: Path) -> None:

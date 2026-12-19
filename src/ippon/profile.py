@@ -109,8 +109,18 @@ class TimedOps(Ops):
             f"{matrix_label(w)} + {activation} (fused)", lambda: super(TimedOps, self).glu_mm(x, w, activation), x
         )
 
-    def attention(self, q: mx.array, k: mx.array, v: mx.array, scale: float, mask: mx.array | str | None) -> mx.array:
-        return self._timed("attention", lambda: super(TimedOps, self).attention(q, k, v, scale, mask), (q, k, v, mask))
+    def attention(
+        self,
+        q: mx.array,
+        k: mx.array,
+        v: mx.array,
+        scale: float,
+        mask: mx.array | str | None,
+        window: int | None = None,
+    ) -> mx.array:
+        return self._timed(
+            "attention", lambda: super(TimedOps, self).attention(q, k, v, scale, mask, window), (q, k, v, mask)
+        )
 
     def gated_delta(
         self,

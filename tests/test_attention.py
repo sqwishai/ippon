@@ -1,5 +1,6 @@
-"""Head-size-256 attention's memory paths (kernels/attention.py) on the GPU: which calls they take, MLX's attention in
-evaluated query blocks against the whole call, and a both-ways pass whose scores can't be allocated read in blocks."""
+"""Attention where MLX runs its unfused path (kernels/attention.py) on the GPU: ippon's composition of that path against
+MLX's own call, which calls the memory paths take, MLX's attention in evaluated query blocks against the whole call,
+and a both-ways pass whose scores can't be allocated read in blocks."""
 
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import pytest
 
 from helpers import MLX_SWITCHES
 from ippon.arch.ops import for_switches
+from ippon.device import detect
 from ippon.kernels import attention as attention_kernels
 
 pytestmark = [pytest.mark.metal, pytest.mark.usefixtures("gpu")]
@@ -35,6 +37,24 @@ def test_unsupported_shapes_fall_back_without_inspecting_missing_axes() -> None:
     q, k, v = inputs(1, 4, 2, 40, 40, mx.float16)
     for key in (mx.array(1, dtype=mx.float16), k[0], k[:, :0], k[:, :, :0]):
         assert not attention_kernels.applies(q, key, v, None)
+
+
+@pytest.mark.parametrize(("head", "heads"), [(256, 8), (512, 32)])
+@pytest.mark.parametrize("groups", [1, 8])
+@pytest.mark.parametrize("rows", [300, 1100])
+def test_attention_is_mlx_exactly_where_mlx_reads_it_unfused(head: int, heads: int, groups: int, rows: int) -> None:
+    """ippon's attention is MLX's to the bit: its own composition where MLX reads a call unfused, and MLX's call where
+    MLX fuses it. Both ways, causal, a branch's mask and a batch's mask per prompt, on both sides of the rows from
+    which MLX fuses a masked call."""
+    ops = for_switches(MLX_SWITCHES, mlx_nax=detect().mlx_neural_accelerators)
+    q, k, v = (
+        mx.random.normal((2, h, rows, head), key=mx.random.key(seed)).astype(mx.bfloat16)
+        for seed, h in ((0, heads), (1, heads // groups), (2, heads // groups))
+    )
+    per_prompt = (mx.arange(rows)[None, :] < mx.array([rows - 7, rows])[:, None])[:, None, None, :]
+    for mask in (None, "causal", tree(rows, rows), per_prompt):
+        want = mx.fast.scaled_dot_product_attention(q, k, v, scale=head**-0.5, mask=mask)
+        assert mx.array_equal(ops.attention(q, k, v, head**-0.5, mask), want), mask
 
 
 @pytest.mark.parametrize("dtype", [mx.float16, mx.bfloat16])

@@ -44,5 +44,5 @@ python -I references/perplexity/make_reference.py --model "$MODEL" \
 For `ippon verify` on `overlength.json.gz`, use `--settings` with a settings file that contains
 `{"max_length": 256}`. The other fixtures need no settings. Repeat the numerical checks with `--invariance`. Use a
 scratch `IPPON_CACHE`, and if you share a Mac, run GPU work one job at a time. The reports in `validation/` were
-measured on the M5 Pro with 48 GB, macOS 27.0.1 and MLX 0.32.4. `verify` checks an intentionally rejected request,
+measured on the M5 Pro with 48 GB and macOS 27.0.1. `verify` checks an intentionally rejected request,
 and `--invariance` skips it, because its comparisons apply only to accepted requests.

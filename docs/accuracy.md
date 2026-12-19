@@ -60,7 +60,7 @@ and precision that you intend to use.
 ## Prompts past pplx-decider's limit
 
 ippon's handling of Perplexity's sequence limit is checked against its creator's `Encoder.plan`. On the M5 Pro 48 GB,
-macOS 27.0.1, MLX 0.32.4, a numerical fixture with an explicit 256-token limit reads 7 questions as 7 sequences, each
+macOS 27.0.1, a numerical fixture with an explicit 256-token limit reads 7 questions as 7 sequences, each
 with the complete state. It stays within 0.00076 of the creator's FP32 probabilities (bound 0.0169), and its
 invariance differs by at most 0.0000021. If a question cannot fit, ippon refuses the whole request before inference.
 
@@ -153,10 +153,10 @@ ippon ran the quantized builds that the creators publish, computing in fp16, aga
 
 | Build | Worst difference | Bound | Top answers |
 |---|---|---|---|
-| h2oai/h2o-lightning-4b-gguf Q8_0, one-way, against the server's one-way fp32 | 0.0245 | 0.0104 | top answers unchanged on all 27 requests, and 3 past the bound (noul 0.0227, several-questions 0.0245, state-1000 0.0105). 0.0043 from llama.cpp b11960 on the same file |
-| LiquidAI/d1-2B-GGUF Q8_0 | 0.0102 | 0.0162 | passes, 0.0023 from llama.cpp b11960 on the same file (its one-question requests) |
+| h2oai/h2o-lightning-4b-gguf Q8_0, one-way, against the server's one-way fp32 | 0.0249 | 0.0104 | top answers unchanged on all 27 requests, and 4 past the bound (noul 0.0222, several-questions 0.0249, choice-10 0.0108, state-1000 0.0108). 0.0043 from llama.cpp b11960 on the same file |
+| LiquidAI/d1-2B-GGUF Q8_0 | 0.0098 | 0.0162 | passes, 0.0023 from llama.cpp b11960 on the same file (its one-question requests) |
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 | 0.045 | 0.0172 | json-state changes its top answer, as llama.cpp's does. ippon is 0.0033 from llama.cpp b11960 on the same file (its one-question requests), which is itself 0.043 away |
-| LiquidAI/d1-2B-GGUF Q8_0 with its Q8_0 mmproj, images (17) | 0.0138 | 0.01 | past the bound on one 3-question request (wright-three-questions), against 0.0016 for the checkpoint. llama.cpp b11960 on the same files is within 0.0003 of ippon where it reads the image as the creator does, but it ignores EXIF rotation (0.998 away) and scales 16-bit grayscale where Liquid's code clips it to 8 bits, nearly all white (0.94 away) |
+| LiquidAI/d1-2B-GGUF Q8_0 with its Q8_0 mmproj, images (17) | 0.0148 | 0.01 | past the bound on one 3-question request (wright-three-questions), against 0.0016 for the checkpoint. llama.cpp b11960 on the same files is within 0.0003 of ippon where it reads the image as the creator does, but it ignores EXIF rotation (0.998 away) and scales 16-bit grayscale where Liquid's code clips it to 8 bits, nearly all white (0.94 away) |
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, images (17) | 0.0085 | 0.0185 | passes |
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, audio (18) | 0.0075 | 0.0144 | passes. On the requests llama.cpp b11960 takes, 0.0071 from fp32 against llama.cpp's 0.0072 (it refuses requests without a state, and spoken questions) |
 | h2oai/h2o-lightning-4b-gguf Q8_0 with its F16 mmproj, one-way, images (18) | 0.0071 | 0.0302 | passes |
@@ -176,7 +176,7 @@ creator's fp32 reference (Jeff 1.1 Medium against the creator's bf16). The
 | Build | Largest difference | Bound | Result |
 |---|---:|---:|---|
 | Jeff 1.1 Qwen 4B (`jeff-qwen-4b`) | 0.0033 | 0.01 | verified |
-| Jeff 1.1 Medium (`jeff`) | 0.0474 | 0.057 | verified against the creator's bf16 on the Mac's GPU, where the creator's own bf16 on the CPU is 0.0565 away. 16 of the 18 requests are within 0.011, and the states of about 3,000 and 6,000 tokens are 0.0474 and 0.0304 away |
+| Jeff 1.1 Medium (`jeff`) | 0.0516 | 0.057 | verified against the creator's bf16 on the Mac's GPU, where the creator's own bf16 on the CPU is 0.0565 away. 16 of the 18 requests are within 0.011, and the states of about 3,000 and 6,000 tokens are 0.0516 and 0.0306 away |
 | Kev 4B (`kev-4b`) | 0.0023 | 0.010 | verified |
 | Kev 9B (`kev-9b`) | 0.0027 | 0.011 | verified |
 | GLiDE 2B (`glide-2b`) | 0.0022 | 0.016 | verified |
@@ -352,7 +352,7 @@ request, for Ollama and for ippon.
 
 llama.cpp b11960 answered none of the 15 reference requests on Perplexity's flash v1.2 Q8_0 file, and ippon answered
 all 15. ippon does not load flash v1.2 or this file, and Perplexity publishes no GGUF of flash v1.3. The check ran
-once on an Apple M5 Pro, 48 GB, macOS 27.0.1, with MLX 0.32.4. Both runtimes received the 15 requests in
+once on an Apple M5 Pro, 48 GB, macOS 27.0.1. Both runtimes received the 15 requests in
 Perplexity's fp32 reference, and both loaded the creator's unchanged `decider-flash-v1.2-q8_0.gguf`, SHA-256
 `ffb27ade8976765b0e6943a0b7f5f3fd0f7042d45ad90256a76d608bcd3942c2`.
 
@@ -381,7 +381,7 @@ ippon. Each runtime answered the full reference request set, and only the reques
 | Model and build | Runtime | Requests answered | Worst difference | ippon's worst | Top answers changed |
 |---|---|---|---|---|---|
 | d1-Omni-2B, Liquid's Q8_0 file and mmproj | llama.cpp b11960 | 28 of 30 | 0.441 | 0.045 | 5 on llama.cpp, 1 on ippon |
-| d1-2B, Liquid's Q8_0 file and mmproj, its 12 video requests | llama.cpp b11960 | 12 of 12 | 0.153 | 0.019 | 1 on llama.cpp, none on ippon |
+| d1-2B, Liquid's Q8_0 file and mmproj, its 12 video requests | llama.cpp b11960 | 12 of 12 | 0.153 | 0.022 | 1 on llama.cpp, none on ippon |
 | d3-flash, the creators' checkpoint | oMLX 0.7.2 | 20 of 20 | 0.0155 | 0.0017 | none |
 | d3-mini, the creators' checkpoint | oMLX 0.7.2 | 20 of 20 | 0.0231 | 0.0085 | none |
 
@@ -399,7 +399,7 @@ check that an implementation matches its creator's code in fp32 therefore runs w
 which has MLX take the M4 family's kernels) on the same Mac. The models' own precisions (fp16, bf16) are checked on the
 M5's own paths.
 
-Keep 2 things in mind when you run that check (measured on an M5 Pro, MLX 0.32.4, against float64 numpy).
+Keep 2 things in mind when you run that check (measured on an M5 Pro, against float64 NumPy).
 
 - `IPPON_PROFILE=m4` acts only if ippon is imported before MLX. A script that imports `mlx.core` first keeps the M5's
   kernels. `--profile m4` on the command line switches only ippon's own paths and leaves MLX's kernels as they are.
@@ -409,7 +409,7 @@ Keep 2 things in mind when you run that check (measured on an M5 Pro, MLX 0.32.4
 
 ## Rotary positions through 16,384
 
-On M5 Pro 48 GB, macOS 27.0.1, MLX 0.32.4, `mx.fast.rope` was compared with NumPy FP64 rotations at every integer
+On M5 Pro 48 GB, macOS 27.0.1, `mx.fast.rope` was compared with NumPy FP64 rotations at every integer
 position through 16,384. The largest FP32 component errors were 0.00185 for LFM2, 0.00170 for Qwen3.5 partial rotary,
 0.00087 for interleaved M-RoPE, 0.00253 and 0.00438 for ModernBERT global and local, and 0.00047 to 0.00540 across
 representative dense and Gemma configurations, including linear, Llama 3, YaRN and proportional scaling. Explicit

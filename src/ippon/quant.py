@@ -403,7 +403,7 @@ class Stacked:
         """x [pairs, 1, columns] times each pair's expert's matrix, transposed: [pairs, 1, rows]."""
         if self.scales is None:
             return mx.gather_mm(x, self.w.swapaxes(-1, -2), rhs_indices=experts, sorted_indices=sorted_experts)
-        # MLX 0.32.4's gather_qmm takes a global scale on the GPU only, and the CPU scales its output instead
+        # MLX 0.33.0's gather_qmm takes a global scale on the GPU only, and the CPU scales its output instead
         native_scale = self.global_scale is not None and mx.default_device() == mx.gpu
         bank_scale = None if self.global_scale is None else mx.broadcast_to(self.global_scale, (self.w.shape[0],))
         operand = x.astype(mx.float32) if self.mode == "nvfp4" and bank_scale is not None and not native_scale else x

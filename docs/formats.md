@@ -102,7 +102,7 @@ MXFP8 with every group scale at 1 and that scale as the multiplier. No stored va
 activations in FP16 or BF16, where NVIDIA's own NVFP4 serving on Blackwell GPUs also quantizes them, so ippon leaves
 out each `input_scale`.
 
-These formats use stock [MLX 0.32.4 quantized operators](https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.quantize.html).
+These formats use stock [MLX 0.33.0 quantized operators](https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.quantize.html).
 On an M5, they also use ippon's own quantized matmul, which ippon chooses at load from the matrix shape and row count. Its
 products equal MLX's within the order of fp32 sums (M5 Pro, fp16 and bf16, 3 to 333 rows). `profile` identifies their
 formats and the projections that still need separate multiplies. A smaller file is not always faster.
@@ -174,7 +174,7 @@ The Clef-Flash 9B MXFP8 build is experimental, and its quality against the origi
 passes against the same checkpoint dequantized in FP32. It fails against the answers that Ollama 0.40.9 recorded,
 which are the fixture of this check.
 
-The check runs 18 requests and 30 questions on an M5 Pro with 48 GB, macOS 27.0.1 and MLX 0.32.4. The requests have
+The check runs 18 requests and 30 questions on an M5 Pro with 48 GB and macOS 27.0.1. The requests have
 512, 2,048 and 4,096 tokens, plus short prompts of 134 to 292 tokens (the complete schema is longer than 128 tokens).
 Default packed execution differs from the same checkpoint dequantized in FP32 by at most 0.00113, within the bound of
 0.01, and all top answers agree. The independent NumPy FP64 backbone check over 16 tokens has a largest relative error

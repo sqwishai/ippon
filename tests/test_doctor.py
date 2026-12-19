@@ -30,7 +30,7 @@ def _no_profile_override(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_a_mac_at_full_speed_has_nothing_to_change() -> None:
-    found = checks(m5(), resolve(device=m5()), "0.32.4", {})
+    found = checks(m5(), resolve(device=m5()), "0.33.0", {})
     assert all(c.status == "ok" for c in found), report(found)
     assert any("up to ~16B in bf16" in c.what for c in found)  # admission.budget(36 GiB) / 2 bytes
 
@@ -44,10 +44,10 @@ def test_an_untested_mlx_an_old_macos_and_a_broken_adapter_are_named_with_their_
     assert [c.what for c in found if c.status == "fail"] == ["adapter 'acme/x' failed to load: ImportError: no acme"]
     assert "-> update to macOS 26.2 or later" in report(found)
     # read as PEP 440 versions: a development build before the lowest tested release is untested too
-    assert [c.status for c in checks(device, resolve("m4", device=device), "0.32.4.dev1", {}) if "MLX" in c.what] == [
+    assert [c.status for c in checks(device, resolve("m4", device=device), "0.33.0.dev1", {}) if "MLX" in c.what] == [
         "warn"
     ]
-    assert [c.status for c in checks(device, resolve("m4", device=device), "0.32.4", {}) if "MLX" in c.what] == ["ok"]
+    assert [c.status for c in checks(device, resolve("m4", device=device), "0.33.0", {}) if "MLX" in c.what] == ["ok"]
 
 
 def test_no_gpu_and_no_mlx_fail() -> None:

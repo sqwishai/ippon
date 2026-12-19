@@ -35,13 +35,14 @@ PROFILES = ("m1", "m2", "m3", "m4", "m5")
 # The MLX ippon's kernel facts were measured on: choices.py's tiles, which head-size-256 attention calls MLX fuses
 # (kernels/attention.mlx_fuses) and which Gated DeltaNet head counts its kernels take (arch/ops.FUSED_DELTA), the
 # "mlx" scripts/measure_kernels.py records. They move with MLX's own kernels, so under an MLX of another minor
-# version (0.33 against 0.32.x) MLX's own operations run in their place (`Profile.mlx_fitted`). pyproject requires
-# this MLX exactly: on MLX 0.32.5 the suite's compiled-against-eager check of Qwen3.5's recurrent depth fails.
-FITTED_MLX = "0.32.4"
+# version (0.34 against 0.33.x) MLX's own operations run in their place (`Profile.mlx_fitted`). pyproject requires
+# this MLX exactly, as the suite's fp32 bounds move with it too: on an M5, MLX 0.33 rounds a many-row fp32 matmul to
+# about TF32, which the recurrent depth of Qwen3.5 carries (1.4e-3 of the peak between its GPU paths).
+FITTED_MLX = "0.33.0"
 
 
 def _minor(text: str) -> str:
-    """A version's major.minor: "0.32" of "0.32.4"."""
+    """A version's major.minor: "0.33" of "0.33.0"."""
     return ".".join(text.split(".")[:2])
 
 

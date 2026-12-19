@@ -143,7 +143,7 @@ downloaded, and then the ippon command. It asks before it starts.
 
 </details>
 
-To use ippon from Python 3.11 or newer on an Apple-silicon Mac, install `ippon`:
+To use ippon from Python 3.11 or newer on an Apple-silicon Mac with macOS 15 or newer, install `ippon`:
 
 ```sh
 pip install ippon                # or uv add ippon

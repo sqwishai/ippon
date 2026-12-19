@@ -3,8 +3,8 @@ revision in wheels built from a checkout (src/ippon/REVISION), so a regular inst
 still says which commit it runs: bench and suite results carry it (bench.revision).
 
 The library is plain C ABI loaded through ctypes, with no Python in it, so one wheel serves every Python ippon
-supports: py3-none, Apple silicon, the macOS the library is built for. An editable install gets it copied into
-src/ippon, where the checkout's package looks for it."""
+supports: py3-none, Apple silicon, the macOS MLX needs. An editable install gets it copied into src/ippon, where
+the checkout's package looks for it."""
 
 from __future__ import annotations
 
@@ -19,7 +19,10 @@ from typing import Any
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 LIBRARY = "libippon_native.dylib"
-MACOS = "11.0"  # the oldest macOS on Apple silicon; the wheel's tag says it
+MACOS = "15.0"  # the oldest macOS MLX 0.33 publishes wheels for; the wheel's tag says it
+# The library needs nothing newer than this, and Homebrew's rustc 1.98 can't load the proc-macro dylibs that a build for
+# macOS 15 makes (E0463, where rustup's rustc 1.98 builds), so it keeps the oldest macOS on Apple silicon.
+LIBRARY_MACOS = "11.0"
 
 
 class BuildHook(BuildHookInterface):
@@ -80,7 +83,7 @@ class BuildHook(BuildHookInterface):
             str(target),
         ]
         try:
-            subprocess.run(command, check=True, env={**os.environ, "MACOSX_DEPLOYMENT_TARGET": MACOS})
+            subprocess.run(command, check=True, env={**os.environ, "MACOSX_DEPLOYMENT_TARGET": LIBRARY_MACOS})
         except FileNotFoundError:
             raise RuntimeError("building ippon needs Rust's cargo on the PATH: https://rustup.rs") from None
         return target / "release"

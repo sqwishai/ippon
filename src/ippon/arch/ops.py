@@ -194,7 +194,23 @@ class Ops:
             x = self.norm(x, w, eps)
         return rope(x.transpose(0, 2, 1, 3), start, positions)
 
-    def attention(self, q: mx.array, k: mx.array, v: mx.array, scale: float, mask: mx.array | str | None) -> mx.array:
+    def attention(
+        self,
+        q: mx.array,
+        k: mx.array,
+        v: mx.array,
+        scale: float,
+        mask: mx.array | str | None,
+        window: int | None = None,
+    ) -> mx.array:
+        """`window`: each query sees only the keys at most that many positions before it (and after it, unless
+        `mask` is causal), by MLX 0.33's own windowed attention (`window_size`, under it only: `mlx_fitted`). It skips
+        the key blocks outside the window, where an array mask visits every one. Same keys, the same output to the
+        bit (Gemma 4, LFM3 and ModernBERT shapes, 300 to 8,000 rows), and on the M5 Pro 1.2x as fast past the window
+        and 2 to 9.3x from twice it (Jeff 1.1's sliding layers: 16.6 against 3.4 ms at 4,092 rows). Whole requests of
+        4,000 words took 11% less time on Jeff 1.1 and 6% less on d1-2B, with the same answers."""
+        if window is not None:
+            return mx.fast.scaled_dot_product_attention(q, k, v, scale=scale, mask=mask, window_size=window + 1)
         if (
             self.attention_bounded
             and mask is None
@@ -211,6 +227,12 @@ class Ops:
             and not self._mlx_fuses(q, k, mask)
         ):  # MLX would hold scores it cannot allocate: the request would fail, so it reads in query blocks
             return attention_kernels.bounded(q, k, v, scale)
+        if (
+            self.mlx_fitted
+            and mx.default_device() == mx.gpu
+            and attention_kernels.mlx_unfused(q, k, mask, self.mlx_nax)
+        ):
+            return attention_kernels.unfused(q, k, v, scale, mask)  # MLX's own path, without its added passes
         return mx.fast.scaled_dot_product_attention(q, k, v, scale=scale, mask=mask)
 
     def _mlx_fuses(self, q: mx.array, k: mx.array, mask: mx.array | str | None) -> bool:
@@ -230,7 +252,7 @@ class Ops:
         if state is not None and state.shape[0] != q.shape[0]:  # MLX's unmasked kernel doesn't broadcast it
             state = mx.broadcast_to(state, (q.shape[0], *state.shape[1:]))
         hk, hv, dk, dv = q.shape[2], v.shape[2], q.shape[3], v.shape[3]
-        fits = self.mlx_fitted and mx.default_device() == mx.gpu  # FUSED_DELTA is MLX 0.32's
+        fits = self.mlx_fitted and mx.default_device() == mx.gpu  # FUSED_DELTA is MLX 0.33's
         groups = fused_delta_groups(hk, hv, dk, dv) if fits else None
         if groups is None:
             o, final = mx.fast.gated_delta_update(q, k, v, gamma, beta, initial_state=state)
@@ -393,7 +415,7 @@ MLX = Ops()
 FUSED = Ops(norm_kernel=True, conv_kernel=True, delta_kernel=True)
 
 
-# The key/value head counts MLX's fused Gated DeltaNet kernels take, at 128-wide heads (MLX 0.32, profiles.FITTED_MLX,
+# The key/value head counts MLX's fused Gated DeltaNet kernels take, at 128-wide heads (MLX 0.33, profiles.FITTED_MLX,
 # so only under it: `Ops.mlx_fitted`): any other shape makes a composition take 50 to 100 times as long (8/16 heads:
 # 99 ms against 2 ms for 16/32, 2,048 tokens, M5 Pro).
 FUSED_DELTA = ((16, 16), (16, 32), (16, 48), (16, 64), (24, 24), (32, 32))

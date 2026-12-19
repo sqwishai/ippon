@@ -1,7 +1,7 @@
 # Liquid video evidence
 
 Both Liquid checkpoints pass the video references at automatic, FP16 and FP32 precision, and explicit BF16 fails
-only on d1-Omni-2B. All measurements are from an Apple M5 Pro with 48 GiB, macOS 27.0.1 and MLX 0.32.4. Model runs
+only on d1-Omni-2B. All measurements are from an Apple M5 Pro with 48 GiB and macOS 27.0.1. Model runs
 went one at a time, and no benchmark ran beside them. The creator runs execute each
 checkpoint's own code in the d1 environment, first CPU float32 and then bfloat16 on MPS. Neither ippon nor its
 architecture supplies reference probabilities.

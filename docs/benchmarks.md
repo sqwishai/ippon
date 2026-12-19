@@ -16,7 +16,7 @@ ippon against Ollama 0.40.13 on the same builds, in an agent's loop (the same ~1
 | d3-flash, MXFP8 | 934 ms against 1,153, ippon 23% faster | 1,045 ms against 1,349, ippon 29% faster |
 | d1-2B, BF16 | 160 ms against 174, ippon 8% faster | 67 ms against 78, ippon 17% faster |
 
-Clef-Flash 9B answers one question about ~1,000 tokens in 654 ms on ippon, 57% faster than llama.cpp b11960 (1,028 ms) on the same Q8_0 file. Every result here was measured on an Apple M5 Pro with 48 GB, macOS 27.0.1 and MLX 0.32.4.
+Clef-Flash 9B answers one question about ~1,000 tokens in 654 ms on ippon, 57% faster than llama.cpp b11960 (1,028 ms) on the same Q8_0 file. Every result here was measured on an Apple M5 Pro with 48 GB and macOS 27.0.1.
 <!-- /speed headline -->
 
 ## On an 8 GB M1
@@ -39,7 +39,7 @@ before MLX multiplies it, from 224 rows on M1 and M2 and from 1,024 rows on M4 (
 | 16 clients sending short requests at once | 10% more answers a second | 30% more answers a second | 38% more answers a second |
 | 8 clients at once | 21% more answers a second | 26% more answers a second | 33% more answers a second |
 
-Each rival runs the same model file as ippon. The round ran with macOS 26.5.2 and MLX 0.32.4. The
+Each rival runs the same model file as ippon. The round ran with macOS 26.5.2. The
 [round's summary](../benchmarks/results/m1-2026-11-05-readme/SUMMARY.md) has the milliseconds, the waits of every
 client and the recorded runs.
 
@@ -63,7 +63,7 @@ new context, so those calls take seconds. A context that ippon has already read 
 | The same, 50 questions | 8,168 ms |
 | 16 clients sending short requests at once, the last answer | 11,185 ms |
 
-The table gives medians, measured with macOS 26.5.2 and MLX 0.32.4
+The table gives medians, measured with macOS 26.5.2
 ([results](../benchmarks/results/m1-2026-11-05-kettei)).
 
 ## On a 16 GB M2 Pro
@@ -97,7 +97,7 @@ Kettei Core and Dot have no rival build, so this table gives their times on ippo
 | The context sent again with one more message | 68 ms | 231 ms |
 | Typical call, about 500 tokens and 3 questions | 284 ms | 1,136 ms |
 
-Each rival runs the same model file as ippon. The round ran with macOS 27.2 and MLX 0.32.4, and its MXFP8 columns do
+Each rival runs the same model file as ippon. The round ran with macOS 27.2, and its MXFP8 columns do
 not include the unpacking that ippon does on an M1 and an M2. The round has no oMLX arm, because this M2 Pro has no
 Xcode Metal toolchain for oMLX's build. It has no Clef-Flash 9B, because that model needs more than 16 GB. The
 [round's summary](../benchmarks/results/m2pro-2026-11-07-readme/SUMMARY.md) has the milliseconds, the waits of every
@@ -137,13 +137,13 @@ runs beside the agent that calls it, so the highest memory it uses while it answ
 typical, repeat, grow, 16-client and image-again workloads. Each workload runs in a fresh server. ippon's footprint
 includes the contexts and media that it keeps to answer the next call sooner. Workload by workload, ippon's footprint
 is higher only in d1-2B's MXFP8 text sessions (repeat, grow and 16 clients), by 4 to 7%. The round ran on an Apple M5
-Pro, 48 GB, with macOS 27.0.1, MLX 0.32.4, Ollama 0.40.13 and oMLX 0.7.2.
+Pro, 48 GB, with macOS 27.0.1, Ollama 0.40.13 and oMLX 0.7.2.
 [The round](../benchmarks/results/m5pro-2026-11-19-memory) has the recorded runs.
 
 <!-- README round: benchmarks/kit/summarize.py -->
 ## Every model and runtime
 
-Every result in this section was measured on Apple M5 Pro, 48 GiB, macOS 27.0.1, MLX 0.32.4.
+Every result in this section was measured on Apple M5 Pro, 48 GiB, macOS 27.0.1.
 
 Both workloads send the same nominal ~1,000-token text. A has one yes/no question, and B has 50 mixed yes/no, choice and score questions. Latency includes client encoding, HTTP, model execution and response decoding. Each runtime is already loaded, and warm-up requests are untimed.
 

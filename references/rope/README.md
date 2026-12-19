@@ -1,7 +1,7 @@
 # Rotary accuracy through position 16,384
 
 MLX's rotation stays well within the creator bounds on both checked long references, so ippon uses it.
-These correctness experiments ran on an M5 Pro with 48 GB, macOS 27.0.1 and MLX 0.32.4.
+These correctness experiments ran on an M5 Pro with 48 GB and macOS 27.0.1.
 
 `measure.py` compares `mx.fast.rope` with a NumPy FP64 rotation of the exact same dtype-rounded inputs. The inputs are
 seed-17 standard-normal vectors at every integer position from 0 through 16,384 inclusive. The JSON includes FP32,

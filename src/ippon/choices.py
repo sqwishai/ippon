@@ -6,10 +6,11 @@ input rows. A decision request multiplies a few dozen to a few thousand rows by 
 rows those tiles leave GPU cores idle or reread the weights. On every M5 (its neural accelerators), each distinct
 shape gets, for each band of input rows (looked up per call):
 
-- a quantized matrix (affine 4- to 8-bit, MXFP8, MXFP4, NVFP4): kernels/qgemm.py's QTILE from QROWS rows, and for
-  MXFP8 WIDE_QTILE from WIDE_ROWS while the input is at most WIDE_INPUT bytes (`qgemm_bands`); below QROWS, MLX's
-  quantized matmul; from UNPACK_ROWS, an MXFP8 one is unpacked to full precision on every call and multiplied as a
-  full-precision one of its shape;
+- a quantized matrix (MXFP8, MXFP4, NVFP4, and an affine 4- to 8-bit one's fused GLU): kernels/qgemm.py's QTILE
+  from QROWS rows, and for MXFP8 WIDE_QTILE from WIDE_ROWS while the input is at most WIDE_INPUT bytes
+  (`qgemm_bands`); below QROWS, and for an affine matrix's plain multiply but where MLX would split its K from
+  AFFINE_ROWS rows (`mlx_splits_k`), MLX's quantized matmul; from UNPACK_ROWS, an MXFP8 one is unpacked to full
+  precision on every call and multiplied as a full-precision one of its shape;
 - a full-precision one: MLX's thin kernel (kernels/gemm.py, reading the weights once for its rows) up to THIN_ROWS,
   its K split in two when its threadgroups fill the GPU's cores fewer than SPLIT_WAVES times, then MID_TILE up to
   MID_ROWS, then MLX's matmul, or DOWN_TILE for a down projection (`gemm_bands`); its fused gate/up the same, with
@@ -20,18 +21,19 @@ measured faster; on any other M5 they run MLX's matmul, which can't be slower th
 the same tiles made the 4B models' whole requests (d3-mini, H2O-Lightning-4B, pplx-decider flash,
 Torchcast) take 10 to 24% longer at 1,000 words and more, though the chips have the same memory bandwidth per core:
 which tile wins depends on what the spec sheets leave out (cache sizes), so each chip is measured before its tiles
-are chosen. Quantized matrices take QTILE on every M5 (d1-2B's Q8_0 up to 28% faster on the base M5). M1 to M4 run
-MLX's own matmuls, apart from an M4 of the M4 Pro's M4_CORES GPU cores, whose full-precision matrices take MLX's
-SIMD-group tiles at M4_BANDS rows (`m4_bands`). On M1, M2 and M4 an MXFP8 matrix is unpacked to full precision from
-OLDER_UNPACK_ROWS (by profile: the m4 profile's rows on any Mac running the M4's paths, an M5 before macOS 26.2 among
-them). The switch
-gemm=mlx turns every choice off (MLX's own matmuls throughout: the reference path, and the other arm of an A/B).
+are chosen. Quantized matrices take QTILE on every M5, an affine plain multiply only where MLX would split its K
+(`mlx_splits_k`, from the chip's core count). M1 to M4 run MLX's own matmuls, apart from an M4 of the M4 Pro's M4_CORES
+GPU cores, whose full-precision matrices take MLX's SIMD-group tiles at M4_BANDS rows (`m4_bands`). On M1, M2 and M4 an
+MXFP8 matrix is unpacked to full precision from OLDER_UNPACK_ROWS (by profile: the m4 profile's rows on any Mac running
+the M4's paths, an M5 before macOS 26.2 among them). The switch gemm=mlx turns every choice off (MLX's own matmuls
+throughout: the reference path, and the other arm of an A/B).
 
-Fitted on the M5 Pro (20 GPU cores, MLX 0.32.4, profiles.FITTED_MLX; scripts/measure_kernels.py:
-every variant of every shape of the README's builds at 16 to 4,096 rows). Full precision, 255 cells of 17 shapes: a
-median 1.7% and a 90th percentile 8.9% longer than each cell's fastest variant, against 1.7% and 10.1% for tiles tuned
-on each Mac and 8.9% and 25.5% for MLX's matmul alone. Quantized, 672 cells: QTILE a median 6% (MXFP8) to 46% (NVFP4)
-faster than the best of MLX's quantized matmul, its rows as two halves, and the weights unpacked.
+Fitted on the M5 Pro (20 GPU cores; scripts/measure_kernels.py: every variant of every shape of the
+README's builds at 16 to 4,096 rows). Full precision, 255 cells of 17 shapes: a median 1.7% and a 90th percentile 8.9%
+longer than each cell's fastest variant, against 1.7% and 10.1% for tiles tuned on each Mac and 8.9% and 25.5% for
+MLX's matmul alone; on Kettei Dot, from 6% slower to 44% faster than MLX's matmul at 96 to 512 rows. Quantized,
+against the best of MLX's quantized matmul, its rows as two halves and the weights unpacked: MXFP8 and NVFP4 5% to
+2.1x faster from 32 rows (Nemotron 3.5 Decision's NVFP4 build), the affine fused GLU and AFFINE_PLAIN below.
 """
 
 from __future__ import annotations
@@ -48,7 +50,7 @@ from .kernels import gemm, qgemm
 from .profiles import FITTED_MLX, Profile
 from .quant import JoinedMatrix, QuantizedMatrix
 
-RULE = "m5-7"  # what the choices below are: raised whenever they change, recorded with every measurement
+RULE = "m5-9"  # what the choices below are: raised whenever they change, recorded with every measurement
 FITTED_CORES = 20  # the M5 Pro's GPU cores: full-precision tiles on M5s of this many only
 
 # Quantized (M5 Pro, 672 cells): QTILE was the fastest variant or within 3% of it in 82-100% of each affine format's
@@ -58,8 +60,18 @@ FITTED_CORES = 20  # the M5 Pro's GPU cores: full-precision tiles on M5s of this
 # 8% ahead. With both bounds the choice took at most 0.5% longer than MLX's and at the 90th percentile 2.9% from each
 # cell's fastest variant (47.5% with WIDE_QTILE from 65 rows and no bound, which made 50-question requests 8-9%
 # slower than tiles tuned on each Mac).
+# An affine matrix's plain multiply runs MLX's quantized matmul (AFFINE_PLAIN), but from AFFINE_ROWS rows where MLX
+# would split its K (`mlx_splits_k`): MLX 0.33 runs the staged schedule kernels/qgemm.py is built from at QTILE's
+# shape, and splits K when the output has few tiles. On the M5 Pro (Kettei Core, Kettei Dot and Clef-Flash 8-bit at
+# group size 64, d1-2B's Q8_0 at 32, seventeen shapes, 16 to 4,096 rows) MLX's took 1-48% less time than QTILE at 16
+# rows and up to 17% less at 32 to 96, where its split pays. From 128 rows, QTILE was 1.06 times as fast as MLX's on
+# average in the 14 cells MLX splits (0.98 to 1.14; Kettei Core's 2560x4096 at 192 rows, 1.13), and 0.99 times in
+# the 112 it doesn't, which run its staged kernel (0.83 to 1.07). With this rule, Kettei Core's whole 100-word
+# requests took 3.2% less time than with MLX's at every row count (8 rounds, 47.2 against 48.8 ms).
+# The fused GLU keeps QTILE: 7% to 2x faster at group size 64, 20-43% from 32 rows at 32.
 QTILE: qgemm.QTile = (64, 16, 1)  # 64 rows per threadgroup, 16 per SIMD group, K whole
 QROWS = 16
+AFFINE_ROWS = 128  # from these rows, an affine plain multiply that MLX would split in K runs QTILE
 WIDE_QTILE: qgemm.QTile = (128, 16, 1)
 WIDE_ROWS = 256
 # M5 Pro, d3-mini MXFP8 in fp16, eight fresh-process rounds: the wide tile from 192 rows for 2,560-wide inputs
@@ -75,17 +87,17 @@ WIDE_INPUT = 24 << 20  # bytes of fp16 input
 UNPACK_ROWS = 4096
 # M1 and M2 have no neural accelerators, and there MLX's MXFP8 quantized matmul took 34% (M1) and 28% (M2 Pro) longer on
 # d1-2B's ~1,100-token prompts than the same model at fp16, and 44% and 16% longer than its Q8_0, which reads as many
-# bytes. On an M1 (7 GPU cores, 8 GB, MLX 0.32.4; scripts/measure_kernels.py, d1-2B's six MXFP8 shapes), unpacking on
+# bytes. On an M1 (7 GPU cores, 8 GB; scripts/measure_kernels.py, d1-2B's six MXFP8 shapes), unpacking on
 # every call and MLX's matmul summed 6.3% longer than MLX's quantized matmul at 128 rows, 5.0% less at 192, 10.7% at 256
 # and 22-26% from 1,024, within 2-5% of weights unpacked beforehand. Whole requests (fresh processes, 2 rounds) cross
 # later, 6% longer at 205 rows and 7% less time at 235, so the threshold sits between them; 500 words took 22-25% less
 # time, 1,000 words 17-19%, the 500-word 3-question call 16%, answers identical to every digit. On a 48 GB M4 Pro
-# (MLX 0.32.4, the same sweep on d1-2B's and d3-mini's Ollama MXFP8 builds) unpacking took 18-28% longer at 256 rows,
+# (the same sweep on d1-2B's and d3-mini's Ollama MXFP8 builds) unpacking took 18-28% longer at 256 rows,
 # was 2-6% faster from 1,024 and 10-14% at 4,096, so the M4 unpacks from 1,024. The M3 is unmeasured and keeps MLX's
 # quantized matmul. Keyed by profile, the paths a Mac runs: an M5 before macOS 26.2 runs the m4 profile and takes the
 # M4's rows (unmeasured there).
 OLDER_UNPACK_ROWS = {"m1": 224, "m2": 224, "m4": 1024}
-# Q8_0 (8-bit affine in groups of 32) on the same 48 GB M4 Pro (MLX 0.32.4, d1-2B's and H2O-Lightning-4B's 12 Q8_0
+# Q8_0 (8-bit affine in groups of 32) on the same 48 GB M4 Pro (d1-2B's and H2O-Lightning-4B's 12 Q8_0
 # shapes): unpacked on every call, it took 1% longer than MLX's quantized matmul at 512 rows (median; 3 of 12
 # shapes faster) and was faster on all 12 from 1,024, a median 6% there, 10% at 2,048 and 13% at 4,096, so the M4
 # unpacks it from its MXFP8 rows. Whole requests there (fresh processes, 2 rounds, gemm=mlx against gemm=kernel, High
@@ -109,7 +121,7 @@ GLU_WIDE: gemm.Tile = (32, 32, 128, 1, 1, 0, 0)  # a fused gate/up's from MID_RO
 # (Clef-Flash's).
 DOWN_TILE: gemm.Tile = (32, 64, 128, 1, 1, 0, 0)
 DOWN_RATIO = 2.5
-# Full precision on a 48 GB M4 Pro (20 GPU cores, MLX 0.32.4, High Power; scripts/measure_kernels.py, MLX's SIMD-group
+# Full precision on a 48 GB M4 Pro (20 GPU cores, High Power; scripts/measure_kernels.py, MLX's SIMD-group
 # tiles on d1-2B's, Kettei Core's and Kettei Dot's 15 shapes at 48 to 192 rows, and 6 builds' at 128 to 2,048): past
 # 64 rows MLX's matmul takes 64-row tiles, and at 72 to 96 and at 160 rows these 32-row tiles were faster in every
 # cell, the matmul's by 4-33% (a mean 15%, 48 cells) and the fused gate/up's by 20-28% against MLX's matmul and the
@@ -215,21 +227,35 @@ def m4_bands(n: int, k: int, glu: str | None = None) -> gemm.Bands[gemm.Tile]:
     return gemm.banded(choose, M4_BANDS[-1][1] + 1)
 
 
-def qgemm_bands(w: QuantizedMatrix, glu: str | None = None) -> gemm.Bands[qgemm.QTile]:
-    """The tiles of a packed matrix with kernels/qgemm.py's variants (with `glu`, its fused GLU's); below the first,
-    MLX's quantized matmul."""
+def mlx_splits_k(m: int, n: int, k: int, group_size: int, cores: int) -> bool:
+    """Whether MLX 0.33 (profiles.FITTED_MLX) splits the K of an affine matrix's plain multiply of `m` rows, from
+    AFFINE_ROWS, on an M5 of `cores` GPU cores (quantized.cpp's `qmm_splitk` and `qmm_nax_k_partitions`): when twice
+    its 64 x 64 output tiles fit in 256 threadgroups and in about 6 per GPU core (more for K past 2,048), and each half
+    of K keeps 256 columns whole in groups."""
+    if n % 64 or k % (2 * max(64, group_size)) or k < 512:
+        return False
+    most = min(256, 6 * cores * max(k, 2048) // 2048) if cores > 0 else 256  # MLX's own fallback
+    return 2 * (n // 64) * -(-m // 64) <= most
+
+
+def qgemm_bands(w: QuantizedMatrix, cores: int, glu: str | None = None) -> gemm.Bands[qgemm.QTile]:
+    """The tiles of a packed matrix with kernels/qgemm.py's variants (with `glu`, its fused GLU's) on an M5 of `cores`
+    GPU cores; below the first, and for an affine matrix's plain multiply (AFFINE_PLAIN) but where MLX would split its
+    K from AFFINE_ROWS rows, MLX's quantized matmul."""
     n, k = w.shape
     fits = qgemm.glu_fits if glu else qgemm.fits
     wide_from = WIDE_2560_ROWS if w.dtype == mx.float16 and 2560 in (n, k) else WIDE_ROWS
     widest = WIDE_INPUT // (2 * k)  # the most rows WIDE_QTILE takes
+    plain = w.mode == "affine" and glu is None  # AFFINE_PLAIN
+    split_top = 64 * (128 // (n // 64)) if n >= 64 else 0  # the most rows MLX splits: 2 x tiles <= 256
 
     def choose(m: int) -> qgemm.QTile | None:
-        if m < QROWS:
+        if m < QROWS or (plain and not (m >= AFFINE_ROWS and mlx_splits_k(m, n, k, w.group_size, cores))):
             return None
         tile = WIDE_QTILE if w.mode == "mxfp8" and wide_from <= m <= widest else QTILE
         return tile if fits(tile, n, k, w.bits, w.group_size, w.mode) else None
 
-    return gemm.banded(choose, max(WIDE_ROWS, widest + 1))
+    return gemm.banded(choose, max(WIDE_ROWS, widest, split_top) + 1)
 
 
 # -- at load -------------------------------------------------------------------------------------------------------
@@ -336,12 +362,12 @@ def attach(backbone: Layered, profile: Profile) -> dict[str, gemm.Bands[gemm.Til
             return value
         name = f"{'part:' if part else ''}{glu}:{value.key}"
         if name not in chosen:
-            tiles = qgemm_bands(value)
+            tiles = qgemm_bands(value, cores)
             unpack = UNPACK_ROWS if value.mode == "mxfp8" and not part else 0
             if unpack:  # from there a full-precision matrix of its shape, with that shape's choices
                 n, k = value.shape
                 tables[gemm.key(value.dtype, n, k, glu)] = gemm_bands(n, k, cores, glu)
-            glu_tiles = (glu, qgemm_bands(value, glu)) if glu else None
+            glu_tiles = (glu, qgemm_bands(value, cores, glu)) if glu else None
             chosen[name] = replace(value, tiles=tiles, glu=glu_tiles, unpack_rows=unpack)
         found = chosen[name]
         return replace(value, tiles=found.tiles, glu=found.glu, unpack_rows=found.unpack_rows)

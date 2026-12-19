@@ -235,7 +235,7 @@ MODELS = (
                     base_revision="cfe5760ff5d5998f91d9ac56bd4b2dbd96996d41",
                 ),
                 # its mmproj file reads them, through the prompts the checkpoint's are verified with; its answers
-                # about images are 0.0138 from Liquid's and about its 12 videos 0.019, past the bound of 0.01
+                # about images are 0.0148 from Liquid's and about its 12 videos 0.022, past the bound of 0.01
                 # (docs/accuracy.md)
                 media=(("images", "past bound"), ("videos", "past bound")),
             ),
@@ -411,7 +411,7 @@ MODELS = (
                 "vllm-sr/d3.1-nano@2235850e24a41221d669e87578e87f845dd3388b",
                 Size(4.4),
                 "verified",
-                "0.0021, bound 0.018. Images 0.051, bound 0.059. Videos 0.016, bound 0.042",
+                "0.0026, bound 0.018. Images 0.052, bound 0.059. Videos 0.015, bound 0.042",
                 name="d3.1-nano:bf16",
                 reference="d3/d3.1-nano.json.gz",
                 media=(("images", "verified"), ("videos", "verified")),
@@ -479,12 +479,12 @@ MODELS = (
                 Size(4.5),
                 "past bound",
                 (
-                    "the build's own Q8_0, read one way, at 0.024, bound 0.0104. 0.0043 from llama.cpp's on the "
+                    "the build's own Q8_0, read one way, at 0.025, bound 0.0104. 0.0043 from llama.cpp's on the "
                     "same file"
                 ),
                 name="h2o:q8_0",
                 reference="h2o/h2o-lightning-4b.causal.json.gz",
-                distance=0.024,
+                distance=0.025,
                 # its mmproj file reads them: 0.0071 on the 18 image requests, read one way, bound 0.0302
                 # (docs/accuracy.md)
                 media=(("images", "verified"),),
@@ -512,7 +512,7 @@ MODELS = (
                 "jgeuter/Jeff-1.1-Medium@540c40924dd67c715d3367309ba6744bac754b00",
                 Size(25.4, "bf16"),
                 "verified",
-                "0.0474 from the creator's bf16 on the Mac's GPU, bound 0.057: its fp32 fits no 48 GB Mac",
+                "0.0516 from the creator's bf16 on the Mac's GPU, bound 0.057: its fp32 fits no 48 GB Mac",
                 name="jeff:bf16",
                 reference="jeff/jeff-1.1-medium.json.gz",
             ),

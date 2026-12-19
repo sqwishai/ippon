@@ -7,7 +7,7 @@ choices (rule `m5-1`), Clef-Flash MXFP8 is slow when several requests arrive at 
 192 rows. This recovers d3-mini's short-request loss and does not change the tile of the smaller requests. The 24 MiB
 cap, the 4,096-row unpack threshold, the batching policy and the weights are the same in `m5-3` and `m5-4`.
 
-All measurements are from an Apple M5 Pro with 20 GPU cores and 48 GiB, macOS 27.0.1 and MLX 0.32.4, in High Power and
+All measurements are from an Apple M5 Pro with 20 GPU cores and 48 GiB and macOS 27.0.1, in High Power and
 on AC, with one model run at a time. Ordinary runs start only after 3 GPU-utilization readings at or below 2%.
 Interleaved fresh-process runs use `idle.py --ab`, which requires less than 20% over at least 20 seconds and no more
 than 3 percentage points between the readings. CPU activity is recorded. No tests or builds ran beside timing, and

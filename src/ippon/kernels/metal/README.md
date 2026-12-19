@@ -27,7 +27,7 @@ helpers adapted from MLX keep their attribution in the wrapper docstrings and th
 
 For a source-only move, compare the complete `source`, `header` and argument metadata passed to
 `mx.fast.metal_kernel` before and after the move. The extraction kept all 149 captured variants byte for
-byte on the M5 Pro with MLX 0.32.4, including the tuning header hash. A change to the arithmetic or the tiles needs
+byte on the M5 Pro, including the tuning header hash. A change to the arithmetic or the tiles needs
 the correctness and performance checks in `CONTRIBUTING.md`. If stored measurements would change meaning, it also
 needs a `choices.RULE` bump. GPU regression tests cover the compositions in `tests/test_kernels.py`, `test_gemm.py`,
 `test_qgemm.py` and `test_attention.py`.

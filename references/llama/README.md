@@ -4,8 +4,8 @@ On the creator's Q8_0 GGUF of pplx-decider flash v1.2, ippon answered all 15 ref
 b11960 answered none. ippon loads flash v1.3, which replaces v1.2, and it does not load flash v1.2 or its GGUF. The
 measurements below are of v1.2.
 
-The checks ran on an Apple M5 Pro with 48 GB and macOS 27.0.1, with an ippon source tree that loads flash v1.2 and
-MLX 0.32.4, and with llama.cpp `0.8.0-dev`, build 11960, commit `8642541b2`, the official macOS binary. They are
+The checks ran on an Apple M5 Pro with 48 GB and macOS 27.0.1, with an ippon source tree that loads flash v1.2, and
+with llama.cpp `0.8.0-dev`, build 11960, commit `8642541b2`, the official macOS binary. They are
 accuracy and endpoint checks and do not measure time. Each reference check ran once.
 
 Both runtimes use the creator's unchanged `decider-flash-v1.2-q8_0.gguf` from

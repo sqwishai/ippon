@@ -62,24 +62,41 @@ def test_full_precision_tiles_only_on_the_m5_they_were_measured_on() -> None:
 
 @pytest.mark.parametrize(
     ("n", "k", "mode"),
-    [(4096, 4096, "affine"), (4096, 4096, "mxfp8"), (96, 4096, "affine"), (2560, 512, "mxfp8"), (512, 2560, "mxfp8")],
+    [
+        (4096, 4096, "affine"),
+        (4096, 4096, "mxfp8"),
+        (96, 4096, "affine"),
+        (2560, 10240, "affine"),
+        (2560, 512, "mxfp8"),
+        (512, 2560, "mxfp8"),
+    ],
 )
 def test_every_chosen_quantized_kernel_fits_its_matrix(n: int, k: int, mode: str) -> None:
-    """96 rows are not whole 64-row tiles: such a matrix gets no tile at any row count."""
+    """96 rows are not whole 64-row tiles: such a matrix gets no tile at any row count. An affine matrix's plain
+    multiply is MLX's but from AFFINE_ROWS where MLX would split its K (Kettei Core's 2560x10240 on the M5 Pro's 20
+    cores: 128 to 192 rows, past which twice its tiles exceed MLX's 256 threadgroups), its fused GLU takes the tiles."""
     w = matrix(n, k, mode=mode)
-    for m, tile in tiles(choices.qgemm_bands(w), 4096).items():
+    chosen = tiles(choices.qgemm_bands(w, 20), 4096)
+    for m, tile in chosen.items():
         assert tile is None or qgemm.fits(tile, n, k, 8, w.group_size, mode), (m, tile)
+        assert tile is None or mode != "affine" or m >= choices.AFFINE_ROWS, m
+    if mode == "affine" and n % 128 == 0:
+        assert tiles(choices.qgemm_bands(matrix(2 * n, k), 20, "silu"))[200] == choices.QTILE
+    if (n, k) == (2560, 10240):
+        assert [chosen[m] for m in (127, 128, 192, 193)] == [None, choices.QTILE, choices.QTILE, None]
+    if (n, k, mode) == (4096, 4096, "affine"):  # 64 x 2 tiles at 128 rows: 256 threadgroups, past 6 per core
+        assert not any(chosen.values())
 
 
 @pytest.mark.parametrize(("n", "k"), [(2560, 512), (512, 2560)])
 def test_short_mxfp8_shapes_keep_the_wide_tile_and_its_memory_cap(n: int, k: int) -> None:
     wide_limit = choices.WIDE_INPUT // (2 * k)
     w = matrix(n, k, mode="mxfp8")
-    selected = tiles(choices.qgemm_bands(w), wide_limit + 1)
+    selected = tiles(choices.qgemm_bands(w, 20), wide_limit + 1)
     assert selected[104] == selected[191] == selected[wide_limit + 1] == choices.QTILE
     assert all(selected[m] == choices.WIDE_QTILE for m in (192, 203, 255, wide_limit))
-    assert tiles(choices.qgemm_bands(matrix(n, k)))[203] == choices.QTILE
-    assert tiles(choices.qgemm_bands(replace(w, compute_dtype=mx.bfloat16)))[203] == choices.QTILE
+    assert tiles(choices.qgemm_bands(matrix(n, k), 20))[203] != choices.WIDE_QTILE  # MXFP8's alone
+    assert tiles(choices.qgemm_bands(replace(w, compute_dtype=mx.bfloat16), 20))[203] == choices.QTILE
 
 
 @pytest.mark.metal
@@ -87,7 +104,7 @@ def test_short_mxfp8_shapes_keep_the_wide_tile_and_its_memory_cap(n: int, k: int
 def test_short_mxfp8_choice_preserves_mlxs_product(gpu: None, n: int, k: int) -> None:
     require_gemm()
     w = matrix(n, k, mode="mxfp8")
-    selected = replace(w, tiles=choices.qgemm_bands(w))
+    selected = replace(w, tiles=choices.qgemm_bands(w, 20))
     assert selected.tile(203) == choices.WIDE_QTILE
     x = (mx.random.normal((7, 29, k)) * 0.05).astype(mx.float16)
     expected = mx.quantized_matmul(x, w.w, w.scales, transpose=True, group_size=32, bits=8, mode="mxfp8")
@@ -102,7 +119,8 @@ class Backbone:
     dtype = mx.float16
 
     def __init__(self) -> None:
-        w, other, gate_up = (matrix(n, 256) for n in (128, 64, 256))
+        w, other = (matrix(n, 256, mode="mxfp8") for n in (128, 64))
+        gate_up = matrix(256, 256)
         self.layers: list[dict[str, Any]] = [
             {"a": mx.zeros((128, 256), mx.float16), "b": w, "gate_up": gate_up, "norm": mx.ones((256,))},
             {"a": mx.zeros((128, 256), mx.float16), "b": JoinedMatrix((w, other)), "gate_up": gate_up},
@@ -132,11 +150,11 @@ def test_choices_reach_every_matrix_of_a_shape_on_the_m5_only(monkeypatch: pytes
     assert choices.summary(profile(M5, gemm="mlx")) == "MLX's own matmuls (the switch gemm=mlx)"
     assert "M1 to M4" in choices.summary(profile(M4, "m3"))
     # an MLX patch release keeps the choices, another minor version (outside pyproject's range) runs MLX's own
-    for patch in (FITTED_MLX, "0.32.9"):
+    for patch in (FITTED_MLX, "0.33.9"):
         assert choices.active(replace(profile(M5), mlx=patch)), patch
-    newer = replace(profile(M5), mlx="0.33.0")
+    newer = replace(profile(M5), mlx="0.34.0")
     assert choices.attach(Backbone(), newer) == {}
-    assert choices.summary(newer) == "MLX's own matmuls (MLX 0.33.0, kernel choices fitted on 0.32.x)"
+    assert choices.summary(newer) == "MLX's own matmuls (MLX 0.34.0, kernel choices fitted on 0.33.x)"
 
 
 @pytest.mark.metal

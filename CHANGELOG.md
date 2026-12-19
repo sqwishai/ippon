@@ -2,6 +2,121 @@
 
 ## Unreleased
 
+ippon runs on MLX 0.33.0. Every build answers within the accuracy [accuracy.md](docs/accuracy.md) lists for it, as
+fast as with ippon 0.3.10 or faster, and a sliding-window model reads a 4,000-word state up to 11% faster.
+
+### Before you upgrade
+
+- **ippon needs macOS 15 or newer** - MLX 0.33.0 runs on macOS 15 and newer, and so does ippon.
+
+### Changes
+
+- **MLX 0.33.0** - ippon keeps its own kernels where they stay faster than MLX's. These are the full-precision
+  tiles, the MXFP8 and NVFP4 multiplies and every fused gate/up. An affine 8-bit matrix's plain multiply runs MLX's
+  own, which MLX schedules as ippon's kernel did, apart from 128 rows and more where MLX splits its K
+  ([kernels.md](docs/kernels.md#how-the-rule-was-fitted)). With ippon's kernel there, Kettei Core's 100-word
+  requests take 3.2% less time than with MLX's. Against MLX's own matmuls everywhere, ippon's kernels take 31 to 34%
+  less time on Nemotron 3.5 Decision's NVFP4 build and 16 to 22% less on Kettei Core at q8.
+
+  M5 Pro (20 GPU cores, 48 GB), macOS 27.0.1, ippon 0.4.0 on MLX 0.33.0 against ippon 0.3.10. Each row is a
+  fresh-process `ippon bench --ab` of a 1,000-word state with 1 question, 4 rounds of 12 requests (8 rounds for
+  Kettei, Nemotron, Strands E2B and Strands E4B). The last column is bench's verdict on the paired rounds.
+
+  | Model | Build | 0.3.10 | 0.4.0 | Speed | Verdict |
+  |---|---|---:|---:|---:|---|
+  | Kettei Core | q8 | 284.1 ms | 284.8 ms | -0.2% | same |
+  | Kettei Dot | q8 | 71.9 ms | 71.4 ms | +0.7% | same |
+  | Nemotron 3.5 Decision 8B | bf16 | 605.9 ms | 605.0 ms | +0.1% | same |
+  | AutoTrust Decider Mini 9B | bf16 | 507.9 ms | 499.4 ms | +1.7% | same |
+  | Clef-Flash | bf16 | 624.9 ms | 616.1 ms | +1.4% | same |
+  | Clef-Flash | MLX 8-bit | 662.9 ms | 650.9 ms | +1.8% | same |
+  | Clef-Flash | Q8_0 | 619.2 ms | 606.2 ms | +2.1% | same |
+  | d1-2B | bf16 | 110.9 ms | 108.2 ms | +2.5% | same |
+  | d1-2B | Q8_0 | 115.0 ms | 113.2 ms | +1.6% | same |
+  | d1-Omni-2B | bf16 | 110.4 ms | 109.1 ms | +1.2% | same |
+  | d1-Omni-2B | Q8_0 | 112.4 ms | 110.9 ms | +1.4% | same |
+  | d3-mini | bf16 | 316.1 ms | 310.7 ms | +1.7% | same |
+  | d3-flash | bf16 | 553.5 ms | 545.8 ms | +1.4% | same |
+  | d3.1-nano | bf16 | 131.7 ms | 127.1 ms | +3.6% | faster |
+  | elephant-1 | bf16 | 642.9 ms | 622.6 ms | +3.3% | same |
+  | GLiDE 2B | bf16 | 119.2 ms | 114.9 ms | +3.7% | faster |
+  | GLiDE 9B | bf16 | 790.8 ms | 778.8 ms | +1.5% | same |
+  | H2O Lightning 4B | bf16 | 313.1 ms | 305.5 ms | +2.5% | same |
+  | H2O Lightning 4B | Q8_0 | 323.3 ms | 310.9 ms | +4.0% | same |
+  | Jeff 1.1 Medium | bf16 | 941.3 ms | 918.8 ms | +2.4% | same |
+  | Jeff 1.1 Qwen 4B | bf16 | 308.4 ms | 295.5 ms | +4.4% | faster |
+  | joey-1 | bf16 | 132.2 ms | 128.6 ms | +2.8% | same |
+  | Kev 4B | bf16 | 295.1 ms | 287.0 ms | +2.8% | same |
+  | Kev 9B | bf16 | 511.9 ms | 501.5 ms | +2.1% | same |
+  | pplx-decider flash v1.3 | bf16 | 301.1 ms | 295.4 ms | +1.9% | same |
+  | Strands E2B | bf16 | 79.3 ms | 78.8 ms | +0.6% | same |
+  | Strands E4B | bf16 | 231.1 ms | 232.1 ms | -0.4% | same |
+  | Strands 12B | bf16 | 944.5 ms | 947.6 ms | -0.3% | slower, see below |
+  | Torchcast Decision 4B | bf16 | 306.0 ms | 299.1 ms | +2.3% | same |
+
+  bench calls Strands 12B slower from its slowest requests. Its median change, 95% interval -1.9% to +3.5%, includes
+  no change, and its 500-word state with 3 questions took the same time (637.0 against 637.2 ms, 8 rounds).
+- **Sliding-window layers read only their window** - d1-2B, d1-Omni-2B, Jeff 1.1 Medium and models built on Gemma 3
+  or ModernBERT give each sliding layer's window to MLX's attention, which skips the keys outside it. Their
+  probabilities are the same to the bit as with the mask it replaces. A 4,000-word state with 1 question took 4,027 ms
+  instead of 4,480 ms on Jeff 1.1 Medium and 438 ms instead of 465 ms on d1-2B (M5 Pro, the same `bench --ab` with
+  and without the window, 4 rounds of 12 requests).
+- **Attention that MLX doesn't fuse keeps its speed** - MLX 0.33.0's unfused attention makes 2 passes over the
+  probabilities after the softmax, which change nothing for a request ippon reads. With them, Strands E2B took 5.5%
+  longer at 1,000 words than with 0.3.10. ippon composes that attention without the 2 passes, with the same
+  probabilities to the bit, and Strands E2B takes the same time as with 0.3.10 (78.8 against 79.3 ms).
+- **A pull cut short by the network is a failed download** - after a partial download with the Hub unreachable,
+  `ippon pull` said that no installed adapter matches the model (`unsupported_model`, exit 4), which tells an agent
+  to take another build. It now fails as a download to run again (`download_failed`, exit 13).
+- **A pulled model loads offline** - with `HF_HUB_OFFLINE=1`, the first load after `ippon pull` of d1-2B, d1-Omni-2B
+  or H2O Lightning 4B's BF16 build failed, looking for a file the repository doesn't hold. It now loads.
+- **`ippon verify` refuses media a model doesn't take** - a reference with images run on a text-only build stopped
+  with an internal assertion (`clef-flash:q8_0`), or read each request without its images. verify now refuses the
+  request as serving does ("images: ... takes text only").
+- **The models table gives Kettei's measured difference** - the catalogue and `docs/models.md` gave Kettei Core
+  0.0067 and Kettei Dot 0.0026 from the SDK's fp32, where `ippon verify` measures 0.0109 and 0.0048, as
+  [accuracy.md](docs/accuracy.md) lists.
+
+  M5 Pro (20 GPU cores, 48 GB), macOS 27.0.1, ippon 0.4.0 on MLX 0.33.0, `ippon verify` against each build's
+  reference. A difference is the largest change in any probability against the creator's own code.
+
+  | Model | Build | Largest difference | Bound | Top answers changed |
+  |---|---|---:|---:|---|
+  | AutoTrust Decider Mini 9B | bf16 | 0.0010 | 0.0137 | none |
+  | d1-2B | bf16 | 0.0012 | 0.0162 | none |
+  | d1-2B | Q8_0 | 0.0098 | 0.0162 | none |
+  | d1-Omni-2B | bf16 | 0.0018 | 0.0172 | none |
+  | d1-Omni-2B | Q8_0 | 0.0450 | 0.0172 | 2, json-state as on llama.cpp, and a near tie |
+  | d3-mini | bf16 | 0.0055 | 0.0291 | none |
+  | d3-flash | bf16 | 0.0034 | 0.0161 | none |
+  | d3.1-nano | bf16 | 0.0026 | 0.018 | none |
+  | elephant-1 | bf16 | 0.0037 | 0.0249 | none |
+  | GLiDE 2B | bf16 | 0.0051 | 0.0162 | none |
+  | GLiDE 9B | bf16 | 0.0032 | 0.0108 | 1, a near tie |
+  | H2O Lightning 4B | bf16 | 0.0030 | 0.0193 | none |
+  | H2O Lightning 4B | Q8_0 | 0.0249 | 0.0104 | none |
+  | Jeff 1.1 Medium | bf16 | 0.0516 | 0.057 | none |
+  | Jeff 1.1 Qwen 4B | bf16 | 0.0038 | 0.01 | none |
+  | joey-1 | bf16 | 0.0036 | 0.0318 | none |
+  | Kettei Core | bf16 | 0.0109 | 0.0369 | none |
+  | Kettei Core | q8 | 0.0413 | 0.0369 | none |
+  | Kettei Dot | bf16 | 0.0048 | 0.0324 | none |
+  | Kettei Dot | q8 | 0.0498 | 0.0324 | 1, a near tie |
+  | Kev 4B | bf16 | 0.0029 | 0.01 | none |
+  | Kev 9B | bf16 | 0.0039 | 0.011 | none |
+  | Nemotron 3.5 Decision 8B | bf16 | 0.0055 | 0.0209 | none |
+  | Nemotron 3.5 Decision 8B | bf16, throughput mode | 0.0032 | 0.0254 | none |
+  | Nemotron 3.5 Decision 8B | NVFP4 | 0.0035 | 0.0355 | none |
+  | pplx-decider flash v1.3 | bf16 | 0.0013 | 0.0169 | none |
+  | Torchcast Decision 4B | bf16 | 0.0026 | 0.0429 | none |
+
+  Jeff 1.1 Medium's largest difference is on its state of about 3,000 tokens (0.0474 with 0.3.10). The rows past
+  their bound, d1-Omni-2B's and H2O Lightning 4B's Q8_0 files and Kettei at q8, are at the drift
+  [accuracy.md](docs/accuracy.md) lists for them. Every image, video and audio reference passes on the bf16 builds.
+  d1-2B's Q8_0 file answers images 0.0148 and videos 0.022 away, past their bound of 0.01, as accuracy.md lists.
+  Clef-Flash's reference holds token ids only, and every Clef-Flash build matches it. Strands builds ship no
+  reference, and in the speed table their probabilities were the same as 0.3.10's to the last digit.
+
 ## 0.3.10 (17 December 2026)
 
 - **A tool catalog sent before each new request is read once** - on a model that reads causally with attention
