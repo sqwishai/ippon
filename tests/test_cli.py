@@ -137,6 +137,12 @@ def test_decide_adds_the_files_its_media_flags_name(tmp_path: Path, capsys: pyte
         ["serve", "MODEL", "--detach", "--keep-awake", "inf"],
         ["serve", "MODEL", "--keep-awake", "-1"],
         ["decide", "MODEL", "request.json", "--states", "binary.jsonl"],
+        ["decide", "MODEL", "a state", "--choice", "billing", "--ask", "Which team?"],  # an option before its question
+        ["decide", "MODEL", "a state", "--ask", "How upset?", "--choice", "calm", "--level", "angry"],
+        ["decide", "MODEL", "a state", "--ask", "Refund?", "--ask", "Refund?"],
+        ["decide", "MODEL", "--ask", "Refund?"],  # no state
+        ["decide", "MODEL", "request.json", "--ask", "Refund?"],  # a whole request, not a state
+        ["decide", "MODEL", "a state", "--ask", "Refund?", "--states", "binary.jsonl"],
         ["eval", "missing.jsonl", "--model", "MODEL"],
         ["eval", "binary.jsonl", "--model", "MODEL"],
     ],

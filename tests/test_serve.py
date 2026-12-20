@@ -154,6 +154,43 @@ def test_states_sent_to_a_server_are_read_together_and_answered_in_line_order(
     assert "not both" in both["content"][0]["text"]
 
 
+def test_questions_typed_with_ask_are_answered_as_the_same_request_in_json(
+    running: tuple[str, Batcher, Decider], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`decide --ask` asks what a JSON request would, each question by its text: a yes or no, a --choice option
+    (with what belongs to it after =) or a --level of a scale, about the state typed, a text file's, or each --states
+    line's."""
+    url, _, model = running
+    state = REQUEST["state"]
+    typed = [
+        "--ask", "Is a refund asked for?",
+        "--ask", "Which team?", "--choice", "billing=Charges and refunds", "--choice", "sales", "--choice", "support",
+        "--ask", "How upset?", "--level", "calm", "--level", "annoyed", "--level", "furious",
+    ]  # fmt: skip
+    questions = {
+        "Is a refund asked for?": {"type": "noul", "instructions": "Is a refund asked for?"},
+        "Which team?": {
+            "type": "choice",
+            "instructions": "Which team?",
+            "criteria": {"billing": "Charges and refunds", "sales": None, "support": None},
+        },
+        "How upset?": {"type": "score", "instructions": "How upset?", "criteria": ["calm", "annoyed", "furious"]},
+    }
+    expected = model.systemone({"state": state, "questions": questions})["answers"]
+    (tmp_path / "ticket.txt").write_text(state + "\n")
+    lines = tmp_path / "states.jsonl"
+    lines.write_text(json.dumps(state) + "\n" + json.dumps({"state": state}))
+    for given in ([state], [str(tmp_path / "ticket.txt")]):
+        assert main(["decide", "toy", *given, *typed, "--server", url, "--json"]) == 0
+        assert json.loads(capsys.readouterr().out)["answers"] == expected
+    assert main(["decide", "toy", *typed, "--states", str(lines), "--server", url]) == 0
+    assert [json.loads(line)["answers"] for line in capsys.readouterr().out.splitlines()] == [expected, expected]
+    ticket = {"from": "Ana", "body": state}  # text that is JSON is sent as JSON
+    assert main(["decide", "toy", json.dumps(ticket), *typed[:2], "--server", url, "--json"]) == 0
+    asked = json.loads(capsys.readouterr().out)["answers"]
+    assert asked == model.systemone({"state": ticket, "questions": dict(list(questions.items())[:1])})["answers"]
+
+
 def test_the_decide_api_answers_over_http_as_in_process(running: tuple[str, Batcher, Decider]) -> None:
     """Sqwish's decide API at /v1/decide gives what `Decider.sqwish` gives in process, timed by the same keys."""
     url, _, model = running

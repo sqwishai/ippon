@@ -125,6 +125,8 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("ippon start kettei-core:q8 --port 8001", "another model, on a port of its own"),
     ),
     "decide": (
+        ("ippon decide kettei-core 'Charged twice, please refund.' --ask 'Is this a refund request?'", "yes or no"),
+        ("ippon decide kettei-core ticket.txt --ask 'Which team?' --choice billing --choice technical", "an option"),
         ("ippon decide kettei-core request.json", "a request file"),
         ("ippon decide kettei-core - < request.json", "a request on stdin"),
         ("ippon decide kettei-core request.json --server", "the shared server answers it"),
@@ -447,6 +449,83 @@ def with_files(body: Any, args: argparse.Namespace) -> Any:
     return body
 
 
+ASK_FLAGS = {  # decide's questions on the command line, each --choice and --level for the --ask before it
+    "ask": (
+        "QUESTION",
+        "a question about the state, yes or no unless --choice or --level follow it (repeat it for more)",
+    ),
+    "choice": ("LABEL[=MEANING]", "an option for the --ask before it, with what belongs to it after ="),
+    "level": ("LEVEL", "a level of the scale for the --ask before it, lowest first (2 or more)"),
+}
+
+
+def asked(flags: Sequence[tuple[str, str]]) -> dict[str, dict[str, Any]]:
+    """The questions --ask, --choice and --level give, in the order typed, each by its own text: a yes or no question,
+    one of the --choice labels after it, or a level of the --level scale after it."""
+    questions: dict[str, dict[str, Any]] = {}
+    question: dict[str, Any] | None = None
+    for flag, value in flags:
+        if flag == "ask":
+            if value in questions:
+                raise InvalidRequest(f"--ask {value!r} twice: ask each question once")
+            question = questions[value] = {"type": "noul", "instructions": value}
+            continue
+        if question is None:
+            raise InvalidRequest(f"--{flag} {value!r} comes before any --ask: put it after the question it answers")
+        kind = "choice" if flag == "choice" else "score"
+        if question["type"] not in ("noul", kind):
+            raise InvalidRequest(f"{question['instructions']!r} takes --choice or --level, not both")
+        question["type"] = kind
+        if kind == "choice":
+            label, _, meaning = value.partition("=")
+            question.setdefault("criteria", {})[label] = meaning or None
+        else:
+            question.setdefault("criteria", []).append(value)
+    return questions
+
+
+def asked_request(source: str | None, args: argparse.Namespace) -> dict[str, Any]:
+    """decide's request when --ask gives its questions: the state is `source`, the text itself, a text file or "-"
+    for stdin (none with --states, whose lines are the states), and text that is JSON is sent as JSON."""
+    questions = asked(args.asked)
+    if args.states:
+        if source is not None:
+            raise InvalidRequest("with --states every line is a state: leave out the state after the model")
+        return {"questions": questions}
+    if source is None:
+        raise InvalidRequest("give the state the questions are about: text, a text file, or - to read it from stdin")
+    if source == "-":
+        if sys.stdin.isatty():
+            print("ippon: reading the state from stdin (end it with Ctrl-D)", file=sys.stderr)
+        text, where = sys.stdin.read(), "stdin"
+    elif _is_file(source):
+        try:
+            text, where = Path(source).expanduser().read_text(encoding="utf-8"), source
+        except OSError as error:
+            raise InvalidRequest(f"can't read {source} ({error.strerror})") from None
+        except UnicodeError:
+            raise InvalidRequest(f"can't read {source} as UTF-8: save the state as UTF-8 text") from None
+    else:
+        text, where = source, "the state given"
+    text = text.rstrip("\r\n")  # a file's or a pipe's last newline isn't part of the state
+    if not text.strip():
+        raise InvalidRequest(f"no state in {where}: give the text the questions are about")
+    state: Any = text
+    if text.lstrip().startswith(("{", "[")):
+        with suppress(json.JSONDecodeError):
+            state = json.loads(text)  # a ticket with its fields stays JSON
+    if isinstance(state, dict) and "questions" in state:
+        raise InvalidRequest(f"{where} is a request with its own questions: leave out --ask, or give only its state")
+    return {"state": state, "questions": questions}
+
+
+def _is_file(source: str) -> bool:
+    try:
+        return Path(source).expanduser().is_file()
+    except (OSError, ValueError):  # text too long for a path, or holding a NUL: text, not a file
+        return False
+
+
 def _run(args: argparse.Namespace) -> int:
     from . import provenance, quantization
     from .schema import parse_request
@@ -454,7 +533,8 @@ def _run(args: argparse.Namespace) -> int:
     if args.server and "://" not in args.server and args.request is None:
         # `decide MODEL --server request.json`: --server takes an optional URL, so it took the request; give it back
         args.request, args.server = args.server, ""
-    body = with_files(_request(args.request), args)  # before the model loads: a request that isn't one costs no load
+    request = asked_request(args.request, args) if getattr(args, "asked", None) else _request(args.request)
+    body = with_files(request, args)  # before the model loads: a request that isn't one costs no load
     licence: dict[str, str] | None = None  # the model's, shown under the answers
     if args.states:
         return _states(args, body)
@@ -1938,13 +2018,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         parents=[common, waiting],
         help="answer a System One request",
         description="Answer a System One request: a state to judge and the questions to ask about it, each a yes or "
-        "no (noul), one of named options (choice) or a level on a scale (score). At a terminal it prints a line per "
-        "answer with its probability, and to a pipe the response as JSON.",
+        "no (noul), one of named options (choice) or a level on a scale (score), from a request or typed in with "
+        "--ask. At a terminal it prints a line per answer with its probability, and to a pipe the response as JSON.",
         epilog=f"{examples('decide')}\n\n{REQUEST}",
     )
     deciding.set_defaults(handler=_run)
     deciding.add_argument("model", help=MODEL)
-    deciding.add_argument("request", nargs="?", help="a JSON request file, JSON text, or - to read it from stdin")
+    deciding.add_argument(
+        "request",
+        nargs="?",
+        help="a JSON request file, JSON text, or - to read it from stdin; with --ask, the state: text, a text file, "
+        "or -",
+    )
+    for flag, (metavar, text) in ASK_FLAGS.items():
+        deciding.add_argument(
+            f"--{flag}",
+            dest="asked",
+            action="append",
+            type=functools.partial(lambda flag, value: (flag, value), flag),
+            metavar=metavar,
+            help=text,
+        )
     deciding.add_argument(
         "--states",
         metavar="FILE.jsonl",

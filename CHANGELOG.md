@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Questions typed on the command line** - `ippon decide kettei-core "Charged twice." --ask "Is this a refund
+  request?"` asks without a request file. Each `--ask` is a yes or no question, and `--choice LABEL` or `--level LEVEL`
+  after it makes it a choice or a score. The state is the text, a text file, or `-` for stdin, and `--states` takes
+  `--ask` too.
+
 ## 0.4.0 (19 December 2026)
 
 ippon runs on MLX 0.33.0. Every build answers within the accuracy [accuracy.md](docs/accuracy.md) lists for it, as

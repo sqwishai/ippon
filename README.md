@@ -160,13 +160,15 @@ Or let your coding agent install it, with the prompt under [Try it with your age
 
 ## Quick start
 
-Run one decision directly from the terminal with no file setup:
+Ask about a text directly from the terminal, with no request file. Each `--ask` is a yes or no question, unless
+`--choice` options or `--level` steps follow it. The text can also be a file, or `-` to read it from stdin.
 
 ```sh
-ippon decide kettei-core:q8 '{"state":"Charged twice, please refund.","questions":{"refund":{"type":"noul","instructions":"Is the customer asking for a refund?"}}}'
+ippon decide kettei-core:q8 "Charged twice, please refund." --ask "Is the customer asking for a refund?"
+ippon decide kettei-core:q8 ticket.txt --ask "Which team should help?" --choice billing --choice technical
 ```
 
-To ask several questions in one read, save a `request.json` file and run `ippon decide kettei-core:q8 request.json`:
+To use the same questions again, save them in a `request.json` file and run `ippon decide kettei-core:q8 request.json`.
 
 ```json
 {
