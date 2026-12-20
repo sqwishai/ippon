@@ -10,8 +10,10 @@ row count: every fitting variant timed in a chain of distinct weight copies (4 r
 matmul (with a GLU, then the fused GLU kernel); packed ones also unpacked to full precision on every call (`dense`,
 the unpack timed) and, affine ones, as two halves; with `--bound`, also multiplied by copies unpacked beforehand
 (`fp16`: the dense product alone, the most an unpacking path could reach). `--rule` also times the installed
-choices.py's packed-matrix production path, including fused GLUs and unpacking, in every precise round. A
-variant whose product differs from the baseline's is listed under `failed`. One JSON line per shape, in
+choices.py's production path in every precise round: a packed matrix's, including fused GLUs and unpacking, and a
+full-precision one's tile or MLX's matmul at each row count. `--baselines` times the baselines and `--rule` only,
+no variants: minutes a model, not an hour, to check a rule against a new MLX. A variant whose product differs from
+the baseline's is listed under `failed`. One JSON line per shape, in
 OUT/<model>.jsonl; shapes already there are skipped, so a run resumes. `--rows` replaces the row counts and
 `--kinds` limits the kinds measured (gemm, glu, qgemm, qglu), e.g. to extend the packed ones to longer requests. On
 M1 to M4 the tiles are MLX's SIMD-group library's (kernels/gemm.py `simd_candidates`), and packed matrices time only
@@ -58,6 +60,7 @@ def worker(
     bound: bool = False,
     rule: bool = False,
     simd: bool = False,
+    baselines_only: bool = False,
 ) -> None:
     import mlx.core as mx
 
@@ -93,6 +96,24 @@ def worker(
     decider = Decider.load(model, switches="gemm=mlx")
     backbone = decider.backbone
     gemm_shapes, glu_shapes = choices.gemm_shapes(backbone), choices.glu_shapes(backbone)
+    packed: dict[str, tuple[QuantizedMatrix, str | None]] = {}  # the model's own, before choices.attach replaces them
+    if kinds & {"qgemm", "qglu"}:
+        gated = backbone.gated_mlp
+        for layer in backbone.layers:
+            for name, value in layer.items():
+                for w in choices._packed(value):
+                    if isinstance(w, QuantizedMatrix) and choices.staged(w):
+                        glu = gated[1] if gated is not None and name == gated[0] and w is value else None
+                        packed.setdefault(w.key, (w, glu))
+    rule_ops = FUSED
+    selected: dict[str, QuantizedMatrix] = {}
+    if rule:  # the production path: choices.attach's tables, and the copies it chose for the packed matrices
+        profile = replace(decider.profile, switches=replace(decider.profile.switches, gemm="kernel"))
+        rule_ops = replace(FUSED, gemm_tiles=choices.attach(backbone, profile))
+        for layer in backbone.layers if packed else ():
+            for value in layer.values():
+                for w in choices._packed(value):
+                    selected.setdefault(w.key, w)
     if not kinds & {"qgemm", "qglu"}:
         # full-precision shapes are all the sweep needs: the weights go, so the copies it times and every tile it
         # compiles have the GPU to themselves (on an 8 GB M1, d1-2B's 3.6 GB held beside them stalled the first shape)
@@ -135,6 +156,8 @@ def worker(
     ) -> None:
         if kind not in kinds:
             return
+        if baselines_only:
+            candidates = ()
         rows = rows_given or rows
         if (kind, key) in seen:
             return
@@ -174,6 +197,9 @@ def worker(
                     times[name].append(chain(arms[name], x, ws))
             precise = {name: statistics.median(t) for name, t in times.items()}
             cells.append({"rows": m, "coarse": coarse, "precise": precise, "failed": failed})
+            # each row count's buffers have their own sizes, which MLX's cache keeps for a reuse that never comes:
+            # 37 GB of them beside a 9B model's weights sent a 48 GB Mac to swap and stretched every timing
+            mx.clear_cache()
         meta = {k_: v for k_, v in meta.items() if k_ != "compute"}
         record = {"kind": kind, "key": key, **meta, "build": model, "time": dt.datetime.now().astimezone().isoformat(),
                   "mlx": mx.__version__, "rule": choices.RULE if rule else None}  # fmt: skip
@@ -190,7 +216,7 @@ def worker(
             {"n": n, "k": k, "dtype": str(dtype), "compute": dtype},
             GEMM_ROWS,
             ws,
-            {"mlx": lambda a, w: a @ w.T},
+            {"mlx": lambda a, w: a @ w.T} | ({"rule": rule_ops.mm} if rule else {}),
             [t for t in tiles() if gemm.fits(t, n, k)],
             lambda a, w, t: gemm.gemm(a, w, t),
         )
@@ -203,7 +229,8 @@ def worker(
             {"n": n, "k": k, "dtype": str(dtype), "act": act, "compute": dtype},
             GEMM_ROWS,
             ws,
-            {"mlx": lambda a, w, act=act: FUSED.glu(a @ w.T, act)},
+            {"mlx": lambda a, w, act=act: FUSED.glu(a @ w.T, act)}
+            | ({"rule": lambda a, w, act=act: rule_ops.glu_mm(a, w, act)} if rule else {}),
             [t for t in tiles(glu=True) if gemm.fits(t, n // 2, k)],
             lambda a, w, t, act=act: gemm.glu_gemm(a, w, t, act),
         )
@@ -233,24 +260,7 @@ def worker(
         mx.eval([c.arrays() for c in made])
         return made
 
-    if kinds & {"qgemm", "qglu"}:  # packed matrices: the loaded model's own
-        gated = backbone.gated_mlp
-        packed: dict[str, tuple[QuantizedMatrix, str | None]] = {}
-        for layer in backbone.layers:
-            for name, value in layer.items():
-                for w in choices._packed(value):
-                    if isinstance(w, QuantizedMatrix) and choices.staged(w):
-                        glu = gated[1] if gated is not None and name == gated[0] and w is value else None
-                        packed.setdefault(w.key, (w, glu))
-        selected: dict[str, QuantizedMatrix] = {}
-        rule_ops = FUSED
-        if rule:
-            profile = replace(decider.profile, switches=replace(decider.profile.switches, gemm="kernel"))
-            rule_ops = replace(FUSED, gemm_tiles=choices.attach(backbone, profile))
-            for layer in backbone.layers:
-                for value in layer.values():
-                    for w in choices._packed(value):
-                        selected.setdefault(w.key, w)
+    if packed:
         for key, (w, glu) in packed.items():
             n, k = w.shape
             qs = copies(w)
@@ -301,15 +311,14 @@ def main() -> None:
     p.add_argument("--rows", type=lambda v: [int(r) for r in v.split(",")], help="row counts, comma-separated")
     p.add_argument("--kinds", default="gemm,glu,qgemm,qglu", help="kinds to measure, comma-separated")
     p.add_argument("--bound", action="store_true", help="also time packed matrices unpacked beforehand (fp16)")
-    p.add_argument(
-        "--rule", action="store_true", help="also time choices.py's packed-matrix path in every precise round"
-    )
+    p.add_argument("--rule", action="store_true", help="also time choices.py's production path in every precise round")
     p.add_argument("--simd", action="store_true", help="the SIMD-group tiles of M1 to M4, even on an M5")
+    p.add_argument("--baselines", action="store_true", help="time the baselines (and --rule) only, no tiles")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     if args.worker:
         kinds = set(args.kinds.split(","))
-        worker(args.worker, args.out.resolve(), args.rows, kinds, args.bound, args.rule, args.simd)
+        worker(args.worker, args.out.resolve(), args.rows, kinds, args.bound, args.rule, args.simd, args.baselines)
         return
     for model in args.models:
         print(f"{dt.datetime.now():%H:%M} {model}", flush=True)
@@ -322,6 +331,8 @@ def main() -> None:
             command.append("--rule")
         if args.simd:
             command.append("--simd")
+        if args.baselines:
+            command.append("--baselines")
         if code := subprocess.run(command, env=os.environ, check=False).returncode:
             print(f"{model}: exit {code}", flush=True)
 
