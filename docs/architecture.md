@@ -306,6 +306,11 @@ values. `YesNo`, `Choice` and `Score` build the same questions in Python. `Decid
 paths described above. `decide()` returns typed answers and the creator's response body, and `systemone()` is JSON
 in, JSON out.
 
+A format may also answer typed questions (`Question.typed`), which read a value from the state, estimate a number,
+choose several options or find boxes in an image. The format lists the kinds it answers in `typed`, and gives each
+answer in its creator's shape through `typed_answer`. The decider refuses a kind that the format does not list. Only
+Liquid's d1 format answers them, and `adapters/d1_typed.py` and `adapters/d1_values.py` hold its arithmetic.
+
 Some formats cut input to fit their model's window, as the creator's code does. For example, Clef cuts the end of
 the state. Such a format records each cut in `Rendering.cuts`. The response lists the cuts under `truncated`
 (question, part, tokens dropped and kept), in the System One, decide API and SGLang forms alike.
@@ -611,7 +616,8 @@ report this. This setting exercises M1 to M4 paths on an M5, and it does not mea
 
 `verify.py` compares a model with its creator's reference file. `references/<adapter>/make_reference.py` makes that
 file, and it runs the creator's own code in fp32 in its own environment. `verify.py` checks prompt tokens exactly,
-probabilities within the model's bound, top answers and token counts.
+probabilities within the model's bound, top answers and token counts. It checks a typed answer whole. A value read
+from a grid may differ by as many steps as the creator's own bf16 run moves one (`grid_steps`).
 
 `bench.py` times a model the way every published number is measured. A `Spec` says which requests to send.
 `compare.py` sends the same requests to other runtimes, and `ab.py` sends them to 2 settings in alternating fresh

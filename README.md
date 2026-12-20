@@ -189,8 +189,10 @@ To use the same questions again, save them in a `request.json` file and run `ipp
 </p>
 
 A `noul` question asks yes or no, and its answer is the probability of yes. A `choice` answer gives each option's
-probability, and a `score` answer places the message on your scale. Add `--json` to get the whole response. Add
-`:q8` after a model's name to run it at 8-bit in about half the memory.
+probability, and a `score` answer places the message on your scale. Liquid's d1 models also read values such as
+names, amounts and dates from the state and find things in an image ([typed
+questions](src/ippon/skills/ippon/references/requests.md#typed-questions)). Add `--json` to get the whole response.
+Add `:q8` after a model's name to run it at 8-bit in about half the memory.
 
 To ask from Python, in your own process, load the model with `ippon.Decider`:
 

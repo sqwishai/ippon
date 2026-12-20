@@ -110,7 +110,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4` | 3.8 GB (bf16) | verified (0.0012, bound 0.016. Images 0.0016, bound 0.01. Videos 0.0015, bound 0.01) |
+| `LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4` | 3.8 GB (bf16) | verified (0.0012, bound 0.016. Images 0.0016, bound 0.01. Videos 0.0015, bound 0.01. Typed questions 0.0005, bound 0.0231) |
 | `LiquidAI/d1-2B-GGUF:Q8_0` | 1.8 GB | verified (0.010, bound 0.016. 0.0023 from llama.cpp b11960's on the same file) |
 | `ollama://d1:2b` | 3.9 GB | verified (Ollama's default d1 build, BF16, at 0.0012, bound 0.016. Ollama 0.40.13's own answers 0.0125) |
 | `ollama://d1:2b-mxfp8` | 2.4 GB | past bound (0.10, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.081 on the requests it takes) |
@@ -122,7 +122,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `LiquidAI/d1-Omni-2B@c8d48c08dada0191c6b362820f055cfb49c99426` | 4.3 GB (bf16) | verified (0.0018, bound 0.017. Images 0.0048, bound 0.019. Clips 0.0010, bound 0.014. Videos 0.0021, bound 0.0145. Explicit video bf16 0.0156, past bound) |
+| `LiquidAI/d1-Omni-2B@c8d48c08dada0191c6b362820f055cfb49c99426` | 4.3 GB (bf16) | verified (0.0018, bound 0.017. Images 0.0048, bound 0.019. Clips 0.0010, bound 0.014. Videos 0.0021, bound 0.0145. Typed questions 0.0015, bound 0.0402. Explicit video bf16 0.0156, past bound) |
 | `LiquidAI/d1-Omni-2B-GGUF:Q8_0` | 1.8 GB | past bound (the build's own Q8_0 at 0.045 from the full checkpoint's fp32, bound 0.017. 0.0033 from llama.cpp b11960's on the same file) |
 | `ollama://d1-omni:2b` | 4.4 GB | verified (Ollama's default d1-omni build, BF16, at 0.0018, bound 0.017. Ollama 0.40.13's own answers 0.029, past it) |
 | `ollama://d1-omni:2b-mxfp8` | 2.9 GB | past bound (0.15, bound 0.017. Ollama 0.40.13's own answers 0.15 on the requests it takes) |

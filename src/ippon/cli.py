@@ -578,7 +578,7 @@ def readable(answer: Mapping[str, Any], colour: bool = False, ms: float | None =
     rows = []
     for qid, a in answer.get("answers", {}).items():
         said = terminal.styled(terminal.said(a), colour, "1", "mint")
-        if a.get("type") == "choice":  # the runners-up too, here where a line can hold them
+        if "choice" in a:  # the runners-up too, here where a line can hold them
             ranked = sorted(a["probabilities"].items(), key=lambda kv: -kv[1])
             others = ", ".join(f"{label} {terminal.percent(p)}" for label, p in ranked[1:4])
             more = f", {len(ranked) - 4} more" if len(ranked) > 4 else ""

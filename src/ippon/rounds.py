@@ -91,7 +91,7 @@ def first_round(request: Request, wide: Wide) -> tuple[Request, Round] | None:
     asked: list[Question] = []
     groups: dict[str, tuple[tuple[str, ...], ...]] = {}
     for q in request.questions:
-        if q.type != "choice" or len(q.options) <= wide.per_pass:
+        if q.type != "choice" or q.multiple or len(q.options) <= wide.per_pass:
             asked.append(q)
             continue
         groups[q.id] = wide.split(q.options, wide.group)

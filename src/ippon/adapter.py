@@ -221,6 +221,11 @@ class Format(Protocol):
         prepend media ahead of text, so literal '<image:2>' in a ticket is not refused)."""
         ...
 
+    @property
+    def typed(self) -> frozenset[str]:
+        """The typed questions it answers (`FormatBase.typed`)."""
+        ...
+
     def render(self, request: Request) -> Rendering:
         """The request as the creator's code renders it: prompts with a readout for every question. InvalidRequest for
         what the model can't be asked."""
@@ -234,6 +239,10 @@ class Format(Protocol):
     def answer(self, question: Question, scores: Any) -> tuple[tuple[float, ...], dict[str, Any]]:
         """From a question's scores: its probabilities in question.options order, and its answer in the shape the
         creator's server returns."""
+        ...
+
+    def typed_answer(self, rendering: Rendering, question: Question, scores: mx.array) -> dict[str, Any]:
+        """A typed question's answer in its creator's shape (`FormatBase.typed_answer`)."""
         ...
 
     def encode_media(self, renderings: Sequence[Rendering]) -> dict[int, mx.array]:
@@ -289,6 +298,13 @@ class FormatBase:
         ahead of the state treat literal '<image:2>' in text as ordinary text."""
         return frozenset()
 
+    @property
+    def typed(self) -> frozenset[str]:
+        """The typed questions (`Question.kind`: text, number, date, box, boxes, estimate, multiple) its creator
+        trained it to answer, each answered in the creator's shape (`Answer.typed`); the decider refuses the rest. None
+        by default."""
+        return frozenset()
+
     def most_options(self, kind: QuestionType) -> int | None:
         """The most options (a score's levels) a question of `kind` may have: as many as the model has labels or
         codes to answer with, which the decider holds every question to. None, the default, for a model whose
@@ -304,6 +320,11 @@ class FormatBase:
     def answer(self, question: Question, scores: Any) -> tuple[tuple[float, ...], dict[str, Any]]:
         probabilities = tuple(float(p) for p in scores)
         return probabilities, Answer(question, probabilities).to_systemone()
+
+    def typed_answer(self, rendering: Rendering, question: Question, scores: mx.array) -> dict[str, Any]:
+        """A typed question's answer in its creator's shape, from what `scores` gave for it, with its rendering (a
+        read's span is cut from the state it renders); only a format that answers typed questions is asked."""
+        raise NotImplementedError(f"{type(self).__name__} answers no typed questions")
 
     def input_tokens(self, rendering: Rendering) -> int:
         """Every prompt's tokens; override for a creator that counts a shared prefix once."""

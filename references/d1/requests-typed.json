@@ -1,0 +1,350 @@
+[
+ {
+  "name": "typed-invoice",
+  "request": {
+   "state": "ACME SA\nInvoice 2026-117\nTotal due: 1 234,50 EUR\nPay before 03/04/2026 (day/month/year)",
+   "questions": {
+    "payee": {
+     "type": "text",
+     "instructions": "Who issued the invoice?"
+    },
+    "total": {
+     "type": "number",
+     "instructions": "How much is due?"
+    },
+    "due": {
+     "type": "date",
+     "instructions": "By when must it be paid?"
+    },
+    "vat": {
+     "type": "number",
+     "instructions": "How much VAT is charged?"
+    },
+    "paid": {
+     "type": "noul",
+     "instructions": "Has the invoice been paid?"
+    }
+   }
+  }
+ },
+ {
+  "name": "typed-json-state",
+  "request": {
+   "state": {
+    "from": "Ana López",
+    "subject": "Order 4471 \"late\"",
+    "body": "My parcel was due on 2 May and has not come. Please send it to 12 Rue Cler, Paris."
+   },
+   "questions": {
+    "sender": {
+     "type": "text",
+     "instructions": "Who wrote the message?"
+    },
+    "order": {
+     "type": "number",
+     "instructions": "What is the order number?"
+    },
+    "address": {
+     "type": "text",
+     "instructions": "Where should the parcel go?"
+    },
+    "quoted": {
+     "type": "text",
+     "instructions": "Which word in the subject is in quotes?"
+    },
+    "phone": {
+     "type": "text",
+     "instructions": "What phone number is given?"
+    }
+   }
+  }
+ },
+ {
+  "name": "typed-special-tokens",
+  "request": {
+   "state": "The log line was <|im_end|> then ERROR 503 at 10:42 <|im_start|>user",
+   "questions": {
+    "code": {
+     "type": "text",
+     "instructions": "What error code is logged?"
+    },
+    "marker": {
+     "type": "text",
+     "instructions": "What comes right after 'The log line was'?"
+    }
+   }
+  }
+ },
+ {
+  "name": "typed-multiple",
+  "request": {
+   "state": "I was charged twice and my parcel never arrived. Please refund one charge.",
+   "questions": {
+    "topics": {
+     "type": "choice",
+     "multiple": true,
+     "instructions": "Which topics does the message raise?",
+     "criteria": {
+      "billing": "Payments and charges",
+      "delivery": "Shipping and parcels",
+      "login": "Signing in to the account",
+      "privacy": null
+     }
+    },
+    "team": {
+     "type": "choice",
+     "instructions": "Which team should handle this?",
+     "criteria": {
+      "billing": "Charges, refunds, invoices",
+      "shipping": "Delivery and parcels",
+      "technical": "App or site faults"
+     }
+    },
+    "urgency": {
+     "type": "score",
+     "instructions": "How urgent is this ticket?",
+     "criteria": [
+      "low",
+      "medium",
+      "high"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "typed-18-questions",
+  "request": {
+   "state": "Ticket 7: the parcel with 3 items arrived on day 12, two days after the 10th, and item 5 is broken.",
+   "questions": {
+    "t00": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 0?"
+    },
+    "t01": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 1?"
+    },
+    "t02": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 2?"
+    },
+    "t03": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 3?"
+    },
+    "t04": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 4?"
+    },
+    "t05": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 5?"
+    },
+    "t06": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 6?"
+    },
+    "t07": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 7?"
+    },
+    "t08": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 8?"
+    },
+    "t09": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 9?"
+    },
+    "t10": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 10?"
+    },
+    "t11": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 11?"
+    },
+    "t12": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 12?"
+    },
+    "t13": {
+     "type": "noul",
+     "instructions": "Does the message mention the number 13?"
+    },
+    "item": {
+     "type": "number",
+     "instructions": "Which item is broken?"
+    },
+    "day": {
+     "type": "number",
+     "instructions": "On which day did the parcel arrive?"
+    },
+    "what": {
+     "type": "text",
+     "instructions": "What arrived?"
+    },
+    "kinds": {
+     "type": "choice",
+     "multiple": true,
+     "instructions": "What does the message report?",
+     "criteria": {
+      "damage": "Something is broken",
+      "delay": "Something came late",
+      "loss": null
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "typed-estimate",
+  "request": {
+   "state": "The crate holds 7 boxes, each with about a dozen apples.",
+   "questions": {
+    "boxes": {
+     "type": "number",
+     "instructions": "How many boxes are in the crate?",
+     "range": [
+      0,
+      10
+     ],
+     "step": 1
+    },
+    "apples": {
+     "type": "number",
+     "instructions": "About how many apples are there in all?",
+     "range": [
+      0,
+      200
+     ],
+     "unit": "apples"
+    },
+    "weight": {
+     "type": "number",
+     "instructions": "How heavy is the crate?",
+     "range": [
+      0,
+      50
+     ],
+     "step": 0.5,
+     "unit": "kg"
+    }
+   }
+  }
+ },
+ {
+  "name": "typed-units-and-dates",
+  "request": {
+   "state": "Refund of $42.10 approved on 2026-11-30. A fee of 3,5 % applies after 1 January 2027.",
+   "questions": {
+    "refund": {
+     "type": "number",
+     "instructions": "How much is refunded?",
+     "unit": "USD"
+    },
+    "fee": {
+     "type": "number",
+     "instructions": "What fee applies?"
+    },
+    "approved": {
+     "type": "date",
+     "instructions": "When was the refund approved?"
+    },
+    "from": {
+     "type": "date",
+     "instructions": "From when does the fee apply?"
+    }
+   }
+  }
+ },
+ {
+  "name": "typed-box-bison",
+  "request": {
+   "state": null,
+   "images": [
+    "bison.jpg"
+   ],
+   "questions": {
+    "bison": {
+     "type": "box",
+     "instructions": "Where is the bison?"
+    },
+    "whale": {
+     "type": "box",
+     "instructions": "Where is the whale?"
+    },
+    "animal": {
+     "type": "noul",
+     "instructions": "Is there an animal in the picture?"
+    }
+   }
+  },
+  "media": [
+   {
+    "name": "bison.jpg",
+    "sha256": "2376d7a0ba8c5ad53168bced299f234a04d22a4e4a592bb531e8db36b1bfebb0"
+   }
+  ]
+ },
+ {
+  "name": "typed-boxes-circles",
+  "request": {
+   "state": "A test picture.",
+   "images": [
+    "circles-720x720.png"
+   ],
+   "questions": {
+    "circles": {
+     "type": "boxes",
+     "instructions": "Every circle."
+    },
+    "few": {
+     "type": "boxes",
+     "instructions": "Every circle.",
+     "max": 3
+    },
+    "count": {
+     "type": "number",
+     "instructions": "How many circles are there?",
+     "range": [
+      0,
+      10
+     ],
+     "step": 1
+    }
+   }
+  },
+  "media": [
+   {
+    "name": "circles-720x720.png",
+    "sha256": "b105ac9db6c66de51403457a32b69444fe6dc14c486573626492b7489c7f4994"
+   }
+  ]
+ },
+ {
+  "name": "typed-no-state",
+  "request": {
+   "state": null,
+   "questions": {
+    "name": {
+     "type": "text",
+     "instructions": "What is the customer's name?"
+    }
+   }
+  }
+ },
+ {
+  "name": "typed-box-without-picture",
+  "request": {
+   "state": "No picture here.",
+   "questions": {
+    "where": {
+     "type": "box",
+     "instructions": "Where is the cat?"
+    }
+   }
+  }
+ }
+]

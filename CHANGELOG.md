@@ -6,6 +6,11 @@
   request?"` asks without a request file. Each `--ask` is a yes or no question, and `--choice LABEL` or `--level LEVEL`
   after it makes it a choice or a score. The state is the text, a text file, or `-` for stdin, and `--states` takes
   `--ask` too.
+- **Typed questions on d1-2B and d1-Omni-2B** - Liquid's two models now answer every question type their creator's code
+  answers. A `text`, `number` or `date` question reads a value from the state, with its span and the probability that
+  the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
+  `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
+  match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
 
 ## 0.4.0 (19 December 2026)
 

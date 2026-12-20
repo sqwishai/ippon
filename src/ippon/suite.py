@@ -68,13 +68,15 @@ def _model(n: names.Named, reference: str = "", suffix: str = "", settings: str 
     )
 
 
-# the suite's models besides one per build: a build checked against another reference of its creator's (videos, a
-# quantized build's own weights in fp32, at that reference's bound where its own records its distance, or a mode of
-# its creator's that an ippon.json chooses)
+# the suite's models besides one per build: a build checked against another reference of its creator's (videos, typed
+# questions, a quantized build's own weights in fp32, at that reference's bound where its own records its distance, or
+# a mode of its creator's that an ippon.json chooses)
 THROUGHPUT = '{"decision_attention_layout": "state_sees_no_questions"}'
 EXTRAS: tuple[tuple[str, str, str, str | None], ...] = (
     ("d1-2b:bf16", "d1/d1-2B-video.json.gz", "video", None),
     ("d1-omni-2b:bf16", "d1/d1-omni-2B-video.json.gz", "video", None),
+    ("d1-2b:bf16", "d1/d1-2B-typed.json.gz", "typed", None),
+    ("d1-omni-2b:bf16", "d1/d1-omni-2B-typed.json.gz", "typed", None),
     ("nemotron:nvfp4", "nemotron/decision-8b-nvfp4.json.gz", "own-weights", None),
     ("nemotron:bf16", "nemotron/decision-8b-throughput.json.gz", "throughput", THROUGHPUT),
 )

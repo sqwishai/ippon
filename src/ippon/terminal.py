@@ -46,10 +46,37 @@ def duration(ms: float) -> str:
     return f"{ms / 1000:.1f} s" if ms >= 1000 else f"{ms:.0f} ms"
 
 
+def unit(answer: Mapping[str, Any]) -> str:
+    """A number's unit as written after it: "%" right after, any other after a space."""
+    given = answer.get("unit")
+    return "" if not given else given if given == "%" else f" {given}"
+
+
 def said(answer: Mapping[str, Any]) -> str:
     """One question's answer as a person reads it: "yes 99.1%", a choice's option and its probability, a score's
-    nearest level named with its value and confidence ("Needs help today (0.90) 68.2%")."""
+    nearest level named with its value and confidence ("Needs help today (0.90) 68.2%"); a typed answer's value
+    (what was read, the options chosen, an estimate and its 80% interval, a box's edges, how many boxes)."""
     kind = answer.get("type")
+    if "found" in answer and kind in ("text", "number", "date"):  # a read
+        if answer["found"] < 0.5:
+            return f"nothing {percent(1 - answer['found'])}"
+        value = answer[kind] if answer[kind] is not None else json.dumps(answer["text"], ensure_ascii=False)
+        value = json.dumps(value, ensure_ascii=False) if kind == "text" else value
+        return f"{value}{unit(answer)} {percent(answer['found'])}"
+    if kind == "number":  # an estimate
+        low, high = answer["interval"]
+        return f"{answer['number']:.4g}{unit(answer)} (80% {low:.4g} to {high:.4g})"
+    if kind == "choice" and "choices" in answer:  # several options, each its own yes or no
+        p = answer["probabilities"]
+        return ", ".join(f"{c} {percent(p[c])}" for c in answer["choices"]) or "none"
+    if kind == "box":
+        box = answer["box"]
+        if box is None:
+            return f"nothing {percent(1 - answer['found'])}"
+        edges = ", ".join(f"{edge} {box[edge]:.3f}" for edge in ("top", "bottom", "left", "right"))
+        return f"{edges} {percent(answer['confidence'])}"
+    if kind == "boxes":
+        return f"{'at least ' if answer['at_least'] else ''}{answer['count']} found"
     if kind == "noul":
         p = float(answer["noul"])
         return f"yes {percent(p)}" if p >= 0.5 else f"no {percent(1 - p)}"

@@ -41,11 +41,18 @@ tokens.
 Videos (both models): after the pictures and before the audio clip, each video's span contains timestamped
 frame-pair spans. Each pair is one temporal patch through the picture tower, with its own spatial attention and
 convolutions. The decision API does not read the video's audio track (media/lfm3_video.py).
+
+Typed questions (prompt.py, grid.py, box.py; only with calibration.json's tables): a read (text, number, date), an
+estimate (a number with a range), a choice of several options and a box or boxes, each written as the creator's
+prompt writes it and read at the colon of each slot name it lists after the question ("start:", "present:", "top:",
+an option's label, ...), an estimate at its last token, every slot raw (temperature 1). Their arithmetic is in
+adapters/d1_typed.py.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -77,6 +84,21 @@ from ..quant import Table
 from ..readout import LabelSet, label_logits, option_probabilities
 from ..schema import Question, QuestionType, Request, systemone_answer
 from ..tokenizer import Tokenizer
+from .d1_typed import (
+    BLOCKS,
+    EDGES,
+    SPAN_CAPS,
+    THOUSANDTHS,
+    StatePositions,
+    box_answer,
+    boxes_answer,
+    estimate_answer,
+    grid,
+    multiple_answer,
+    read_answer,
+    span,
+    state_positions,
+)
 
 IM_START, IM_END = "<|im_start|>", "<|im_end|>"
 LEAD = "<think></think>"  # what the template writes after the assistant header with thinking off: the answer slot
@@ -97,6 +119,14 @@ AUDIO = "<|vision_start|><|audio|><|vision_end|>"  # one clip, as the Omni's cha
 SPOKEN = "\ue000"  # a spoken question's place in its block until its clip's span takes it (Liquid's media.SPOKEN)
 LIQUID_MEDIA = ("image", "audio", "video")  # an instructions object of these types is media to Liquid (media.KINDS)
 MAX_PIXELS = 1_638_400  # a picture's pixel budget when config.json names no d1_vision_max_pixels
+READS = frozenset(("text", "number", "date"))  # the kinds a pointer reads from the state
+TYPED = READS | {"estimate", "multiple"}  # the typed questions ippon answers as Liquid's code does (d1_typed.py)
+BOXES = frozenset(("box", "boxes"))  # with them on a build that writes each thousandth as one number token
+EDGE_LEGEND = (
+    "Each edge is a number from 0 to 999, in thousandths of the picture: top and bottom from its top edge, left and "
+    "right from its left edge."
+)
+STATE = "\x00state:"  # a prompt's state readouts, for a read's pointer: never a question id (those are non-empty text)
 
 
 @dataclass
@@ -222,7 +252,63 @@ class D1Format(FormatBase):
     pictures: Pictures | None = None  # None for a build without the vision tower
     clips: Clips | None = None  # None for a build without the speech encoder (d1-2B)
     videos: Videos | None = None
+    tables: Mapping[str, Any] = field(default_factory=dict)  # calibration.json's, for the typed answers
+    numbers: bool = False  # config.json's d1_numbers: grids read as the tokenizer's own number tokens
     _aliases: dict[tuple[str, ...], list[tuple[str, int]]] = field(default_factory=dict, repr=False)
+    _numbers: dict[tuple[Any, ...], tuple[tuple[int, ...], ...] | None] = field(default_factory=dict, repr=False)
+
+    @property
+    def typed(self) -> frozenset[str]:
+        """Every typed question Liquid trained d1 for, when its calibration tables are at hand (a GGUF build may
+        carry none: its typed answers would not be Liquid's); boxes where each edge's thousandth is a number token."""
+        if not self.tables:
+            return frozenset()
+        return TYPED | BOXES if self.numbers and self.number_tokens(THOUSANDTHS, 1000) else TYPED
+
+    def number_tokens(self, values: Sequence[float], scale: int = 1) -> tuple[tuple[int, ...], ...] | None:
+        """Each value times `scale` as the tokenizer writes it, plain and after a space, each form one token (Liquid's
+        number_ids); None when a value is no whole number or is not one token."""
+        key = (tuple(values), scale)
+        if key not in self._numbers:
+            whole = [round(v * scale) for v in values]
+            texts = [str(n) for n in whole]
+            ok = all(math.isclose(n, v * scale, abs_tol=1e-6) for n, v in zip(whole, values, strict=True))
+            alone = self.tokenizer.encode_batch(texts) if ok else []
+            ok = ok and all(len(ids) == 1 for ids in alone)
+            self._numbers[key] = tuple(tuple(self.single([t, f" {t}"])) for t in texts) if ok else None
+        return self._numbers[key]
+
+    def grid_labels(self, q: Question) -> tuple[list[float], tuple[tuple[int, ...], ...], list[str] | None]:
+        """An estimate's grid values, the tokens each is scored by, and the codes its question lists them by (None when
+        they are the values' own number tokens): digits up to 10 values, else option codes (Liquid's grid_slot)."""
+        assert q.range is not None
+        values = grid(*q.range, q.step)
+        numbers = self.number_tokens(values) if self.numbers else None
+        if numbers is not None:
+            return values, numbers, None
+        if len(values) <= 10:
+            codes = [str(i) for i in range(len(values))]
+            return values, tuple(tuple(self.single([c])) for c in codes), codes
+        aliases = self.aliases([str(i) for i in range(len(values))])
+        groups = tuple((token, *(i for i in self.single([f" {code}"]) if i != token)) for code, token in aliases)
+        return values, groups, [code for code, _ in aliases]
+
+    def slot_labels(self, q: Question) -> list[tuple[tuple[int, ...], ...]]:
+        """The tokens each of a question's answer slots is scored by, in slot order."""
+        if q.kind == "estimate":
+            return [self.grid_labels(q)[1]]
+        if q.multiple:
+            return [self.yes_no] * len(q.options)
+        if q.type in BOXES:
+            edges = self.number_tokens(THOUSANDTHS, 1000)
+            assert edges is not None, "the decider refuses boxes a format does not answer"
+            return [self.yes_no, *[edges] * len(EDGES)] * (1 if q.type == "box" else q.most or BLOCKS)
+        return [self.label_tokens(q)]
+
+    @cached_property
+    def yes_no(self) -> tuple[tuple[int, ...], ...]:
+        """A noul's tokens: each form of yes, then of no."""
+        return tuple(self.single(YES_FORMS)), tuple(self.single(NO_FORMS))
 
     def most_options(self, kind: QuestionType) -> int | None:
         if kind == "score":
@@ -279,9 +365,9 @@ class D1Format(FormatBase):
         return self._aliases[codes]
 
     def label_tokens(self, q: Question) -> tuple[tuple[int, ...], ...]:
-        """The tokens each option is scored by, max-pooled."""
+        """The tokens each option is scored by, max-pooled; a choice of several options at each slot by yes or no."""
         if q.type == "noul":
-            return tuple(self.single(YES_FORMS)), tuple(self.single(NO_FORMS))
+            return self.yes_no
         if q.type == "score":
             return tuple(tuple(self.single([str(i)])) for i in range(len(q.criteria)))
         return tuple(
@@ -290,6 +376,36 @@ class D1Format(FormatBase):
 
     def question_block(self, q: Question) -> str:
         said = SPOKEN if q.spoken is not None else q.instructions
+        if q.type == "box":
+            return (
+                f"{said}\n\nPresence is yes or no. {EDGE_LEGEND} Reply with yes or no at present, then one number at "
+                "top, bottom, left and right."
+            )
+        if q.type == "boxes":
+            return (
+                f"{said}\n\nEvery one of them, {BLOCKS} at most, in reading order (left edge, then top). Present k is "
+                f"yes when there are at least k. {EDGE_LEGEND} Reply with yes or no at each present, then its top, "
+                "bottom, left and right."
+            )
+        if q.kind == "estimate":
+            assert q.range is not None
+            values, _, listed = self.grid_labels(q)
+            (low, high), step = q.range, (q.range[1] - q.range[0]) / (len(values) - 1)
+            span = f"{said}\n\nEstimate from {low:g} to {high:g}{f' {q.unit}' if q.unit is not None else ''}"
+            if listed is None:
+                return f"{span}, in steps of {step:g}. Reply with the number only."
+            return (
+                f"{span} on {len(values)} equally spaced values, step {step:g}: {listed[0]} is {low:g}, "
+                f"{listed[-1]} is {high:g}. Reply with the code only."
+            )
+        if q.kind in READS:
+            unit = f" (unit: {q.unit})" if q.type == "number" and q.unit else ""
+            return f"{said}\n\nRead the {q.type}{unit} from the state, or nothing if it is absent."
+        if q.multiple:
+            lines = "\n".join(
+                f"{json.dumps(label, ensure_ascii=False)}: {description or label}" for label, description in q.criteria
+            )
+            return f"{said}\n\nOptions:\n{lines}\n\nReply with yes or no for each option."
         if q.type == "choice":
             codes = self.aliases(q.options)
             lines = "\n".join(
@@ -312,13 +428,45 @@ class D1Format(FormatBase):
         block = self.plain(self.question_block(q))
         if q.spoken is not None:  # the clip's span in its place, after the escaping (Liquid's Reader.place)
             block = block.replace(SPOKEN, AUDIO, 1)
-        return f"{block}{IM_END}\n{IM_START}assistant\n{LEAD}"
+        text = f"{block}{IM_END}\n{IM_START}assistant\n{LEAD}"
+        for i, name in enumerate(slot_names(q)):  # a typed answer's named slots, each read at its colon
+            text += ("\n" if i else "") + self.plain(name) + ":"
+        # fewer boxes than 16 end on the newline a next block would follow, where the tokenizer writes ":\n" as one
+        if q.type == "boxes" and (q.most or BLOCKS) < BLOCKS:
+            last = self.tokenizer.encode(text + "\n")[-1]
+            text += "\n" if self.tokenizer.decode([last]).rstrip().endswith(":") else ""
+        return text
+
+    def slots(self, q: Question, suffix: str) -> list[int]:
+        """Each answer slot's place counted back from the question's last token (0): the last token alone, or the
+        colon token of each of a typed answer's named slots (Liquid's prompt.marked_suffix)."""
+        names = slot_names(q)
+        if not names:
+            return [0]
+        ids, offsets = self.tokenizer.encode_offsets([suffix])[0]
+        colons, at = [], len(suffix.removesuffix("\n"))
+        for name in reversed(names):  # each name's colon, from the end: "...\n<name>:"
+            colons.append(at - 1)
+            at -= len(self.plain(name)) + 2
+        out = []
+        for colon in reversed(colons):
+            held = [i for i, (a, b) in enumerate(offsets) if a <= colon < b]
+            if len(held) != 1 or suffix[colon + 1 : offsets[held[0]][1]].strip():
+                raise RuntimeError(f"{q.id}: a slot's colon must end its own token")
+            out.append(held[0] - len(ids) + 1)
+        return out
 
     def render(self, request: Request) -> Rendering:
         for q in request.questions:
             said = q.instructions
             if said is None or (isinstance(said, str) and not said.strip()):
                 raise InvalidRequest(f"{q.id}: this model needs instructions, as text or other JSON, or spoken")
+            if q.type in BOXES and len(request.images) != 1:
+                raise InvalidRequest(
+                    f"{q.id}: a box or boxes question reads exactly one picture, not {len(request.images)}"
+                )
+            if q.type == "boxes" and (q.most or BLOCKS) > BLOCKS:
+                raise InvalidRequest(f'{q.id}: "max" is a whole number from 1 to {BLOCKS} on this model')
             if isinstance(said, Mapping) and said.get("type") in LIQUID_MEDIA:
                 raise InvalidRequest(
                     f"{q.id}: Liquid's code reads instructions of type {said['type']!r} as media; a spoken question "
@@ -348,13 +496,16 @@ class D1Format(FormatBase):
             video_rows = [p for v, s in zip(request.videos, seen, strict=True) for p in self.videos.rows(v, s)]
         prefix = self.prefix(request.state, len(pictures), len(request.audio), video_text)
         header = "" if request.state is None else QUESTION
-        prompts = []
+        prompts: list[Prompt] = []
+        reads: dict[str, tuple[str, StatePositions]] = {}  # each read's state readouts and the state they map
         for start in range(0, len(request.questions), self.set_size):
             row = request.questions[start : start + self.set_size]
             suffixes = [self.suffix(q) for q in row]
+            slots = [self.slots(q, suffix) for q, suffix in zip(row, suffixes, strict=True)]
             first, alone, *rest = self.tokenizer.encode_batch(
                 [prefix + suffixes[0], suffixes[0], *(header + s for s in suffixes[1:])]
             )
+            unexpanded = first
             if pictures:  # each image token as its picture's rows
                 assert self.pictures is not None
                 first = self.pictures.expand(first, pictures)
@@ -367,16 +518,67 @@ class D1Format(FormatBase):
                 rest = [expand(own, self.clips.token, heard[q.id]) for q, own in zip(row[1:], rest, strict=True)]
             state = len(first) - len(alone)  # the first question's own tokens, counted alone, are the row's last
             ids, groups = list(first), [-1] * state + [1] * (len(first) - state)
-            readouts = [Readout(row[0].id, len(ids) - 1)]
-            for k, (q, own) in enumerate(zip(row[1:], rest, strict=True), 2):
+            readouts = [Readout(row[0].id, len(ids) - 1 + o) for o in slots[0]]
+            for k, (q, own, at) in enumerate(zip(row[1:], rest, slots[1:], strict=True), 2):
                 ids += own
                 groups += [k] * len(own)
-                readouts.append(Readout(q.id, len(ids) - 1))
+                readouts.extend(Readout(q.id, len(ids) - 1 + o) for o in at)
+            if any(q.kind in READS for q in row):  # its reads point at its state's own tokens
+                key = f"{STATE}{len(prompts)}"
+                positions = self.positions(request.state, prefix, suffixes[0], unexpanded, first)
+                readouts = [Readout(key, i) for i in positions.keys] + readouts
+                reads |= {q.id: (key, positions) for q in row if q.kind in READS}
             prompts.append(Prompt(tuple(ids), tuple(readouts), groups=tuple(groups)))
-        labels = {q.id: self.label_tokens(q) for q in request.questions}
+        labels = {q.id: self.slot_labels(q) for q in request.questions if q.kind not in READS}
         return Rendering(
-            request, tuple(prompts), {"labels": labels, "waves": waves}, pixels=pixels, clips=clips, videos=video_info
+            request,
+            tuple(prompts),
+            {"labels": labels, "waves": waves, "reads": reads},
+            pixels=pixels,
+            clips=clips,
+            videos=video_info,
         )
+
+    def positions(
+        self, state: Any, prefix: str, suffix: str, unexpanded: Sequence[int], ids: Sequence[int]
+    ) -> StatePositions:
+        """The positions of a prompt row (`ids`, its media expanded from `unexpanded`) that hold its state's text, each
+        mapped to the state's characters (Liquid's pointer.state_positions)."""
+        if state is None:
+            return StatePositions("", (None,))
+        block = state_block(state)
+        text, boundaries = block[:-2], self.plain_boundaries(block)
+        escaped = self.plain(block)
+        prompt = prefix + suffix
+        offsets = self.tokenizer.encode_offsets([prompt])[0][1]
+        found = state_positions(
+            text,
+            boundaries,
+            prompt,
+            offsets,
+            len(prefix) - len(escaped) - 1 - len(QUESTION),
+            not isinstance(state, str),
+        )
+        at = expanded_positions(unexpanded, ids)  # media rows come before the state: its tokens move past them
+        moved = {i: at[i] for i, place in enumerate(found.offsets) if place is not None or i == 0}
+        spans: list[tuple[int, int] | None] = [None] * (max(p for p in moved.values() if p is not None) + 1)
+        for i, place in enumerate(found.offsets):
+            where = moved.get(i)
+            if place is not None and where is not None:
+                spans[where] = place
+        return StatePositions(found.text, tuple(spans), found.paths)
+
+    def plain_boundaries(self, text: str) -> list[int]:
+        """Each character boundary of `plain(text)` mapped to `text`'s: a break inserted takes its place's."""
+        boundaries = list(range(len(text) + 1))
+        if self._specials is None:
+            return boundaries
+        n = 1
+        while n:
+            for at in reversed([m.start() + 1 for m in self._specials.finditer(text)]):
+                boundaries.insert(at, boundaries[at])
+            text, n = self._specials.subn(lambda m: m[0][0] + BREAK + m[0][1:], text)
+        return boundaries
 
     def encode_media(self, renderings: Sequence[Rendering]) -> dict[int, mx.array]:
         """Every picture's and clip's rows by digest (the last few of each kept)."""
@@ -390,11 +592,48 @@ class D1Format(FormatBase):
 
     def scores(self, rendering: Rendering, hidden: Hidden) -> dict[str, mx.array]:
         out = {}
-        for q in rendering.request.questions:  # each option's forms, read by the largest of their logits
-            labels = LabelSet(rendering.meta["labels"][q.id])
-            logits = label_logits(hidden.rows(q.id)[-1:], self.output, labels.flat)
-            out[q.id] = option_probabilities(logits, labels, self.temperature(q), pool=strongest)[0]
+        for q in rendering.request.questions:
+            rows = hidden.rows(q.id)
+            if q.kind in READS:  # a read: its start and end slots against its state's positions
+                keys = hidden.rows(rendering.meta["reads"][q.id][0]).astype(mx.float32)
+                logits = rows.astype(mx.float32) @ keys.T / math.sqrt(rows.shape[-1])
+                out[q.id] = logits - mx.logsumexp(logits, axis=-1, keepdims=True)
+                continue
+            if not q.typed:  # each option's forms, read by the largest of their logits
+                labels = LabelSet(rendering.meta["labels"][q.id][0])
+                logits = label_logits(rows[-1:], self.output, labels.flat)
+                out[q.id] = option_probabilities(logits, labels, self.temperature(q), pool=strongest)[0]
+                continue
+            # each slot raw (its table calibrates it), the slots sharing tokens at once; [slots, widest], 0 past each
+            slots = rendering.meta["labels"][q.id]
+            width = max(len(tokens) for tokens in slots)
+            read: list[mx.array] = [mx.array(0)] * len(slots)
+            for tokens in dict.fromkeys(slots):
+                at = [i for i, t in enumerate(slots) if t == tokens]
+                labels = LabelSet(tokens)
+                logits = label_logits(rows[mx.array(at)], self.output, labels.flat)
+                p = mx.pad(option_probabilities(logits, labels, pool=strongest), [(0, 0), (0, width - len(tokens))])
+                for k, i in enumerate(at):
+                    read[i] = p[k]
+            out[q.id] = mx.stack(read)
         return out
+
+    def typed_answer(self, rendering: Rendering, question: Question, scores: mx.array) -> dict[str, Any]:
+        rows = np.array(scores).tolist()
+        if question.multiple:  # each option's P(yes)
+            return multiple_answer(question.options, [row[0] for row in rows], self.tables)
+        if question.kind == "estimate":
+            values = self.grid_labels(question)[0]
+            return estimate_answer(values, rows[0][: len(values)], question.unit, self.tables)
+        if question.type == "box":
+            return box_answer(rows, self.tables)
+        if question.type == "boxes":
+            return boxes_answer(rows, self.tables)
+        _, positions = rendering.meta["reads"][question.id]
+        cap = SPAN_CAPS[question.type]
+        first, last, found = span(np.array(scores), len(positions.offsets), positions.keys, cap)
+        read = {**positions.read(first, last, cap), "found": found}
+        return read_answer(question.type, read, question.unit, positions.text, self.tables)
 
     def answer(self, question: Question, scores: Any) -> tuple[tuple[float, ...], dict[str, Any]]:
         p = tuple(float(x) for x in scores)
@@ -402,6 +641,37 @@ class D1Format(FormatBase):
         if question.type == "score":
             shaped["score"] = float(median_level(p))
         return p, shaped
+
+
+def slot_names(q: Question) -> list[str]:
+    """A typed question's named answer slots, in order (Liquid's prompt.suffix_layout): a read's start and end, each
+    option of a choice of several by its JSON-written label, a box's presence and edges, each block's of boxes;
+    none for the others, read at their last token."""
+    if q.kind in READS:
+        return ["start", "end"]
+    if q.multiple:
+        return [json.dumps(label, ensure_ascii=False) for label in q.options]
+    if q.type == "box":
+        return ["present", *EDGES]
+    if q.type == "boxes":
+        return [f"{name} {k}" for k in range(1, (q.most or BLOCKS) + 1) for name in ("present", *EDGES)]
+    return []
+
+
+def expanded_positions(before: Sequence[int], after: Sequence[int]) -> list[int | None]:
+    """Where each token of `before` is in `after`, its media tokens expanded to their placeholder rows (negative ids,
+    arch/common.media_id): None for a media token."""
+    out: list[int | None] = []
+    at = 0
+    for _ in before:
+        if after[at] < 0:  # this token is a medium, now its rows
+            while at < len(after) and after[at] < 0:
+                at += 1
+            out.append(None)
+            continue
+        out.append(at)
+        at += 1
+    return out
 
 
 def strongest(grouped: mx.array) -> mx.array:
@@ -472,6 +742,8 @@ class D1(AdapterBase):
             picture_path,
             clips(model, ctx, backbone, weights, tokenizer),
             videos(model, picture_path, tokenizer) if picture_path is not None else None,
+            calibration.get("tables") or {},
+            bool(config.get("d1_numbers", False)),
         )
         details = {"architecture": "lfm3 (set attention)", "temperature": fmt.temperature_default}
         return Loaded(backbone, fmt, details)

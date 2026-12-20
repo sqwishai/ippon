@@ -614,6 +614,14 @@ class Decider:
         self.check_media(request)
         check_images(request.images)
         for q in request.questions:
+            if q.typed and q.kind not in self.format.typed:
+                who = self.name or self.adapter
+                answered = f"{who} answers {', '.join(sorted(self.format.typed))}" if self.format.typed else ""
+                kind = "a choice of several options" if q.multiple else f"{q.kind} questions"
+                raise InvalidRequest(
+                    f"{q.id}: {answered or who + ' answers no typed questions'}, not {kind}; Liquid's d1-2B and "
+                    "d1-Omni-2B answer every typed question"
+                )
             most = self.format.most_options(q.type)
             if most is not None and len(q.options) > most:
                 who = self.name or self.adapter
@@ -741,6 +749,10 @@ class Decider:
         for question in request.questions:
             if question.id not in scores:
                 raise RuntimeError(f"{self.adapter}: no scores for question {question.id!r}")
+            if question.typed:  # in its creator's shape, from what the format read for it
+                shaped[question.id] = self.format.typed_answer(rendering, question, scores[question.id])
+                answers[question.id] = Answer(question, (), shaped[question.id])
+                continue
             probabilities, shaped[question.id] = self.format.answer(
                 question, scores[question.id].astype(mx.float32).tolist()
             )

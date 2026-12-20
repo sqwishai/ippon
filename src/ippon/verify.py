@@ -21,19 +21,20 @@ import math
 import os
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from . import _emulate, drift, names
 from ._portable import record
+from .adapters.d1_typed import EDGE_STEP, grid
 from .arch.common import is_placeholder, media_digest, media_of
 from .compare_arms import ARM_DTYPE, agreement, answers, difference, lookup
 from .decider import Decider
 from .errors import DecisionError, InvalidRequest, UnsupportedModel
 from .processes import run_json
 from .questions import with_media
-from .schema import Request, parse_request
+from .schema import Question, Request, parse_request
 
 
 @dataclass(frozen=True)
@@ -75,17 +76,62 @@ def compare(
     )
 
 
+# a typed answer's probabilities, held to the bound with all they hold (a choice of several's, each option's); the rest
+# of a typed answer (a span and its text, a value, the choices, a box's edges, a count) is its pick, which must be the
+# reference's, but for a value read off a grid (a box's edge, an estimate's) as many steps of its grid from it as the
+# creator's own bf16 moves one (the reference's "grid_steps", one at least): a near tie, its mass reaching the level
+# read about a step's edge
+TYPED_PROBABILITIES = frozenset(("found", "confidence", "presence", "probabilities"))
+
+
+def typed_difference(
+    got: Any, want: Any, step: float | None = None, probability: bool = False
+) -> tuple[float, bool, bool]:
+    """The largest difference of a typed answer's probabilities (`TYPED_PROBABILITIES`) from the reference's, whether
+    the rest of it is the same, and whether a value of its read off a grid is another but no more than `step` from the
+    reference's (a near tie)."""
+    if isinstance(want, Mapping) and isinstance(got, Mapping) and set(got) == set(want):
+        parts = [typed_difference(got[k], want[k], step, probability or k in TYPED_PROBABILITIES) for k in want]
+    elif isinstance(want, list) and isinstance(got, list) and len(got) == len(want):
+        parts = [typed_difference(g, w, step, probability) for g, w in zip(got, want, strict=True)]
+    elif probability and _real(got) and _real(want):
+        return abs(got - want), True, False
+    elif step is not None and _real(got) and _real(want) and got != want:
+        near = abs(got - want) <= step * (1 + 1e-9)
+        return 0.0, near, near
+    else:
+        return 0.0, got == want, False
+    return max((d for d, _, _ in parts), default=0.0), all(s for _, s, _ in parts), any(n for _, _, n in parts)
+
+
+def grid_step(question: Question) -> float | None:
+    """How far apart the values of a typed question's grid are: a box's edges' thousandths, an estimate's values (as
+    Liquid's d1 lays them out, the one model that answers them); None for a question read off no grid."""
+    if question.type in ("box", "boxes"):
+        return EDGE_STEP
+    if question.kind == "estimate" and question.range is not None:
+        values = grid(*question.range, question.step)
+        return values[1] - values[0]
+    return None
+
+
+def _real(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
 # -- a model against its creator's reference file ---------------------------------------------------------------------
 #
 # A reference file (made by references/<adapter>/make_reference.py, which runs the creator's own code in fp32 in its own
 # environment) holds requests and, for each, the token ids of every prompt the creator's code reads, each question's
 # probabilities in the request's option order (the model's, before the creator's server shapes its answer: a yes/no
 # floor, which jumps at 0.5, or rounding; a format's `answer` returns them the same way), and the creator's input-token
-# count:
+# count, and for a typed question (Question.typed) its answer as the creator's server shapes it, compared by
+# `typed_difference` (its probabilities, in "probabilities", only give the bound, and "grid_steps" how far the
+# creator's own bf16 moves a value read off a grid):
 #
 #   {"schema": "ippon-reference/1", "model": {"repo": ..., "revision": ...}, "maker": {...}, "bound": 0.01,
 #    "requests": [{"name": ..., "request": {...}, "prompts": [[ids...], ...], "probabilities": {"q": [...]},
-#                  "input_tokens": 412}, ...]}
+#                  "answers": {"read": {"type": "text", ...}}, "input_tokens": 412}, ...]}
 #
 # and optionally "thresholds": [0.5, 0.7, 0.9] (probabilities whose crossings are counted, a diagnostic) and
 # "reference_kind": "serving", "checkpoint_dequantized" or "original_fp32" (what the probabilities came from; the
@@ -330,9 +376,22 @@ def verify_model(
                 tokens_match = text == case["prompts"]
                 if "probabilities" in case:
                     result = decider.answer(request)
-                    got = [list(result[q.id].probabilities) for q in request.questions]
-                    want = [case["probabilities"][q.id] for q in request.questions]
-                    comparison: Comparison | None = compare(got, want, tie=bound, thresholds=ref.get("thresholds", ()))
+                    plain = [q for q in request.questions if not q.typed]
+                    got = [list(result[q.id].probabilities) for q in plain]
+                    want = [case["probabilities"][q.id] for q in plain]
+                    thresholds = ref.get("thresholds", ())
+                    scored = compare(got, want, tie=bound, thresholds=thresholds) if plain else Comparison(0.0, True)
+                    for q in (q for q in request.questions if q.typed):
+                        step = grid_step(q)
+                        step = None if step is None else step * max(1, int(ref.get("grid_steps", 1)))
+                        far, same, near = typed_difference(result[q.id].typed, case["answers"][q.id], step)
+                        scored = replace(
+                            scored,
+                            max_abs_difference=max(scored.max_abs_difference, far),
+                            top_agrees=scored.top_agrees and same,
+                            near_ties=scored.near_ties + near,
+                        )
+                    comparison: Comparison | None = scored
                     counted = result.response["usage"]["input_tokens"]
                 else:  # a tokens-only reference: the prompts and their count, without running the model
                     comparison, counted = None, decider.format.usage(rendering)["input_tokens"]

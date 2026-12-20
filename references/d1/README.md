@@ -1,4 +1,4 @@
-# Liquid video evidence
+# Liquid video and typed-question evidence
 
 Both Liquid checkpoints pass the video references at automatic, FP16 and FP32 precision, and explicit BF16 fails
 only on d1-Omni-2B. All measurements are from an Apple M5 Pro with 48 GiB and macOS 27.0.1. Model runs
@@ -106,3 +106,40 @@ uv run --no-project --python 3.12 --with torch==2.14.1 --with transformers==5.19
     --revision 10e7671d44e4b37700020b1eed3f594c5f2af0b4 --requests references/d1/requests-json.json \
     --out references/d1/d1-2B-json.json.gz --tokens-only
 ```
+
+## Typed questions
+
+Liquid's api.py also answers questions that read a value from the state (`text`, `number`, `date`), estimate a number
+in a range, choose several options, and find one or more boxes in an image. ippon answers them as that code does, at
+d1-2B revision 10e7671d44e4b37700020b1eed3f594c5f2af0b4 and d1-Omni-2B revision
+c8d48c08dada0191c6b362820f055cfb49c99426. `requests-typed.json` holds 11 requests, and the creator's code refuses
+one, a box question without an image, as ippon does. The others cover reads in text and JSON states, special tokens
+in the state, 18 questions in rows, estimates on number and code grids, units and dates, one box, several boxes and
+a request with no state. All prompt tokens, rows and readout positions match.
+
+| Model | auto / FP16 | FP32 | BF16 | Bound | Grid steps |
+|---|---:|---:|---:|---:|---:|
+| d1-2B | 0.00050 | 0.00055 | **0.00934, fails** | 0.0231 | 1 |
+| d1-Omni-2B | 0.00148 | 0.00102 | 0.01184 | 0.0402 | 10 |
+
+The distance is over each answer's probabilities. Every other part of an answer must be the same as the creator's,
+except a value read from a grid (a box edge, an estimate). That value may differ by as many grid steps as the
+creator's own BF16 run moves one, and `make_reference.py` records that number as `grid_steps`. At automatic
+precision, one Omni box edge is 2 thousandths from the creator's, and other edges are 1 thousandth from it. Explicit
+BF16 fails d1-2B on `typed-18-questions`, where a read gives "5" in place of "item 5". The creator's own BF16 run
+makes the same change.
+
+`number` and `date` reads parse the text as Liquid's parsing.py does, with the same rules for decimal marks, scales,
+currencies, day and month order and the other dates and numbers in the state. `tests/test_d1.py` holds worked
+answers from that file.
+
+```sh
+uv run --no-project --python 3.12 --with torch==2.14.1 --with transformers==5.19.0 --with torchvision==0.29.1 \
+    --with pillow python -I references/d1/make_reference.py --model D1_2B_AT_10E7671 --repo LiquidAI/d1-2B \
+    --revision 10e7671d44e4b37700020b1eed3f594c5f2af0b4 --requests references/d1/requests-typed.json \
+    --media references/media --out references/d1/d1-2B-typed.json.gz
+uv run ippon verify d1-2b --reference references/d1/d1-2B-typed.json.gz --precision auto
+```
+
+Repeat both with the Omni checkpoint, its revision and `d1-omni-2B-typed.json.gz`, and the verification with
+`--precision fp16`, `fp32` and `bf16`.

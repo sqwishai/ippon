@@ -118,12 +118,15 @@ def test_invalid_load_options_fail_before_opening_a_model(tmp_path: Path, option
         Decider.load(tmp_path / "missing", **options)
 
 
-def test_a_model_that_hears_no_clips_refuses_a_spoken_question() -> None:
+def test_a_model_refuses_spoken_and_typed_questions_it_was_not_trained_for() -> None:
     d, _ = decider()
     clip = base64.b64encode(as_media(np.zeros(1600, np.float32), "audio").data).decode()
     said = {"type": "input_audio", "input_audio": {"data": clip}}
     with pytest.raises(InvalidRequest, match=r"spoken: .* takes text only"):
         d.systemone({"state": STATE, "questions": {"q": {"type": "noul", "instructions": said}}})
+    several = {"type": "choice", "instructions": "Which?", "criteria": ["a", "b"], "multiple": True}
+    with pytest.raises(InvalidRequest, match=r"q: .* answers no typed questions, not a choice of several options"):
+        d.systemone({"state": STATE, "questions": {"q": several}})
 
 
 def test_the_model_not_ippon_sets_how_many_options_a_question_takes() -> None:

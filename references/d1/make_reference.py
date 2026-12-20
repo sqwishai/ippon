@@ -21,7 +21,9 @@ folder (`trust_remote_code`):
   creator's [P(yes), P(no)]) and the tokens it read, which must equal the rows' total; `engine.answer` shapes them as
   `system_one` does (a score's median level, the confidences, calibration tables for typed answers). The projectors'
   rows (pictures, clips) are kept, the first FIRST values of each. The model then runs again in bf16, and the bound
-  is the larger of 0.01 and that run's distance from fp32 plus 0.0005, rounded to four decimals.
+  is the larger of 0.01 and that run's distance from fp32 plus 0.0005, rounded to four decimals; `grid_steps`, the
+  most steps of its grid that run moves a value read off one (a box's edge, an estimate's), is how far ippon's may be
+  from the fp32 one as a near tie (ippon/verify.py).
 
 Requests follow references/requests/*.json: `state`, `questions`, `images` (file names), `audio` (one file name),
 and a spoken question's `instructions` as {"type": "input_audio", "input_audio": {"file": NAME}} (ippon's form, its
@@ -147,6 +149,36 @@ def option_order(probs: Any) -> Any:
     if isinstance(probs, list) and all(isinstance(p, (int, float)) for p in probs):
         return [float(p) for p in probs]
     return probs
+
+
+def numbers(probs: Any) -> list[float]:
+    """Every probability a question's answer holds, for the bound: an option answer's, each row of a box or a choice of
+    several options, and a read's P(found) (its span is compared exactly)."""
+    if isinstance(probs, dict):
+        return [float(probs["found"])]
+    if isinstance(probs, list):
+        return [x for p in probs for x in numbers(p)]
+    return [float(probs)]
+
+
+def grid_values(answer: dict[str, Any]) -> list[float]:
+    """The values a typed answer reads off a grid: an estimate's median and interval, each box's edges."""
+    if answer.get("type") == "number" and "interval" in answer:
+        return [answer["number"], *answer["interval"]]
+    if answer.get("type") == "box":
+        return list((answer["box"] or {}).values())
+    if answer.get("type") == "boxes":
+        return [v for b in answer["boxes"] for v in b["box"].values()]
+    return []
+
+
+def grid_step(pkg: dict[str, Any], reader: Any, q: Any) -> float | None:
+    """How far apart the values of `q`'s grid are, None for a question read off no grid."""
+    if isinstance(q, pkg["prompt"].Estimate):
+        return float(q.grid.step)
+    if isinstance(q, (pkg["prompt"].Box, pkg["prompt"].Boxes)):
+        return float(importlib.import_module(pkg["prompt"].__package__ + ".box").edge_grid(reader.tokenizer)[0].step)
+    return None
 
 
 def package_of(reader: Any) -> dict[str, Any]:
@@ -310,11 +342,11 @@ def main() -> None:
     for h in hooks:
         h.remove()
 
-    bound = 0.01
+    bound, steps = 0.01, None
     if model is not None and not args.no_bf16:  # the model's own bf16, for the bound
         model.to(device=args.bf16_device, dtype=torch.bfloat16)
         reader.device = torch.device(args.bf16_device)  # the runner puts its inputs where it was made (runner.py)
-        distance = 0.0
+        distance, steps = 0.0, 0
         for entry in (e for e in out if "error" not in e):
             state, questions, items = liquid_request(entry, args.media.expanduser() if args.media else None)
             named = reader.named(questions)
@@ -322,9 +354,14 @@ def main() -> None:
                 ((probs, _),) = reader.run([(state, list(named.values()), items)])
             entry["probabilities_bf16"] = {n: option_order(pr) for n, pr in zip(named, probs, strict=True)}
             for n, got in entry["probabilities_bf16"].items():
-                if isinstance(got, list) and isinstance(entry["probabilities"][n], list):
-                    pairs = zip(got, entry["probabilities"][n], strict=True)
-                    distance = max(distance, *(abs(a - b) for a, b in pairs))
+                pairs = zip(numbers(got), numbers(entry["probabilities"][n]), strict=True)
+                distance = max(distance, *(abs(a - b) for a, b in pairs))
+            # how many steps of its grid the bf16 run moves a value read off one (a box's edge, an estimate's)
+            for (n, q), pr in zip(named.items(), probs, strict=True):
+                step = grid_step(pkg, reader, q)
+                ours, theirs = grid_values(reader.answer(state, q, pr)), grid_values(entry["answers"][n])
+                if step is not None and len(ours) == len(theirs):
+                    steps = max([steps, *(round(abs(a - b) / step) for a, b in zip(ours, theirs, strict=True))])
         bound = max(0.01, round(distance + 5e-4, 4))
 
     calibration = getattr(reader, "calibration", None)
@@ -348,6 +385,7 @@ def main() -> None:
         },
         "temperature": None if calibration is None else calibration.default,
         "bound": bound,
+        **({"grid_steps": steps} if steps else {}),
         "tokens_only": args.tokens_only,
         "requests": out,
     }

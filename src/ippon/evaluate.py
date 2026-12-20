@@ -109,6 +109,10 @@ def load(path: str | Path, questions: Mapping[str, Any] | None = None) -> list[R
                 raise InvalidRequest(f"{where}: {error}") from None
             row_error = error
         asked = {q.id: q for q in request.questions}
+        if typed := [q for q in asked.values() if q.typed]:
+            raise InvalidRequest(
+                f"{where}: {typed[0].id} is a {typed[0].kind} question: evaluate scores nouls, choices and scores"
+            )
         labels = {}
         for qid, expected in item["labels"].items():
             if qid not in asked:

@@ -17,18 +17,30 @@ Each question is of one of three types:
     choice  one of its options, as many as the model takes: {"label": "description" or null, ...}, or a list of labels
     score   a level on a scale of 2 or more levels: ["lowest level", ..., "highest level"]
 
+or of a typed one, which only the models whose creators trained it answer (`Format.typed`; Liquid's d1 models):
+
+    text    the words in the state that answer it, where they are, and P(found); nothing when absent
+    number  the same, read as a number (`unit` optional); with `range` [low, high] (and `step`), estimated on that
+            scale instead, with an 80% interval
+    date    the same, read as a date
+    box     where one thing is in the picture: its four edges, or nothing
+    boxes   where each one is (`max`: how many at most)
+
+and a choice with `multiple` is answered yes or no for each option, so several (or none) can hold.
+
 Instructions and descriptions are usually strings; any JSON value is accepted and left to the model's format,
 since some creators' servers accept objects there and render them as JSON. For a model that hears them, a question
 may be spoken: its instructions an audio clip, {"type": "input_audio", "input_audio": {"data": <a WAV clip, base64 or
 a data: URI>}} (OpenAI's audio part, as llama.cpp's server takes it).
 
-An answer gives a probability to each of a question's options and is returned in the same shape the
-creators' servers return: noul -> P(true); choice -> the most likely label, its confidence and every
-probability; score -> the creator's score (the expected level, or the median level where the creator's code uses
-it, as d1's does), the confidence of the most likely level, the legend and every probability.
+An answer gives a probability to each of a question's options (a typed question's answer is shaped by its creator's
+code instead, `Answer.typed`) and is returned in the same shape the creators' servers return: noul -> P(true);
+choice -> the most likely label, its confidence and every probability; score -> the creator's score (the expected
+level, or the median level where the creator's code uses it, as d1's does), the confidence of the most likely level,
+the legend and every probability.
 
-parse_request() validates a request body once, at the boundary, and returns typed, immutable values;
-everything after it trusts them.
+parse_request() validates a request body once, at the boundary, and returns typed, immutable values; everything
+after it trusts them.
 
 """
 
@@ -47,8 +59,10 @@ from .errors import InvalidRequest, NonFiniteAnswer
 from .formulas import Confidence, top_probability
 from .media.decode import AUDIO_FORMATS, MAX_IMAGES, VIDEO_FORMATS, Media, MediaKind, parse_media, sniff
 
-QuestionType = Literal["noul", "choice", "score"]
-QUESTION_TYPES: tuple[QuestionType, ...] = ("noul", "choice", "score")
+QuestionType = Literal["noul", "choice", "score", "text", "number", "date", "box", "boxes"]
+QUESTION_TYPES: tuple[QuestionType, ...] = ("noul", "choice", "score", "text", "number", "date", "box", "boxes")
+TYPED_TYPES = ("text", "number", "date", "box", "boxes")  # the typed question types, which take no criteria
+TYPED = (*TYPED_TYPES, "estimate", "multiple")  # the kinds (`Question.kind`) only some models answer (`Format.typed`)
 MIN_SCORE_LEVELS = 2
 NOUL_OPTIONS = ("true", "false")
 IMAGE_PART = "image_url"  # the `type` of an OpenAI-style image part
@@ -79,7 +93,11 @@ QUESTION: dict[str, Any] = {
     "type": "object",
     "description": "One question. noul: yes or no, answered with P(yes). choice: one of its options, answered with "
     "each option's probability. score: a level on an ordered scale, answered with the creator's score (the expected "
-    "level, or the median level where the creator's code uses it) and every level's probability.",
+    "level, or the median level where the creator's code uses it) and every level's probability. The typed questions "
+    "are answered only by models trained for them (Liquid's d1-2B and d1-Omni-2B): text, number and date: the exact "
+    "words in the state that answer it, where they are and P(found), or nothing when absent; number with range: an "
+    "estimate on that scale; box: where one thing is in the image; boxes: where each one is; and a choice with "
+    "multiple: yes or no for each option.",
     "properties": {
         "type": {"type": "string", "enum": list(QUESTION_TYPES)},
         "instructions": {
@@ -97,6 +115,24 @@ QUESTION: dict[str, Any] = {
                 {"type": "array", "items": {"type": "string"}, "minItems": 1},
             ],
         },
+        "multiple": {
+            "type": "boolean",
+            "description": "choice only: answer yes or no for each option, so several or none can hold.",
+        },
+        "unit": {"type": "string", "description": "number only: the unit it is in, such as EUR or kg."},
+        "range": {
+            "type": "array",
+            "items": {"type": "number"},
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "number only: estimate it on this scale, [lowest, highest], instead of reading it.",
+        },
+        "step": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "number with range only: how far apart the values it takes are; it divides the range.",
+        },
+        "max": {"type": "integer", "minimum": 1, "description": "boxes only: how many to find at most."},
     },
     "required": ["type", "instructions"],
     "additionalProperties": False,
@@ -184,6 +220,22 @@ class Question:
     type: QuestionType
     instructions: Any  # usually a string; None when absent; a Media for a spoken question
     criteria: tuple[tuple[str, Any], ...]
+    multiple: bool = False  # a choice answered yes or no for each option
+    unit: str | None = None  # a number's
+    range: tuple[float, float] | None = None  # a number estimated on this scale, not read from the state
+    step: float | None = None  # how far apart an estimate's values are
+    most: int | None = None  # a boxes question's `max`
+
+    @property
+    def kind(self) -> str:
+        """Its type, "multiple" for a choice answered yes or no for each option, "estimate" for a number on a range:
+        what a model must answer (`Format.typed`)."""
+        return "multiple" if self.multiple else "estimate" if self.range is not None else self.type
+
+    @property
+    def typed(self) -> bool:
+        """Answered in its creator's own shape (`Answer.typed`), not as a probability for each option."""
+        return self.kind in TYPED
 
     @property
     def spoken(self) -> Media | None:
@@ -488,7 +540,8 @@ def _parse_question(qid: object, body: object) -> Question:
     kind = body.get("type")
     if kind not in QUESTION_TYPES:
         raise InvalidRequest(
-            f"{qid}: 'type' must be noul (yes or no), choice (one of named options) or score (a level on a scale)"
+            f"{qid}: 'type' must be noul (yes or no), choice (one of named options), score (a level on a scale), or "
+            "for a model trained for them text, number, date, box or boxes"
         )
     instructions = body.get("instructions")
     criteria = body.get("criteria")
@@ -496,15 +549,62 @@ def _parse_question(qid: object, body: object) -> Question:
         pairs = _noul_criteria(qid, criteria)
     elif kind == "choice":
         pairs = _choice_criteria(qid, criteria)
-    else:
+    elif kind == "score":
         pairs = _score_criteria(qid, criteria)
+    elif criteria is not None:
+        raise InvalidRequest(f"{qid}: a {kind} question takes no criteria")
+    else:
+        pairs = ()
+    typed = _typed_fields(qid, kind, body)
     if has_image_parts(instructions) or any(has_image_parts(value) for _, value in pairs):
         # Perplexity's Decisions API documents images in the state only; the creator's code would read a part here as
         # JSON text, its base64 included.
         raise InvalidRequest(f"{qid}: images go in the state, not in a question")
     if isinstance(instructions, Mapping) and instructions.get("type") == "input_audio":
         instructions = _spoken(qid, instructions)
-    return Question(id=qid, type=cast(QuestionType, kind), instructions=instructions, criteria=pairs)
+    return Question(id=qid, type=cast(QuestionType, kind), instructions=instructions, criteria=pairs, **typed)
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _typed_fields(qid: str, kind: str, body: Mapping[str, Any]) -> dict[str, Any]:
+    """The fields of a typed question, each only on the type it belongs to, as Liquid's code checks them."""
+    out: dict[str, Any] = {}
+    if "multiple" in body:
+        if not isinstance(body["multiple"], bool) or (body["multiple"] and kind != "choice"):
+            raise InvalidRequest(f'{qid}: "multiple" belongs to a choice: {{"type": "choice", "multiple": true}}')
+        out["multiple"] = body["multiple"]
+    if "unit" in body:
+        if kind != "number" or not isinstance(body["unit"], str) or not body["unit"].strip():
+            raise InvalidRequest(f'{qid}: "unit" belongs to a number: {{"type": "number", "unit": "EUR"}}')
+        out["unit"] = body["unit"]
+    if "max" in body:
+        most = body["max"]
+        if kind != "boxes" or not isinstance(most, int) or isinstance(most, bool) or most < 1:
+            raise InvalidRequest(f'{qid}: "max" belongs to boxes, a whole number from 1: {{"type": "boxes", "max": 4}}')
+        out["most"] = most
+    if "step" in body and "range" not in body:
+        raise InvalidRequest(f'{qid}: "step" needs a "range": {{"type": "number", "range": [0, 10], "step": 1}}')
+    if "range" in body:
+        bounds, step = body["range"], body.get("step")
+        if kind != "number" or not isinstance(bounds, list) or len(bounds) != 2 or not all(map(_number, bounds)):
+            raise InvalidRequest(f'{qid}: an estimate is {{"type": "number", "range": [low, high]}}, "step" optional')
+        low, high = bounds
+        whole = (
+            step is not None
+            and _number(step)
+            and step > 0
+            and math.isclose((high - low) / step, round((high - low) / step))
+        )
+        if not low < high or (step is not None and not whole):
+            raise InvalidRequest(
+                f"{qid}: an estimate's range runs low to high and its step, above 0, divides it: not {bounds} in "
+                f"steps of {step}"
+            )
+        out["range"], out["step"] = (float(low), float(high)), None if step is None else float(step)
+    return out
 
 
 def _spoken(qid: str, instructions: Mapping[str, Any]) -> Media:
@@ -558,8 +658,13 @@ class Answer:
 
     question: Question
     probabilities: tuple[float, ...]
+    typed: Mapping[str, Any] | None = None  # a typed question's answer, as its creator's code shapes it
 
     def __post_init__(self) -> None:
+        if self.question.typed:
+            if self.typed is None or self.probabilities:
+                raise ValueError(f"{self.question.id}: a {self.question.kind} answer is its typed shape alone")
+            return
         n = len(self.question.options)
         if len(self.probabilities) != n:
             raise ValueError(f"{self.question.id}: {len(self.probabilities)} probabilities for {n} options")
@@ -570,19 +675,27 @@ class Answer:
         if abs(math.fsum(self.probabilities) - 1.0) > 1e-4:
             raise ValueError(f"{self.question.id}: probabilities sum to {math.fsum(self.probabilities)}")
 
+    def _options(self) -> None:
+        if self.question.typed:
+            raise TypeError(f"{self.question.id} is a {self.question.kind} question: its answer is .typed")
+
     @property
     def by_option(self) -> dict[str, float]:
         """Each option's probability, by option."""
+        self._options()
         return dict(zip(self.question.options, self.probabilities, strict=True))
 
     @property
     def confidence(self) -> float:
-        """The most likely option's probability: how sure the model is of its answer, for any question type."""
+        """The most likely option's probability: how sure the model is of its answer, for every type but the typed
+        ones."""
+        self._options()
         return max(self.probabilities)
 
     @property
     def top(self) -> str:
         """The most likely option: "true"/"false" for a noul, a label for a choice, "0".."n-1" for a score."""
+        self._options()
         return top_option(self.question.options, self.probabilities)
 
     @property
@@ -601,6 +714,8 @@ class Answer:
 
     def to_systemone(self) -> dict[str, Any]:
         """The answer in the System One response shape."""
+        if self.typed is not None:
+            return dict(self.typed)
         return systemone_answer(self.question, self.probabilities)
 
 
@@ -630,7 +745,7 @@ class Result:
     def unsure(self, below: float) -> list[str]:
         """The questions whose answer's confidence (its most likely option's probability) is under `below`: the ones to
         send on, to a person or a larger model, while the rest are settled here."""
-        return [q for q, a in self.answers.items() if a.confidence < below]
+        return [q for q, a in self.answers.items() if not a.question.typed and a.confidence < below]
 
     @property
     def diagnostics(self) -> dict[str, Any]:

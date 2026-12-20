@@ -1,7 +1,7 @@
 """d1-2B on LFM3: its rows against Liquid's own code (references/d1), with special-token text, no state, codes past Z,
 letter labels, instructions and descriptions that are other JSON, and more questions than a row holds: the tokens,
-each token's question under set attention, each question's answer slot and label tokens, and the usage; its pictures'
-and d1-Omni-2B's clips' spans and rows; its median score."""
+each token's question under set attention, each question's answer slot and label tokens, and the usage; its typed
+questions' prompts and slots; its pictures' and d1-Omni-2B's clips' spans and rows; its median score."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import pytest
 from adapter_fixtures import question as q
 from adapter_fixtures import renderings, snapshot
 from ippon.adapters.d1 import Clips, D1Format, Pictures, videos
+from ippon.adapters.d1_values import date, number
 from ippon.arch.common import media_digest, media_of
 from ippon.errors import InvalidRequest
 from ippon.media.decode import as_media
@@ -30,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "references/d1/d1-2B.json.gz"
 JSON_TEXT = ROOT / "references/d1/d1-2B-json.json.gz"  # Liquid's current prompt.py, which takes other JSON
 PICTURES = ROOT / "references/d1/d1-2B-media.json.gz"
+TYPED = ROOT / "references/d1/d1-2B-typed.json.gz"
 CLIPS = ROOT / "references/d1/d1-omni-2B-audio.json.gz"
 IMAGE_TOKEN, AUDIO_TOKEN = 125030, 125031
 
@@ -54,7 +56,69 @@ def test_rows_question_groups_slots_and_labels_are_the_makers() -> None:
         assert [list(p.groups) for p in rendering.prompts] == case["segments"], case["name"]
         assert [[r.position for r in p.readouts] for p in rendering.prompts] == case["readouts"], case["name"]
         labels = rendering.meta["labels"]
-        assert {k: [list(g) for g in labels[k]] for k in case["groups"]} == case["groups"], case["name"]
+        assert {k: [list(g) for g in labels[k][0]] for k in case["groups"]} == case["groups"], case["name"]
+
+
+def test_typed_questions_are_read_at_the_makers_slots() -> None:
+    """Reads of text, numbers and dates, choices of several, estimates (as number tokens and as codes), a box and
+    boxes (16, and fewer, which end on a newline), against Liquid's code: every prompt token, each token's question
+    and each question's answer slots; it refuses a box without a picture, as Liquid's code does."""
+    reference = load_reference(TYPED)
+    model = reference["model"]
+    d = snapshot(model["repo"], model["revision"], "processor_config.json")
+    fmt = d1_format()
+    fmt.numbers = True
+    image = ImageConfig.from_hf(json.loads((d / "processor_config.json").read_text()))
+    fmt.pictures = Pictures(image, True, IMAGE_TOKEN, lambda: pytest.fail("rendering runs no tower"))
+    files = media_files(TYPED, reference)
+    for case in reference["requests"]:
+        request = reference_request(case, files(case))
+        if "error" in case:
+            with pytest.raises(InvalidRequest, match="exactly one picture"):
+                fmt.render(request)
+            continue
+        rendering = fmt.render(request)
+        assert [[t if t >= 0 else IMAGE_TOKEN for t in p.tokens] for p in rendering.prompts] == case["prompts"]
+        assert [list(p.groups) for p in rendering.prompts] == case["segments"], case["name"]
+        slots = {
+            q: [(i, r.position) for i, p in enumerate(rendering.prompts) for r in p.readouts if r.question == q]
+            for q in case["slots"]
+        }
+        assert slots == {q: [(s["prompt"], at) for at in s["positions"]] for q, s in case["slots"].items()}
+
+
+@pytest.mark.parametrize(
+    ("kind", "text", "context", "value"),
+    [  # Liquid's parsing.py's answers
+        ("number", "1 234,50 EUR", "", 1234.5),
+        ("number", "R$ 1.234,56", "", 1234.56),
+        ("number", "1,250", "", None),  # a group or a decimal: unsettled
+        ("number", "1,250", "Total 12,50", 1.25),  # the state's other numbers settle the mark
+        ("number", "1.250", "price $3.99", 1.25),
+        ("number", "1.234.567", "", 1234567),
+        ("number", "12,34,567", "paid in INR", 1234567),  # lakhs beside a rupee
+        ("number", "($12.50)", "", -12.5),
+        ("number", "2.5 million", "", 2500000),
+        ("number", "5k", "", None),  # an attached k only beside money or a count
+        ("number", "5k", "downloads last week", 5000),
+        ("number", "1 Billion", "", None),  # German's 10^12
+        ("number", "3,5 %", "", 3.5),
+        ("number", "item 5", "", None),
+        ("date", "03/04/2026", "", None),  # day or month first: unsettled
+        ("date", "03/04/2026", "format dd/mm/yyyy", "2026-04-03"),
+        ("date", "03/04/2026", "shipped 12/31/2026", "2026-03-04"),
+        ("date", "1/2/03", "born 2001-05-06, dates as dd/mm/yy", "2003-02-01"),
+        ("date", "1/2/03", "", None),  # no century to take
+        ("date", "20 octobre 2026", "", "2026-10-20"),
+        ("date", "Tue, 20 Oct 2026", "", "2026-10-20"),
+        ("date", "2026年10月20日", "", "2026-10-20"),
+        ("date", "2026-11-30 9:05", "", "2026-11-30T09:05:00"),
+        ("date", "2026-02-30", "", None),
+    ],
+)
+def test_a_read_value_is_parsed_as_liquid_parses_it(kind: str, text: str, context: str, value: object) -> None:
+    got = number(text, context) if kind == "number" else date(text, context)
+    assert (got, type(got)) == (value, type(value))  # 1234567 a whole number, not 1234567.0
 
 
 def test_pictures_head_the_state_as_the_maker_writes_them() -> None:

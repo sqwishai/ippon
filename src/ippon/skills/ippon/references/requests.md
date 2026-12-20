@@ -27,6 +27,25 @@ The model sets how many options or levels a question may have, as many as it has
 for d1's choices and 10 for its scores, and 255 for d3's. `ippon lint request.json --model MODEL` says when a
 request asks for more, and `ippon lint --model MODEL` reports the model's `max_options`.
 
+## Typed questions
+
+Liquid's d1-2B and d1-Omni-2B also read values from the state and find things in an image, as their creators' code
+does. Other models refuse these questions. Typed questions take no `criteria`, except a choice of several options.
+
+| Question | Asks | Answer |
+|---|---|---|
+| `{"type": "text"}` | the words in the state that answer it | `text`, `found` (P that the state holds it), `span` (characters), `path` in a JSON state |
+| `{"type": "number", "unit": "EUR"}` | a number written in the state | `number`, `unit`, `text`, `found`, `span` |
+| `{"type": "date"}` | a date written in the state | `date` (ISO 8601), `text`, `found`, `span` |
+| `{"type": "number", "range": [0, 10], "step": 1}` | an estimate in the range, `step` optional | `number` (the median), `interval` (80%) |
+| `{"type": "choice", "multiple": true, "criteria": [...]}` | each option that applies | `choices`, every option's `probabilities` |
+| `{"type": "box"}` | where one thing is in the image | `box` (`top`, `bottom`, `left`, `right`, 0 to 1), `found`, `confidence` |
+| `{"type": "boxes", "max": 8}` | where each thing of a kind is, up to `max` (16 at most) | `boxes`, `count`, `at_least`, `presence` |
+
+A box or boxes question reads exactly one image. A read gives `null` for its value when the model finds the text but
+the text is not a number or a date that can be read for certain, for example "03/04/2026" with no other date in the
+state.
+
 ## State and media
 
 - `state` is text, a JSON object or a JSON list.

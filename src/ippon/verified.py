@@ -210,7 +210,10 @@ MODELS = (
                 "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4",
                 Size(3.8, "bf16"),
                 "verified",
-                "0.0012, bound 0.016. Images 0.0016, bound 0.01. Videos 0.0015, bound 0.01",
+                (
+                    "0.0012, bound 0.016. Images 0.0016, bound 0.01. Videos 0.0015, bound 0.01. Typed questions "
+                    "0.0005, bound 0.0231"
+                ),
                 name="d1-2b:bf16",
                 reference="d1/d1-2B.json.gz",
                 media=(("images", "verified"), ("videos", "verified")),
@@ -268,7 +271,7 @@ MODELS = (
                 "verified",
                 (
                     "0.0018, bound 0.017. Images 0.0048, bound 0.019. Clips 0.0010, bound 0.014. Videos 0.0021, "
-                    "bound 0.0145. Explicit video bf16 0.0156, past bound"
+                    "bound 0.0145. Typed questions 0.0015, bound 0.0402. Explicit video bf16 0.0156, past bound"
                 ),
                 name="d1-omni-2b:bf16",
                 reference="d1/d1-omni-2B.json.gz",

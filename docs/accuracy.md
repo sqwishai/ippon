@@ -90,6 +90,8 @@ requests.
 | Liquid d1-Omni-2B, audio clips (18 audio requests, with 0.3 to 40 s, PCM16 and float32, 22,050 Hz stereo, silence, a tone, spoken questions) | 0.0010 | 0.0074 | 0.0144 |
 | Liquid d1-2B, videos (12 requests, 7 clips, images and videos together, 17 questions in 2 rows) | 0.001456 | 0.005923 | 0.0100 |
 | Liquid d1-Omni-2B, videos (the same 12, with no video soundtrack) | 0.002105 | 0.015616 (past bound on 2 requests) | 0.0145 |
+| Liquid d1-2B, typed questions (11 requests, values read from the state, estimates, several options, boxes) | 0.0005 | 0.0093 (one read changes on 18-questions, as in Liquid's own bf16) | 0.0231 |
+| Liquid d1-Omni-2B, typed questions (the same 11) | 0.0015 | 0.0118 | 0.0402 |
 | vllm-sr d3-mini (the 20 standard requests it accepts) | 0.0085 | 0.0219 | 0.0291 |
 | vllm-sr d3-flash (the same 20) | 0.0017 | 0.0185 | 0.0161 |
 | vllm-sr d3-mini, images (the 17 image requests of media-qwen.json) | 0.0090 | 0.0247 | 0.0185 |
