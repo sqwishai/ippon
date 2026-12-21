@@ -128,7 +128,10 @@ def configs(model: str) -> Configs:
         except Exception as error:
             raise hub_failure(model, f"cannot read configuration {file}", error) from error
     for file in sorted(available.intersection(registry.read_safely())):  # a pickle an adapter matches by, read safely
-        hf_hub_download(metadata.id, file, revision=metadata.sha, tqdm_class=quiet())
+        try:
+            hf_hub_download(metadata.id, file, revision=metadata.sha, tqdm_class=quiet())
+        except Exception as error:
+            raise hub_failure(model, f"cannot read {file}", error) from error
     if folder is None:
         if any(f.endswith(".gguf") for f in available):  # a GGUF repository: its builds are named one by one
             raise InvalidRequest(

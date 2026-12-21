@@ -73,10 +73,20 @@ def test_a_downloaded_model_loads_without_the_hub_while_its_files_are_cached(
     assert len(asked) == 4
     assert not (newer / "model.py").exists()  # code is never fetched
 
+    def unreachable(repo: str, name: str, **options: Any) -> str:
+        raise huggingface_hub.errors.LocalEntryNotFoundError("no network, and not in the cache")
+
+    # no network, HF_HUB_OFFLINE unset (a Mac on a plane after `ippon pull`, which recorded the build's files only):
+    # snapshot_download gives the cached snapshot, and the adapters' pickles it lacks can't be asked for
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", unreachable)
+    probed = hub.fetch("org/plane", (*small, *sorted(registry.read_safely())))
+    assert probed.name == "b" * 40
+    assert hub.downloaded("org/plane", (*small, *sorted(registry.read_safely()))) is None  # never recorded complete
+
     monkeypatch.setattr(constants, "HF_HUB_OFFLINE", True)  # HF_HUB_OFFLINE=1: the cache's folder, never recorded
     for _ in range(2):
         hub.fetch("org/other", small)
-    assert asked[4:] == [("org/other", None)] * 2
+    assert asked[5:] == [("org/other", None)] * 2
 
     record = tmp_path / "cache" / hub.DOWNLOADS  # offline, with the branch's commit unrecorded and the Hub cache's
     data = json.loads(record.read_text())  # refs/main naming a stray folder: the complete download ippon recorded

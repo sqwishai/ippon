@@ -23,7 +23,6 @@ import fnmatch
 import os
 import uuid
 from collections.abc import Sequence
-from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -160,7 +159,7 @@ def fetch(model: str, patterns: Sequence[str]) -> Path:
     if found is not None:
         return found
     from huggingface_hub import constants, hf_hub_download, snapshot_download
-    from huggingface_hub.errors import RemoteEntryNotFoundError
+    from huggingface_hub.errors import LocalEntryNotFoundError, RemoteEntryNotFoundError
 
     if constants.HF_HUB_OFFLINE and revision is None:
         # The Hub cache's refs/main can name a snapshot that holds a stray file or two (another tool fetched only an
@@ -169,7 +168,7 @@ def fetch(model: str, patterns: Sequence[str]) -> Path:
         found = recorded_offline(repo, patterns)
         if found is not None:
             return found
-    before = blobs(repo)
+    before, reached = blobs(repo), True
     try:
         if any(p.endswith(".safetensors") for p in patterns) and not constants.HF_HUB_OFFLINE:
             path = downloads.fetch_weights(model, patterns)
@@ -187,13 +186,17 @@ def fetch(model: str, patterns: Sequence[str]) -> Path:
             # where the repository has one: the probe asks for every adapter's, and a model has only its own. Offline
             # the snapshot's folder already holds any that was downloaded, and asking for the rest would fail the load
             for name in (p for p in patterns if p in safe and not constants.HF_HUB_OFFLINE):
-                with suppress(RemoteEntryNotFoundError):
+                try:
                     hf_hub_download(repo, name, revision=path.name)
+                except RemoteEntryNotFoundError:  # the model has none
+                    pass
+                except LocalEntryNotFoundError:  # no Hub to ask (no network): the cached snapshot is all there is
+                    reached = False
     except DecisionError:
         raise
     except Exception as error:  # the hub raises many types; the message says which
         raise downloads.hub_failure(model, "could not download", error) from error
-    if constants.HF_HUB_OFFLINE:  # offline, the cache's folder is all there is: nothing was checked complete
+    if constants.HF_HUB_OFFLINE or not reached:  # offline, the cache's folder is all there is: nothing checked
         return path
     return complete(Download(model, tuple(patterns)), path, before)
 
