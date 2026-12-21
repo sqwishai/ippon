@@ -477,8 +477,9 @@ def test_cli_remote_decision_and_status_use_the_existing_server(
     # the request after --server, as agents often write it, is the request, not the server's address
     assert cli.main(["decide", "toy", "--server", json.dumps(REQUEST), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["answers"] == model.systemone(REQUEST)["answers"]
-    # with no --server at all, the server that has the model loaded still answers: no second copy is loaded
-    assert cli.main(["decide", "toy", json.dumps(REQUEST), "--json"]) == 0
+    # with no --server at all, the server that has the model loaded still answers: no second copy is loaded, for
+    # decide's other name too
+    assert cli.main(["run", "toy", json.dumps(REQUEST), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["answers"] == model.systemone(REQUEST)["answers"]
     assert cli.main(["ps", "--json"]) == 0
     status = json.loads(capsys.readouterr().out)["servers"][0]

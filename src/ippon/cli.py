@@ -2024,7 +2024,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--ask. At a terminal it prints a line per answer with its probability, and to a pipe the response as JSON.",
         epilog=f"{examples('decide')}\n\n{REQUEST}",
     )
-    deciding.set_defaults(handler=_run)
+    deciding.set_defaults(handler=_run, command="decide")  # `ippon run` too: what is done is said by "decide"
     deciding.add_argument("model", help=MODEL)
     deciding.add_argument(
         "request",
