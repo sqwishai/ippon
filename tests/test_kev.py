@@ -12,7 +12,7 @@ import numpy as np
 
 from adapter_fixtures import cases, renderings, snapshot, softmax
 from ippon.adapter import Hidden
-from ippon.adapters.kev import CLOSE, DECIDE, OPEN, QUESTION, STATE, Head, KevFormat
+from ippon.adapters.kev import CLOSE, DECIDE, OPEN, QUESTION, STATE, Head, KevFormat, render
 from ippon.schema import parse_request
 from ippon.tokenizer import Tokenizer
 from media_references import load
@@ -64,3 +64,35 @@ def test_the_pointer_head_scores_as_kevs() -> None:
         if qid == "go":  # Kev scores no, then yes; ippon answers true first
             expected = expected[[1, 0]]
         np.testing.assert_allclose(np.array(got[qid]), expected, atol=1e-5)
+
+
+def test_answers_and_list_text_are_as_kevs_api_writes_them() -> None:
+    """api.render keeps a text item of a list as written (#293); api.to_answers rounds to 4 decimals, with TypeSafe's
+    confidences and a score's legend as its levels' text. Worked values."""
+    assert render(["  indented", {"a": [1]}]) == "-   indented\n- a:\n    - 1"
+    request = parse_request(
+        {
+            "state": "s",
+            "questions": {
+                "go": {"type": "noul"},
+                "team": {"type": "choice", "criteria": {"a": None, "b": None, "c": None}},
+                "level": {"type": "score", "criteria": [{"min": 0}, "ok", "great"]},
+            },
+        }
+    )
+    fmt = KevFormat(None, None, {})  # type: ignore[arg-type]
+    go, team, level = request.questions
+    assert fmt.answer(go, [0.123456, 0.876544])[1] == {"type": "noul", "noul": 0.1235}
+    assert fmt.answer(team, [0.5, 0.3, 0.2])[1] == {
+        "type": "choice",
+        "choice": "a",
+        "confidence": 0.25,  # (0.5 - 1/3) / (1 - 1/3)
+        "probabilities": {"a": 0.5, "b": 0.3, "c": 0.2},
+    }
+    assert fmt.answer(level, [0.1, 0.2, 0.7])[1] == {
+        "type": "score",
+        "score": 1.6,
+        "confidence": 0.4,  # 1 - (0.1 * 2 + 0.2 * 1) / (2 / 3)
+        "legend": {"0": "min: 0", "1": "ok", "2": "great"},
+        "probabilities": {"0": 0.1, "1": 0.2, "2": 0.7},
+    }

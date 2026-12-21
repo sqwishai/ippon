@@ -3,7 +3,8 @@ head, read as the creator's server reads it (github.com/jaredpalmer/kev: model.p
 token for token against it:
 
 - a request maps onto Kev's record as api.to_record maps it: the state and each question's instructions flattened
-  to text (render: an object's fields as `name: value` lines, a list's items as `- ` lines, nothing for null), a noul's
+  to text (render: an object's fields as `name: value` lines, a list's items as `- ` lines, a text item as it is
+  written, nothing for null), a noul's
   options "no" then "yes", a choice's "name" or "name: description" in the request's order, a score's levels;
 - the state is read once, `<|fim_prefix|>` and its tokens, and every question is its own causal row after it (the
   form Kev runs on hybrid backbones): `<|fim_middle|>` and the instructions, each option between `<|box_start|>` and
@@ -11,7 +12,9 @@ token for token against it:
   rewritten to `<¦name¦>`, so a state or option can never write a delimiter;
 - the head reads the final hidden states (after the final norm) in fp32: option k's logit is
   (k(h at its `<|box_end|>`) . q(h at `<|fim_suffix|>`)) / sqrt(256), divided by the calibration temperature
-  head.pt carries, softmaxed over the question's options.
+  head.pt carries, softmaxed over the question's options;
+- answers come back as api.to_answers returns them: TypeSafe's confidences (above an even spread for a choice, near
+  the most likely level for a score), a score's legend as its levels' text, every number rounded to 4 decimals.
 
 The adapter repository holds the LoRA, the head and Kev's tokenizer; the base is downloaded at the revision head.pt
 pins and the LoRA merged into it at load (W + (alpha / r) B A in fp32, `Weights.with_lora`), as Kev's own server
@@ -32,10 +35,11 @@ from .. import ptfile
 from ..adapter import AdapterBase, FormatBase, Hidden, LoadContext, Loaded, Rendering
 from ..arch import qwen35
 from ..errors import ContextTooLong, UnsupportedModel
+from ..formulas import above_chance, near_best
 from ..model_dir import API_VERSION, ModelDir
 from ..plan import Prompt, Readout
 from ..readout import softmax
-from ..schema import Question, QuestionType, Request
+from ..schema import Question, QuestionType, Request, rounded, systemone_answer
 from ..tokenizer import Tokenizer
 
 STATE, QUESTION, OPEN, CLOSE, DECIDE = (
@@ -59,7 +63,7 @@ def render(value: Any, indent: int = 0) -> str:
     if isinstance(value, (str, int, float, bool)):
         return str(value)
     if isinstance(value, list):
-        return "\n".join(f"{pad}- {render(x, indent + 1).lstrip()}" for x in value)
+        return "\n".join(f"{pad}- {x if isinstance(x, str) else render(x, indent + 1).lstrip()}" for x in value)
     return "\n".join(
         f"{pad}{k}:\n{render(x, indent + 1)}" if isinstance(x, (dict, list)) else f"{pad}{k}: {render(x)}"
         for k, x in value.items()
@@ -142,6 +146,14 @@ class KevFormat(FormatBase):
             p = softmax(self.head(h[-1], h[:-1]), 1.0)
             out[q.id] = p[mx.array([1, 0])] if q.type == "noul" else p
         return out
+
+    def answer(self, question: Question, scores: Any) -> tuple[tuple[float, ...], dict[str, Any]]:
+        probabilities = tuple(float(p) for p in scores)
+        legend = {k: render(level) for k, level in question.criteria} if question.type == "score" else None
+        out = systemone_answer(
+            question, probabilities, choice_confidence=above_chance, score_confidence=near_best, legend=legend
+        )
+        return probabilities, rounded(out, 4)
 
 
 def meta(model: ModelDir) -> dict[str, Any]:

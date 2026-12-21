@@ -11,6 +11,9 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **Kev answers as Kev's server does** - every number is rounded to 4 decimals, a choice's and a score's confidence
+  are TypeSafe's, as Kev returns them, and a score's legend gives its levels as text. A text item of a list is now
+  written as it is, with its leading spaces, as Kev's code writes it since its version of 24 November.
 - **A server is reused only as asked** - `ippon start` and `ippon serve --detach` with `--api-key`, `--host` or
   `--port` started nothing when any server of the model ran, so the key, address or port went unused. They now reuse
   only a server that matches. A client whose key a server refuses now stops at once, where it waited 120 s.
