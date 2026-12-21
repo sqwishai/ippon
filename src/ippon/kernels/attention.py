@@ -24,6 +24,8 @@ bitwise equivalence on every model or shape.
 
 from __future__ import annotations
 
+from contextvars import ContextVar
+
 import mlx.core as mx
 
 HEAD = 256
@@ -39,6 +41,9 @@ VECTOR_ROWS = 8
 # heads in fp16. MLX's unfused path holds about its score matrix beyond its inputs and output while it runs (M5 Pro,
 # d3-mini's shape: 0.53, 2.06 and 4.59 GiB at 4,096, 8,192 and 12,288 tokens, for scores of 0.5, 2 and 4.5 GiB).
 LARGE_SCORES = 512 * 2**20
+# set while a compiled layer is traced (`Passes._traced`): `bounded` evaluates, which a trace cannot, and the pass
+# chose to compile because its scores fit (`Passes._oversized`)
+TRACING: ContextVar[bool] = ContextVar("tracing", default=False)
 
 
 def score_bytes(q: mx.array, k: mx.array) -> int:
@@ -55,7 +60,7 @@ def score_limit() -> int:
     if "max_buffer_length" not in info or "max_recommended_working_set_size" not in info:
         return 1 << 62
     left = int(info["max_recommended_working_set_size"]) - mx.get_active_memory()
-    return min(int(info["max_buffer_length"]), left)
+    return max(0, min(int(info["max_buffer_length"]), left))
 
 
 def bounded(q: mx.array, k: mx.array, v: mx.array, scale: float) -> mx.array:

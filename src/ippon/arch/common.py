@@ -825,7 +825,11 @@ class Passes:
             read = Read(arrays["read"], start, count) if indexed else Read(None, start, count)
         block = joined_block(shape, state)
         kept: list[Snapshots] = []
-        x, pending = self._layer(kind, layer, x, pending, block, r, read, kept, constants, None)
+        tracing = attention_kernels.TRACING.set(True)
+        try:
+            x, pending = self._layer(kind, layer, x, pending, block, r, read, kept, constants, None)
+        finally:
+            attention_kernels.TRACING.reset(tracing)
         marks = [list(kept[0][m]) for m in r.marks] if kept else None
         return x, pending, block_arrays(block), marks
 

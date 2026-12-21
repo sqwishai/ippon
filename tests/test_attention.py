@@ -111,9 +111,11 @@ def test_default_mode_reads_a_both_ways_pass_in_blocks_when_its_scores_cannot_be
     mx.save_safetensors(str(tmp_path / "model.safetensors"), weights)
     model = qwen35.load(str(tmp_path), config, causal=False, dtype=mx.float16)
     model.ops = for_switches(replace(MLX_SWITCHES, compile="layers"))
-    ids = [i % 64 for i in range(257)]
+    ids, longer = [i % 64 for i in range(257)], [i % 64 for i in range(300)]
     want = model.prefill(ids, model.new_cache(len(ids)), list(range(len(ids))))
-    mx.eval(want)
+    want_longer = model.prefill(longer, model.new_cache(len(longer)), list(range(len(longer))))
+    mx.eval(want, want_longer)
+    model._compiled = None  # its traces made afresh below
     original, calls = attention_kernels.bounded, 0
 
     def bounded(q: mx.array, k: mx.array, v: mx.array, scale: float) -> mx.array:
@@ -126,6 +128,15 @@ def test_default_mode_reads_a_both_ways_pass_in_blocks_when_its_scores_cannot_be
     got = model.prefill(ids, model.new_cache(len(ids)), list(range(len(ids))))
     assert calls == 2  # both layers, eagerly: a compiled trace cannot evaluate block by block
     assert mx.allclose(got, want, atol=0.002, rtol=0.002)
+    # the scores fit when the pass chose to compile, and no longer inside its trace: MLX's own attention there
+    limits = iter([1 << 62])
+    monkeypatch.setattr(attention_kernels, "score_limit", lambda: next(limits, 1))
+    calls, got = 0, model.prefill(longer, model.new_cache(len(longer)), list(range(len(longer))))
+    assert calls == 0
+    assert mx.allclose(got, want_longer, atol=0.002, rtol=0.002)
+    small = mx.zeros((1, 2, 300, 128), mx.float16)  # head size 128: MLX fuses it, holding no scores, at any room
+    model.ops.attention(small, small, small, 0.1, None)
+    assert calls == 0
 
 
 def test_bounded_queries_release_score_buffers_between_blocks() -> None:

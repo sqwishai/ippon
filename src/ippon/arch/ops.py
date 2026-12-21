@@ -223,8 +223,9 @@ class Ops:
         if (
             mask is None
             and mx.default_device() == mx.gpu
+            and not attention_kernels.TRACING.get()
+            and (not self.mlx_fitted or attention_kernels.mlx_unfused(q, k, mask, self.mlx_nax))
             and attention_kernels.score_bytes(q, k) > attention_kernels.score_limit()
-            and not self._mlx_fuses(q, k, mask)
         ):  # MLX would hold scores it cannot allocate: the request would fail, so it reads in query blocks
             return attention_kernels.bounded(q, k, v, scale)
         if (
