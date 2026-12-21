@@ -1619,6 +1619,18 @@ def _stop(args: argparse.Namespace) -> int:
     servers = daemon.running()
     if args.port is not None:
         selected = [s for s in servers if s.port == args.port]
+        starting = [s for s in daemon.unconfirmed() if s.port == args.port] if not selected else []
+        if starting:  # `find`'s way out: its record goes, and its process, which may not be the server, stays
+            daemon.forget(starting[0])
+            pid = starting[0].pid
+            if args.json:
+                print(json.dumps({"stopped": [], "forgotten": [starting[0].to_json()]}, indent=2))
+            else:
+                print(
+                    f"ippon can't confirm that pid {pid} is the server starting on port {args.port}, so it sent no "
+                    f"signal and removed its record: `kill {pid}` stops that process if it is the server"
+                )
+            return 0
         if not selected:
             raise Unavailable(f"no recorded ippon server uses port {args.port}")
     elif args.model is not None:  # by the name as typed: a revision it pins, and only that, must match

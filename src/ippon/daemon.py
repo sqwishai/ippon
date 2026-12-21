@@ -207,6 +207,11 @@ def running() -> list[Server]:
     return _records()[0]
 
 
+def unconfirmed() -> list[Server]:
+    """The servers recorded as starting whose process ps can't place (`_identity`): never signalled."""
+    return _records()[1]
+
+
 def _records() -> tuple[list[Server], list[Server]]:
     """The servers running, oldest first, and those still starting whose process ps can't place (`_identity`), kept:
     those never stand in the way of the others, and no second server starts beside one (`ensure`)."""

@@ -200,9 +200,11 @@ def test_unconfirmed_process_identity_never_signals_or_duplicates_a_server(
     assert not daemon.alive(recorded)
     if identity is None:
         monkeypatch.setattr(daemon, "spawn", lambda *a, **kw: pytest.fail("unknown server duplicated"))
-        with pytest.raises(Unavailable, match="record is preserved"):
+        with pytest.raises(Unavailable, match=r"record is preserved.*`ippon stop --port 8123`"):
             daemon.ensure(daemon.Wanted(("toy",)), None, 1)
         assert (daemon.folder() / "8123.json").exists()
+        assert cli.main(["stop", "--port", "8123"]) == 0  # the way out it names: the record goes, unsignalled
+        assert not (daemon.folder() / "8123.json").exists()
     assert signal.SIGTERM not in signals
     assert signal.SIGKILL not in signals
 
