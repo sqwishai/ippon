@@ -133,8 +133,8 @@ failures, as [errors.md](errors.md) describes.
 | `ippon update` | the newest ippon, upgraded the way this one was installed, then its background servers restarted on it |
 | `ippon uninstall` | everything `ippon remove all --models` takes out, then the ippon command, removed the way it was installed |
 | `ippon recommend [text\|images\|audio\|videos]` | which builds this Mac can run for that input, and the one to start with. Before any download, it shows its size, what is checked of it and whether it fits |
-| `ippon pull NAME` | download a model by its short name, a family (`kettei-core` gets its recommended build) or one build (`kettei-core:bf16`). It reports the size and whether the model fits this Mac, then answers a sample request with it. If you run it again, it fetches the newest revision. `--list` shows every family and build |
-| `ippon pull MODEL --dry-run` | what runs it, the memory each precision needs here, what is verified and its licence, with no download. It reads the newest revision, the file sizes and the licence from the Hub. Offline, `ippon check MODEL` reports a complete cached download |
+| `ippon pull NAME` | download a model by its short name, a family (`kettei-core` gets its recommended build) or one build (`kettei-core:bf16`). It reports the size and whether the model fits this Mac, then answers a sample request with it. A name pulls the revision ippon checked, and a Hub id with no revision pulls its newest. `--list` shows every family and build |
+| `ippon pull MODEL --dry-run` | what runs it, the memory each precision needs here, what is verified and its licence, with no download. It reads the revision it would pull, the file sizes and the licence from the Hub. Offline, `ippon check MODEL` reports a complete cached download |
 | `ippon decide MODEL request.json` | a System One request in, its response out (`run` is the same command) |
 | `ippon decide MODEL request.json --states FILE.jsonl` | the request's questions asked about the state on each line, in batches. Each input line gives one JSON output line that holds its response or its error |
 | `ippon lint request.json [--model MODEL]` | what to change in a request (vague or doubled questions, overlapping options, no catch-all). With a model, its tokens and what would be cut, and with `--prompt` the text the model reads |
@@ -315,7 +315,7 @@ Some formats cut input to fit their model's window, as the creator's code does. 
 the state. Such a format records each cut in `Rendering.cuts`. The response lists the cuts under `truncated`
 (question, part, tokens dropped and kept), in the System One, decide API and SGLang forms alike.
 `truncation="error"` (`--truncation error`) refuses such a request instead. `Decider.inspect`
-(`ippon lint --model MODEL --prompt`) shows the text and tokens of each prompt.
+(`ippon lint request.json --model MODEL --prompt`) shows the text and tokens of each prompt.
 
 Sometimes the creator's code sets a window below what the model reads, such as a server's context or a training
 budget. This window is 40,944 tokens for H2O-Lightning (its server's 40,960-token context less 16 tokens of slack) and 16,384 for Clef-Flash and Torchcast. `window=`
@@ -562,7 +562,7 @@ is how every fused or chosen path is A/B'd.
 | Switch | Paths | Every profile runs |
 |---|---|---|
 | `add_norm`, `conv` | `kernel`, `mlx` | the fused kernels (`kernels/norm.py`, `conv.py`) |
-| `gemm` | `kernel`, `mlx` | the kernels that `choices.py` picks at load for each matrix shape and band of rows from the chip ([kernels.md](kernels.md)). On m5, these are the neural accelerators' tile library and the quantized kernel (`kernels/gemm.py`, `kernels/qgemm.py`). The tile library fuses the GLU into the gate/up matmul, and it also runs MLX's thin kernel as tiles, which MLX itself runs only up to 64 rows. On m1 to m4, MLX's matmul, except that m1, m2 and m4 unpack MXFP8 matrices to full precision from 224, 224 and 1,024 rows |
+| `gemm` | `kernel`, `mlx` | the kernels that `choices.py` picks at load for each matrix shape and band of rows from the chip ([kernels.md](kernels.md)). On m5, these are the neural accelerators' tile library and the quantized kernel (`kernels/gemm.py`, `kernels/qgemm.py`). The tile library fuses the GLU into the gate/up matmul, and it also runs MLX's thin kernel as tiles, which MLX itself runs only up to 64 rows. On m1 to m4, MLX's matmul, with three exceptions. m1, m2 and m4 unpack MXFP8 matrices to full precision from 224, 224 and 1,024 rows, m4 unpacks Q8_0 matrices from 1,024 rows too, and an M4 with 20 GPU cores (an M4 Pro) takes 32-row tiles for full-precision matrices at 65 to 96 and 129 to 160 rows |
 | `gated_delta` | `mlx`, `half` | MLX's chunked kernel with FP32 inputs (`ops.gated_delta`). `half` is an opt-in precision experiment |
 | `delta_inputs` | `kernel`, `mlx` | fused preparation of DeltaNet inputs |
 | `pipeline` | `layers`, `early`, `off` | `layers` hands completed layer work to the GPU while later graphs are built |

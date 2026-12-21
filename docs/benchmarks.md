@@ -27,8 +27,10 @@ runtimes on average. Each cell below gives how much faster ippon is. For several
 how many more answers a second ippon gives.
 
 ippon picks its own matmul kernels on the M5. On an M1 to M4 it runs MLX's own kernels, the same ones that every MLX
-runtime uses. The exception is MXFP8 on an M1, an M2 and an M4, where ippon unpacks an MXFP8 matrix to full precision
-before MLX multiplies it, from 224 rows on M1 and M2 and from 1,024 rows on M4 ([kernels](kernels.md)).
+runtime uses, with three exceptions. On an M1, an M2 and an M4, ippon unpacks an MXFP8 matrix to full precision before
+MLX multiplies it, from 224 rows on M1 and M2 and from 1,024 rows on M4. On an M4 it unpacks a Q8_0 matrix from 1,024
+rows too. On an M4 with 20 GPU cores (an M4 Pro), full-precision matrices take 32-row tiles at 65 to 96 and 129 to 160
+rows ([kernels](kernels.md)).
 
 | Workload | llama.cpp, Q8_0 | Ollama, BF16 | Ollama, MXFP8 |
 |---|---:|---:|---:|

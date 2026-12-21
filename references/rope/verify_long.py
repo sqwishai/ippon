@@ -66,7 +66,7 @@ def main() -> None:
             reference[key] = 1
     options: dict[str, Any] = {"pin_memory": True}
     if a.mode != "shipped":
-        options["switches"] = "norm_rope=mlx,compile=off"
+        options["switches"] = "compile=off"
     captured: list[dict[str, list[float]]] = []
     original = Decider._answer
 

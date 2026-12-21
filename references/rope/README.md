@@ -21,8 +21,8 @@ model does not permit inference there.
 same `verify_model` implementation as `ippon verify`. It selects the `long-12k-mixed` case, with three questions, and
 records the SHA256 of the source reference. Run each mode in a fresh process, with no other GPU work running.
 
-- `shipped` uses the normal switches (`norm_rope=mlx`, `compile=layers` by default).
-- `mlx` uses `norm_rope=mlx,compile=off` to isolate MLX's rotation.
+- `shipped` uses the normal switches (`compile=layers` by default).
+- `mlx` uses `compile=off`, so MLX's rotation runs outside a compiled layer.
 - `tables` uses the same switches, and inside the experiment it replaces only `RoPE.__call__` with FP64 angles, FP32
   cosine and sine tables, and FP32 rotation arithmetic before the final output cast.
 
