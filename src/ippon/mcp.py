@@ -247,6 +247,7 @@ class Session:
         self.tools = {t["name"]: t for t in _tools()}
         self._write = threading.Lock()
         self._slots = threading.BoundedSemaphore(WORKERS)
+        self._calls: list[threading.Thread] = []  # the tool calls being answered (`finish`)
         self._negotiated: str | None = None
         self._initialized = False
 
@@ -269,11 +270,18 @@ class Session:
         if isinstance(message, dict) and message.get("method") == "tools/call" and "id" in message:
             # its own thread, which waits there for one of WORKERS slots: the reader goes on answering, so a ping
             # sent while every slot is busy is answered at once, where a host takes an unanswered one for a hung server
-            threading.Thread(target=self._in_thread, args=(message,), daemon=True).start()
+            call = threading.Thread(target=self._in_thread, args=(message,), daemon=True)
+            call.start()
+            self._calls = [*(c for c in self._calls if c.is_alive()), call]
             return
         answer = self.answer(message)
         if answer is not None:
             self.send(answer)
+
+    def finish(self) -> None:
+        """Wait for every tool call received to be answered: a host can close stdin right after sending its calls."""
+        for call in self._calls:
+            call.join()
 
     def _in_thread(self, message: dict[str, Any]) -> None:
         with self._slots:  # at most WORKERS answered at once
@@ -470,7 +478,5 @@ def run(
                     line = source.readline(limit + 1)
             elif line.strip():
                 session.receive(line)
-        # A host can close stdin after sending its calls: finish their responses before leaving stdout.
-        for _ in range(WORKERS):
-            session._slots.acquire()
+        session.finish()
     return 0

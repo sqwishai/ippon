@@ -59,7 +59,14 @@ def rpc_session(calls: list[tuple[str, dict[str, Any]]]) -> bytes:
     return b"\n".join(json.dumps(m).encode() for m in messages) + b"\n"
 
 
-def test_mcp_piped_calls_finish_and_bad_arguments_do_not_end_the_session() -> None:
+def test_mcp_piped_calls_finish_and_bad_arguments_do_not_end_the_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    answer = mcp.Session._in_thread
+
+    def late(self: mcp.Session, message: dict[str, Any]) -> None:  # a call's thread that only runs after stdin closed
+        time.sleep(0.2)
+        answer(self, message)
+
+    monkeypatch.setattr(mcp.Session, "_in_thread", late)
     source = io.BytesIO(
         rpc_session(
             [
