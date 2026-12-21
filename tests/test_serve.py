@@ -444,9 +444,12 @@ def test_a_server_raises_its_open_file_limit() -> None:
     assert int(raised) > 256
 
 
-def test_over_http_a_slow_request_times_out_a_full_queue_is_503_and_health_follows_the_model_thread() -> None:
+def test_over_http_a_slow_request_times_out_a_full_queue_is_503_and_health_follows_the_model_thread(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A request past its deadline gets a 504 and leaves the queue unread; a full queue and a closed batcher refuse at
-    once (503, Retry-After); /health is 200 while the model thread runs and 503 once it has stopped."""
+    once (503, Retry-After), before the request's media are decoded; /health is 200 while the model thread runs and
+    503 once it has stopped."""
     decider = Gated()
     url, batcher, stop = serving(decider, max_queue=1, timeout_s=0.5)
     decider.armed = True
@@ -456,8 +459,17 @@ def test_over_http_a_slow_request_times_out_a_full_queue_is_503_and_health_follo
     assert (status, body["error"]["type"]) == (504, "timeout")
     assert batcher.waiting == 0  # dropped from the queue on its timeout
     batcher.submit(REQUEST)  # fills the queue
+    parsed = 0
+
+    def parse(body: Any) -> Any:
+        nonlocal parsed
+        parsed += 1
+        return parse_request(body)
+
+    monkeypatch.setattr(serve, "parse_request", parse)
     status, headers, body = send_http(url, REQUEST)
     assert (status, headers["Retry-After"], body["error"]["type"]) == (503, "1", "overloaded")
+    assert parsed == 0
     status, health = call(url, "/health")
     assert status == 200
     assert health["status"] == "ok"

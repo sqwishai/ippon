@@ -432,7 +432,9 @@ class Batcher:
         can't answer, ModelNotFound for a model it doesn't answer for, and Overloaded when `max_queue` requests are
         waiting already. Cancelling the future before the model takes the request leaves it unread. The body is
         parsed (its media decoded and hashed) here, on the caller's thread, while the model thread reads others; a
-        body that isn't a request fails its future, never loading or unloading a model."""
+        body that isn't a request fails its future, never loading or unloading a model. A request the server would
+        refuse is refused before its media are decoded (`admit`)."""
+        self.admit(body)
         try:
             request = parse_request(body)
             check_images(request.images)
@@ -441,19 +443,34 @@ class Batcher:
             failed.set_exception(error)
             return failed
         with self._lock:
-            if not self.alive:
-                raise Unavailable("the server is closing" if self._closing.is_set() else "the model thread has stopped")
             job = _Job(body, self.models.named(body), request)
-            if self.monitor is not None and self.monitor.level is Level.HARD and job.model.decider is None:
-                raise MemoryShort("this Mac is very short of memory to load this model: send it again later")
-            if self._waiting >= self.max_queue:
-                raise Overloaded(f"{self.max_queue} requests are waiting already: send it again later")
+            self._admit(job.model)  # again: it may have changed while the body was parsed
             self._waiting += 1
             if self.monitor is not None:
                 self.monitor.begin()
             job.future.add_done_callback(lambda f: self._done(job))  # cancelled, failed or answered
             self._queue.put(job)
         return job.future
+
+    def admit(self, body: Any = None) -> None:
+        """Unavailable when the server can't answer, Overloaded when `max_queue` requests are waiting, and MemoryShort
+        when this Mac is very short of memory and `body`'s model isn't loaded: asked before a request's body is read
+        (no `body`) and before its media are decoded, so a refused burst costs no memory."""
+        with self._lock:
+            self._admit(None if body is None else self.models.named(body))
+
+    def _admit(self, model: Model | None) -> None:
+        if not self.alive:
+            raise Unavailable("the server is closing" if self._closing.is_set() else "the model thread has stopped")
+        if (
+            model is not None
+            and self.monitor is not None
+            and self.monitor.level is Level.HARD
+            and model.decider is None
+        ):
+            raise MemoryShort("this Mac is very short of memory to load this model: send it again later")
+        if self._waiting >= self.max_queue:
+            raise Overloaded(f"{self.max_queue} requests are waiting already: send it again later")
 
     def manage(self, body: Any, load: bool) -> Future[None]:
         """Load (`load`) or unload the model `body` names (its `model`, which it must give), as llama.cpp's router does
@@ -1426,7 +1443,12 @@ def make_server(
                 return
             encoding = (self.headers.get("Content-Encoding") or "").strip().lower()
             try:
+                if path not in MANAGED:  # one the server would refuse is refused before its body is read
+                    batcher.admit()
                 body = read_json(_decoded(self._body(body_limit), encoding, body_limit))
+            except (Unavailable, Overloaded) as error:
+                self._refuse(error)
+                return
             except InvalidRequest as error:
                 self._refuse(error)  # a body refused for its size is left unread: the connection ends with it
                 return
