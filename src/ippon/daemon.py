@@ -37,7 +37,15 @@ from typing import IO, Any
 from urllib.parse import urlsplit
 
 from . import __version__, errors, names, processes
-from .errors import DecisionError, InvalidRequest, ModelNotFound, Overloaded, Unavailable, UnsupportedModel
+from .errors import (
+    DecisionError,
+    InvalidRequest,
+    ModelNotFound,
+    Overloaded,
+    Unauthorized,
+    Unavailable,
+    UnsupportedModel,
+)
 from .options import precision_argv
 from .policy import IN_FLIGHT
 from .served import CLIENT_ENV, CLIENT_HEADER, DEFAULT_PORT, LOOPBACK, ServedModel, is_loopback, reach, url_of
@@ -74,7 +82,7 @@ def folder() -> Path:
 class Server:
     """A running `ippon serve`, as it recorded itself: `models` are (the name requests use, what it loads),
     `policy` how it keeps them (`policy.policy_json`), `api_key` whether every request needs one (never the key itself),
-    `status` "starting" until it listens, then "serving"."""
+    `host` the address it listens on, `status` "starting" until it listens, then "serving"."""
 
     pid: int
     port: int
@@ -86,6 +94,7 @@ class Server:
     api_key: bool = False
     log: str | None = None
     version: str = __version__
+    host: str = "127.0.0.1"
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -99,6 +108,7 @@ class Server:
             "api_key": self.api_key,
             "log": self.log,
             "version": self.version,
+            "host": self.host,
         }
 
     @classmethod
@@ -114,6 +124,7 @@ class Server:
             api_key=bool(data.get("api_key")),
             log=data.get("log"),
             version=str(data.get("version", "")),
+            host=str(data.get("host") or "127.0.0.1"),
         )
 
     def answers(self, asked: str) -> bool:
@@ -385,8 +396,11 @@ class Client:
             ) from None
 
     def healthy(self) -> bool:
+        """Whether the server answers /health; Unauthorized when it needs another key, which waiting never mends."""
         try:
             return bool(self.call("/health", timeout=2.0).get("status") == "ok")
+        except Unauthorized:
+            raise
         except DecisionError:
             return False
 
@@ -502,7 +516,8 @@ class Wanted:
     and `port` (None: DEFAULT_PORT, else a free one), giving back a model's memory after `keep_alive` without a
     request (None: its policy's), with serve's other `options` as arguments (forward_options, which give it `reads`;
     never --precision, which `precision` gives), and with no download when `offline` (an agent's server must never
-    fetch gigabytes unasked)."""
+    fetch gigabytes unasked). `keyed` when only a server that asks for the API key will do (`ippon start --api-key`),
+    where a client with a key may use one that asks none."""
 
     models: tuple[str, ...]
     precision: str = "auto"
@@ -512,6 +527,7 @@ class Wanted:
     keep_alive: str | None = STARTED_KEEP_ALIVE
     offline: bool = False
     reads: Mapping[str, Any] = field(default_factory=dict)  # the load options given (`cli.asked_reads`)
+    keyed: bool = False
 
     def argv(self) -> list[str]:
         """`ippon serve`'s arguments for these models, but where it listens: the options after the keep-alive, so
@@ -642,14 +658,28 @@ def find(wanted: Wanted, key: str | None = None) -> Server | None:
 def _serves(server: Server, wanted: Wanted, key: str | None) -> bool:
     """Whether `server` answers every one of `wanted.models` as it asks (`match`): a running server of other models,
     of the same model at other weights (setup's Kettei Core in bf16 for a client of kettei-core:q8), or loaded with
-    other options (another compute precision or settings file), is no server for them. When its list can't be read
-    (still loading, or it needs another key), its record decides by name alone (`find`)."""
+    other options (another compute precision or settings file), is no server for them. Nor is one that asks no key
+    when `wanted.keyed`, one on another port than `wanted.port`, or one this Mac alone reaches when `wanted.host` is
+    another address. When its list can't be read (still loading), its record decides by name alone (`find`).
+    Unauthorized when its record answers for them but it refuses `key`: no second copy loads beside it unsaid."""
+    if (wanted.keyed and not server.api_key) or wanted.port not in (None, server.port):
+        return False
+    if not is_loopback(wanted.host) and server.host not in (wanted.host, "", "0.0.0.0", "::"):
+        return False
+    recorded = [ServedModel(name, loads) for name, loads in server.models]
+    named = all(any(m.answers(asked) for m in recorded) for asked in wanted.models)
     try:
         with Client(server.url, key) as client:
             listed = client.models()
+    except Unauthorized:
+        if not named:
+            return False
+        raise Unauthorized(
+            f"the server at {server.url} (pid {server.pid}) serves {', '.join(wanted.models) or 'models'} but needs "
+            f"{'another' if key else 'an'} API key: set IPPON_API_KEY to its key, or `ippon stop --port {server.port}`"
+        ) from None
     except DecisionError:
-        recorded = [ServedModel(name, loads) for name, loads in server.models]
-        return all(any(m.answers(asked) for m in recorded) for asked in wanted.models)
+        return named
     try:
         for model in wanted.models:
             match(listed, model, wanted.precision, wanted.reads)

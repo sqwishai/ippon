@@ -1140,7 +1140,7 @@ def _serve(args: argparse.Namespace) -> int:
     key = _api_key(args)
     daemon.require_key_off_loopback(args.host, key)
     if args.detach:
-        wanted = _wanted(args, args.model, keep_alive=None)
+        wanted = _wanted(args, args.model, keep_alive=None, keyed=bool(key))
         # a server answering these models as asked is the one to use, as `ippon start` finds: a second copy would only
         # take the memory again; a --port given asks for a server there
         found = daemon.find(wanted, key) if args.port is None else None
@@ -1197,6 +1197,7 @@ def _serve(args: argparse.Namespace) -> int:
         policy=policy.policy_json(args.policy, args.keep_awake or PERIOD_S, window, keep_alive),
         api_key=bool(key),
         log=args.record_log,
+        host=args.host,
     )
     daemon.record(record)  # from before its first model loads, so a client that started it finds it starting
 
@@ -1445,7 +1446,8 @@ def _status_parts(live: bool) -> tuple[list[str], list[str]]:
 
 def _start(args: argparse.Namespace) -> int:
     # the name as typed (kettei-dot:q8), which `ippon status` shows, as for a server an agent starts
-    wanted, key = _wanted(args, [args.named], keep_alive=None), _api_key(args)
+    key = _api_key(args)
+    wanted = _wanted(args, [args.named], keep_alive=None, keyed=bool(key))
     # a server of another model (Kettei Dot for an app) is no reason not to start
     if daemon.find(wanted, key) is None and (others := daemon.running()):
         print(f"ippon: the server at {others[0].url} serves other models, so {args.named} starts beside it")

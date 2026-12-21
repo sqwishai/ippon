@@ -17,6 +17,7 @@ import threading
 import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -28,7 +29,7 @@ from PIL import Image
 from helpers import FAKE_HERMES_MCP
 from ippon import Decider, cli, daemon, hub, locate, mcp, registry
 from ippon import check as checks
-from ippon.errors import DecisionError, InvalidRequest, ModelNotFound, Unavailable, UnsupportedModel
+from ippon.errors import DecisionError, InvalidRequest, ModelNotFound, Unauthorized, Unavailable, UnsupportedModel
 from ippon.options import Reads
 from ippon.serve import Batcher
 from ippon.served import ServedModel, url_of
@@ -725,6 +726,24 @@ def test_a_server_of_other_models_is_no_server_for_this_one(tmp_path: Path, monk
     )
     for other in (daemon.Wanted(("kettei-dot",), "fp32"), daemon.Wanted(("kettei-dot",), reads={"settings": {}})):
         assert daemon.ensure(other, None, 5) == (core, True)
+    # `ippon start --api-key`, `--port` or `--host 0.0.0.0` never reuses a server that asks no key, or listens elsewhere
+    assert daemon.ensure(daemon.Wanted(("kettei-dot",), keyed=True), "s3cret", 5) == (core, True)
+    assert daemon.ensure(daemon.Wanted(("kettei-dot",)), "s3cret", 5) == (dot, False)  # a client with a key uses it
+    assert daemon.ensure(daemon.Wanted(("kettei-dot",), port=8001), None, 5) == (core, True)
+    keyed = replace(dot, api_key=True)
+    monkeypatch.setattr(daemon, "running", lambda: [keyed])
+    assert daemon.ensure(daemon.Wanted(("kettei-dot",), keyed=True), "s3cret", 5) == (keyed, False)
+    assert daemon.ensure(daemon.Wanted(("kettei-dot",), host="0.0.0.0", keyed=True), "s3cret", 5) == (core, True)
+
+    def refused(self: daemon.Client) -> list[ServedModel]:
+        raise Unauthorized("this server needs its API key")
+
+    monkeypatch.setattr(daemon.Client, "models", refused)  # a wrong key is said at once, not waited on as loading
+    with pytest.raises(Unauthorized, match=r"serves kettei-dot but needs another API key: set IPPON_API_KEY"):
+        daemon.ensure(daemon.Wanted(("kettei-dot",)), "wrong", 5)
+    assert daemon.ensure(daemon.Wanted(("kettei-core",)), None, 5) == (core, True)  # it serves another model
+    monkeypatch.setattr(daemon.Client, "models", lambda self: listed)
+    monkeypatch.setattr(daemon, "running", lambda: [dot])
     with pytest.raises(ModelNotFound, match=r"other --precision --settings than asked"):  # a server named outright
         daemon.match(listed, "kettei-dot", "fp32", {"settings": {"labels": ["yes", "no"]}})
     with pytest.raises(ModelNotFound, match=r"other --precision than asked"):  # the long name means the same
