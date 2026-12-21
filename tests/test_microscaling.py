@@ -13,11 +13,12 @@ import numpy as np
 import pytest
 
 from helpers import assert_mlx_equal
-from ippon import Decider, admission, locate
+from ippon import Decider, admission, locate, modelopt
 from ippon.errors import InsufficientMemory, UnsupportedModel
 from ippon.model_dir import ModelDir
 from ippon.quant import JoinedMatrix, JoinedStacked, QuantizedMatrix, Stacked, arrays, concat, mm, rows
 from ippon.quantization import inspect as quantization_formats
+from ippon.safetensors import Tensor
 from ippon.weights import Weights
 
 FORMATS = [("mxfp8", 8, 32), ("nvfp4", 4, 16), ("mxfp4", 4, 32)]
@@ -411,6 +412,12 @@ def test_a_modelopt_export_passes_the_check_and_loads_only_as_stored(
 
     found = locate.inspect(str(tmp_path), metadata_only=True)
     assert quantization_formats(found.stored, found.directory.quantization) == {"nvfp4": 1}
+    narrow = [  # 24 columns: one and a half groups of 16, which no scale shape stores
+        Tensor(name, dtype, (2, 12) if name == "classifier.weight" else shape)
+        for name, (dtype, shape, _) in stored.items()
+    ]
+    with pytest.raises(UnsupportedModel, match="NVFP4 needs a width in 16s"):
+        modelopt.plan(narrow, modelopt.quantization(quantization))
     assert found.as_stored
     with pytest.raises(UnsupportedModel, match="quantized already"):
         Decider.load(str(tmp_path), precision="q8", warm_up=False)

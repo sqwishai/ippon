@@ -79,8 +79,8 @@ def plan(found: Sequence[Tensor], layers: Mapping[str, Mapping[str, Any]]) -> li
         name = base + ".weight"
         if spec["mode"] == "nvfp4":
             multiplier = by_name.get(base + ".weight_scale_2")
-            if scale.dtype not in E4M3 or scale.shape != (rows, width * 2 // 16) or multiplier is None:
-                raise UnsupportedModel(f"{base}: NVFP4 needs e4m3 scales per 16 and a weight_scale_2")
+            if width % 8 or scale.dtype not in E4M3 or scale.shape != (rows, width // 8) or multiplier is None:
+                raise UnsupportedModel(f"{base}: NVFP4 needs a width in 16s, e4m3 scales per 16 and a weight_scale_2")
             groups = Step(scales_of(name), "U8", scale.shape, scale.name)
         else:
             multiplier, scale_name = scale, None
