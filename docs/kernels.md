@@ -26,8 +26,8 @@ SIMD group and a split of K as parameters. So they fill the GPU where MLX's fixe
 | M3 | MLX's quantized matmul | MLX's matmul |
 | M4, and an M5 before macOS 26.2 | MLX's quantized matmul, with MXFP8 and Q8_0 unpacked to full precision from 1,024 | on an M4 with 20 GPU cores (an M4 Pro), 32-row tiles at 65 to 96 and 129 to 160 rows. Other rows, other M4s and an M5 before macOS 26.2 use MLX's matmul |
 
-Every Mac runs ippon's other kernels and its planning either way. These are the fused norm, GLU and convolution
-kernels and one reading of a state for all of a request's questions. They also include the last layer for the answer
+Every Mac runs ippon's other kernels and its planning either way. These are the fused norm and convolution kernels
+and one reading of a state for all of a request's questions. They also include the last layer for the answer
 rows only, and kept prefixes ([architecture.md](architecture.md)).
 
 ## How the rule was fitted
@@ -200,8 +200,11 @@ on the Mac it runs on. It runs one model per process, and it resumes.
    the script's output.
 2. Raise `choices.RULE`.
 
-Add `--rule` to time the installed packed-matrix dispatch in every precise round, alongside the candidate variants.
-This dispatch includes fused GLUs and unpacking. Each record includes the MLX version and the rule's dispatch bands.
+Add `--rule` to time the production path of `choices.py` in every precise round, beside the candidate variants. For
+a packed matrix, this is the copy that `choices.py` chose, with fused GLUs and unpacking. For a full-precision matrix,
+it is the chosen tile or MLX's matmul at each row count. Each record gives the MLX version and `choices.RULE`, and the
+record of a packed matrix also gives its chosen tiles. Add `--baselines` too to time only the baselines and the
+production path. This takes minutes for each model, and it checks a rule against a new MLX.
 
 ## Every Metal source
 

@@ -736,7 +736,7 @@ Ollama's bar averages its highest memory on each build it shares with ippon, ove
 ## Documentation
 
 - [Examples](examples/) - a quick start, an agent loop that re-sends its conversation, a client of `ippon serve`
-  over HTTP, and images, audio and video in one script.
+  over HTTP, and images and a video in one script.
 - [Choosing and evaluating](docs/evaluating.md) - pick a model and measure it on your own examples.
 - [Models](docs/models.md) - every build, what it reads and what was checked of it.
 - [Agents](docs/agents.md) - MCP, the shared server and the errors an agent can get.

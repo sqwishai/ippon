@@ -39,8 +39,8 @@ measured".
 For each pair, the kit uses the newest supplied campaign with complete results and pools only the paired rounds of
 that campaign. `EVIDENCE.json` records the selected paths, their SHA-256 hashes, metadata, sample counts and unrounded
 calculations for every table row and chart bar. To regenerate the summary of a single sibling, run `summarize.py` on
-it. `--readme-round --docs` writes the speed headline and every pair's tables in docs/benchmarks.md, with the Mac and
-MLX but no date or commit, and `--readme-round --readme` writes the README's model charts. If a campaign ran more
+it. `--readme-round --docs` writes the speed headline and every pair's tables in docs/benchmarks.md, with the Mac (its
+chip, memory and macOS) but no date, commit or MLX version, and `--readme-round --readme` writes the README's model charts. If a campaign ran more
 than 1 round, include every accepted `rN` folder.
 
 Speed change means `(other median / ippon median − 1) × 100%`, including negative values. It is a throughput

@@ -10,7 +10,7 @@ Run `ippon recommend` to see the build to start with for each model family on th
 
 ```sh
 ippon recommend              # text: routing, classification, moderation, extraction checks
-ippon recommend images       # models that read images; `audio` for speech
+ippon recommend images       # models that read images; `audio` for speech, `videos` for video
 ```
 
 For each build, `recommend` shows its weights and what is checked of it against its creator's code
@@ -162,8 +162,8 @@ ippon decide kettei-core:q8 request.json --states states.jsonl > answers.jsonl
 ```
 
 ippon asks each state in `states.jsonl` the questions in `request.json` and answers them in batches. Each line of
-`states.jsonl` is a JSON string, or an object with `state` and optionally `id`, `images`, `audio`. ippon writes one
-JSON line out for each line in. Each output line is the response, or the error of that line alone.
+`states.jsonl` is a JSON string, or an object with `state` and optionally `id`, `files`, `images`, `audio` and
+`videos`. ippon writes one JSON line out for each line in. Each output line is the response, or the error of that line alone.
 
 ## Starter requests
 

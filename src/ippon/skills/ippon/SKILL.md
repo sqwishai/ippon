@@ -23,9 +23,9 @@ tokens.
 
 ## The loop
 
-1. Get a build. `ippon recommend --json` (or `recommend images`, `recommend audio`) names the build to start with
-   on this Mac as `start_with`, and lists every pick with whether it fits. Pull `start_with`, not the first pick.
-   The picks are in order of what was checked of each build, not of which build to start with. Before you download
+1. Get a build. `ippon recommend --json` (or `recommend images`, `recommend audio`, `recommend videos`) names the
+   build to start with on this Mac as `start_with`, and lists every pick with whether it fits. Pull `start_with`, not
+   the first pick. The picks are in order of what was checked of each build, not of which build to start with. Before you download
    it, look for a copy already on this Mac. Look in the Hugging Face cache (`~/.cache/huggingface/hub`, which ippon
    reuses by name), `~/models`, LM Studio's `~/.lmstudio/models` and `ollama list`. If you find a copy, name it by
    its folder or GGUF file path, or as `ollama://TAG`, and ippon loads it in place. If not, `ippon pull MODEL`
@@ -70,9 +70,9 @@ tokens.
 - Pass local media files by path: over the CLI with `ippon decide MODEL request.json --image PATH --video PATH --audio PATH`
   (each flag repeats), or over MCP by putting local paths directly in `images`, `videos`, or `audio`. Over HTTP, send
   base64 or `data:` URIs, because ippon fetches no URL. Media always go in `images`, `audio` or `videos`, never
-  inside `state`, where ippon refuses them. Only some builds read each medium. `ippon recommend images`
-  and `ippon recommend audio` name the builds whose answers about that medium are checked. GGUF builds (`:q8_0`) read
-  images through the encoder file beside them.
+  inside `state`, where ippon refuses them. Only some builds read each medium. `ippon recommend images`,
+  `ippon recommend audio` and `ippon recommend videos` name the builds whose answers about that medium are checked.
+  GGUF builds (`:q8_0`) read images through the encoder file beside them.
 - For models that read left to right, a context sent again or grown by one message is cheap, because ippon keeps
   what it has read. Keep a growing state's earlier text exactly as it was, with the new part last. A field after it
   that changes each time, like a step or stage label, makes the model read most of the state again. Put what every

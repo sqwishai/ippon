@@ -71,6 +71,9 @@ that ippon has not measured counts as noticeable at 6 bits and as a lot below, b
 | `pplx-flash` | noticeable (6.6 points, top answer changed on 1 of 15) | noticeable (16.0 points, top answer changed on 0 of 15) |
 | `torchcast` | close (7.6 points, top answer changed on 0 of 26) | a lot (43.1 points, top answer changed on 3 of 26) |
 
+`nemotron:nvfp4`, NVIDIA's own quantization-aware NVFP4 build, is noticeable (19.2 points, top answer changed on 2
+of 25).
+
 ippon refuses 2-bit and 3-bit builds, W8A8, and GGUF types other than those in the table below. The error names an
 8-bit or full-precision build to use instead.
 

@@ -116,8 +116,8 @@ of an answer. Both shape only the served answer, and the probabilities that `ans
 `readout.answer_tokens` finds the token that each answer letter or code is read as after the prompt, and refuses a
 tokenizer that splits one.
 
-A model that reads images or audio declares this in `media`. Use `frozenset({"images"})`, "audio" for a clip with the
-state, or "spoken" for questions whose instructions are a clip (`Question.spoken`). The decider refuses media to a
+A model that reads images, videos or audio declares this in `media`. Use `frozenset({"images"})`, "videos" for
+videos, "audio" for a clip with the state, or "spoken" for questions whose instructions are a clip (`Question.spoken`). The decider refuses media to a
 format that does not declare them. The request's `images` arrive as `media.Media` (bytes, sha256, format), checked
 where they entered. `media.load_rgb` decodes one as the creator's code does.
 

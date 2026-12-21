@@ -2150,8 +2150,8 @@ def stopping_rules(campaigns: list[dict], commits: bool = True) -> list[str]:
 
 def readme_tables(report: dict, docs: bool = False) -> str:
     """Render both metrics, agreement and provenance without hiding slower or unequal-answer comparisons. A campaign
-    summary dates each campaign and names its ippon commit. The docs (`docs`) give only the Mac and MLX, once when
-    every campaign shares them and else beside each result."""
+    summary dates each campaign and names its ippon commit. The docs (`docs`) give only the Mac (`setting`), once
+    when every campaign shares it and else beside each result."""
     campaigns = report.get("campaigns", [report])
     settings = list(dict.fromkeys(setting(c) for c in campaigns))
 

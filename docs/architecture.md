@@ -34,7 +34,7 @@ where setup lists the model, whether it is a starter and what it holds in memory
 status, the reference, the distance of the build past its bound and, for a GGUF build, the pinned file. The short
 names (`names.py`), the GGUF builds (`gguf/builds.py`), the models of `ippon suite`, setup, `ippon recommend` and the
 models table all read it. `licences.py` resolves a model's licence for a pull and for provenance alike. It gives the
-licence name, its link at the revision that runs and whether it is accepted.
+licence name and its link at the revision that runs. ippon never asks you to accept a licence.
 
 `locate.py` is the one place that reads a reference. A load, `ippon check`, `ippon pull` and the "is it downloaded"
 question of the MCP server all use it. It opens the model's files as a `ModelDir` (`model_dir.py`). The source of a
@@ -129,6 +129,13 @@ failures, as [errors.md](errors.md) describes.
 
 | Command | |
 |---|---|
+| `ippon setup` | choose a decision model for this Mac, download it, see it answer, and connect your agents |
+| `ippon claude`, `codex`, `opencode`, `pi`, `hermes` | the agent with the decision model beside it for one session, through ippon's MCP server ([agent guide](agents.md)) |
+| `ippon start [MODEL]` | serve the model that setup chose (or MODEL) to your own code, in the background |
+| `ippon status` (`ps`) | the model chosen, the server and what it has loaded, live |
+| `ippon logs` | follow the background server's log |
+| `ippon remove AGENT\|login\|all` | take ippon out of an agent's settings, stop serving from login, or (`all`) take out everything ippon added |
+| `ippon skills [NAME [REFERENCE]]` | the guides that teach an agent to use ippon, listed when none is named |
 | `ippon doctor` | this Mac (chip, profile and its code paths, installed adapters), then setup checks and suggested fixes |
 | `ippon update` | the newest ippon, upgraded the way this one was installed, then its background servers restarted on it |
 | `ippon uninstall` | everything `ippon remove all --models` takes out, then the ippon command, removed the way it was installed |
@@ -142,7 +149,7 @@ failures, as [errors.md](errors.md) describes.
 | `ippon serve [MODEL] [NAME=MODEL ...] --port 8000` | POST /v1/decide (Sqwish Labs' decide API), /v1/systemone, and /v1/decisions in System One's or SGLang's format, on this Mac, for one model or several (`--policy` and `--api-key` are in the [server contract](#http-server)) |
 | `ippon serve MODEL --detach` | start a background server and print its address and log location |
 | `ippon decide MODEL request.json --server` | use the shared server's loaded models, and start the server if needed |
-| `ippon ps` / `ippon stop [MODEL] [--all] [--port PORT]` | inspect the recorded servers or stop one (the only one, a model's, the one on a port, or `--all`), with `--json` for scripts |
+| `ippon stop [MODEL] [--all] [--port PORT]` | stop a recorded server (the only one, a model's, the one on a port, or `--all`), with `--json` for scripts |
 | `ippon mcp [MODEL ...]` | stdio MCP tools for coding agents, using the shared HTTP server ([agent guide](agents.md)) |
 | `ippon verify MODEL --reference FILE` | the answers against the creator's code in fp32 |
 | `ippon verify MODEL --reference FILE --invariance` | the same answers in chunks, kept, batched |
@@ -183,6 +190,10 @@ The server has these routes.
   (`models`). For each model, it gives what the model loads, its weights (`full`, `q8`, `q6` or `q4`) and the
   precision it was asked to load at. It also gives the load options that change its answers (`reads`), loaded details
   and provenance.
+- `GET /models` gives the same list as `GET /v1/models`, at the path where llama.cpp's router lists its models.
+- `POST /models/load` and `POST /models/unload` load and unload the model that the body names (`{"model": NAME}`), as
+  llama.cpp's router does. Pi's `/llama` command sends them. A load unloads the least recently used other models
+  while the model would not fit, and the response comes when the load or unload is done.
 - `GET /v1/status` reports the process footprint, the memory budget, model and prefix memory, pressure and recent
   releases.
 - `GET /health` returns 200 while the model thread runs, and 503 while closing or after it stops.

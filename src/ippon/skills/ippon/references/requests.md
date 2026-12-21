@@ -53,6 +53,8 @@ state.
 - `audio` is a clip or a list of clips (WAV, MP3, M4A, FLAC, Ogg Vorbis, AIFF or CAF), for a model that hears
   (d1-Omni-2B). A question's instructions may themselves be a spoken clip.
 - `videos` is a list of videos, for decision models that read video.
+- `files` is one list of images, clips and videos, each told apart by its bytes. An audio-only WebM or MP4 needs its
+  `data:audio/...` URI, because its bytes look like a video's.
 - Over HTTP, media is base64 or a `data:` URI, and ippon does not fetch URLs. On the command line, pass local files
   with `--image PATH`, `--video PATH`, or `--audio PATH` on `ippon decide` (or `ippon lint`), and in the MCP `decide`
   and `lint` tools you may pass local file paths directly in `images`, `videos`, or `audio`.

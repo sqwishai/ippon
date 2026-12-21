@@ -25,9 +25,11 @@ must keep them working as they do: `Decider.load(model, precision=...)`, `Decide
 `Decider.close()`, `Decider.name` and `DecisionError.kind`. If a release has to change one of them, coordinate the
 change with downstream callers.
 
-The version is written in 2 places, and both change together. One is `version` in `pyproject.toml`, which is the
-package's version and the one that the release workflow checks the tag against. The other is `__version__` in
-`src/ippon/__init__.py`, which `ippon --version`, `info` and every bench and suite result report.
+The version is written in 3 files, and `scripts/release.py` changes all of them together. One is `version` in
+`pyproject.toml`, which is the package's version and the one that the release workflow checks the tag against. One is
+`__version__` in `src/ippon/__init__.py`, which `ippon --version`, `info` and every bench and suite result report. The
+third is `server.json`, the entry of the MCP Registry, which gives the version twice. The script also updates
+`uv.lock` and `CHANGELOG.md`.
 
 ## What every release has passed
 
