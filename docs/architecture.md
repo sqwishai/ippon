@@ -186,6 +186,13 @@ The server has these routes.
   took, as `Decider.sqwish` gives them in process. Any process or language can send the same request that the
   Sqwish Labs SDK's `decide` takes.
 - `POST /v1/decisions` takes System One, or SGLang's decisions format (`input` and a list of questions with IDs).
+- `POST /v1/chat/completions` and `POST /v1/responses` take OpenAI's structured outputs, a JSON schema in
+  `response_format` or `text.format` (`structured.py`). Each property becomes a question about the conversation, with
+  its description as the instructions. A boolean becomes a yes or no question, an enum or a list of `const` options
+  becomes a choice, and an integer with a minimum and a maximum becomes a score. Other properties are refused by
+  name, because a decision model picks an answer and never writes one. The reply is OpenAI's chat completion or
+  response, with the answers as JSON in the message and the model's own answers, with their probabilities, in
+  `answers`. The usage counts input tokens only.
 - `GET /v1/models` lists the configured models in OpenAI's list shape (`data`) and in the System One SDK's list shape
   (`models`). For each model, it gives what the model loads, its weights (`full`, `q8`, `q6` or `q4`) and the
   precision it was asked to load at. It also gives the load options that change its answers (`reads`), loaded details

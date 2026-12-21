@@ -334,6 +334,9 @@ request. ippon also serves these other decision APIs.
   give it the server's address with no `/v1` (`base_url="http://127.0.0.1:8000"`).
 - [Perplexity's Decisions API](https://docs.perplexity.ai/docs/decisions/quickstart) and
   [SGLang](https://docs.sglang.io/docs/supported-models/decision_models) at `POST /v1/decisions`.
+- OpenAI's structured outputs at `POST /v1/chat/completions` and `POST /v1/responses`. Give the OpenAI SDK the
+  server's address with `/v1` (`base_url="http://127.0.0.1:8000/v1"`), and its `parse` fills a Pydantic model whose
+  fields are booleans, enums, or integers with a minimum and a maximum. Each field's description is its question.
 - llama.cpp's model list at `GET /models`, so Pi's built-in llama.cpp provider finds ippon's models, and its `/llama`
   command loads and unloads them. Pi, OpenCode and Hermes plugins can ask them [from their own scripts and plugins](docs/agents.md#agents-that-call-decision-models-themselves).
 

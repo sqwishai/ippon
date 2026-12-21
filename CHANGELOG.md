@@ -11,6 +11,10 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **OpenAI structured outputs** - `ippon serve` answers `POST /v1/chat/completions` and `POST /v1/responses` with a
+  JSON schema, so the OpenAI SDK's `parse`, Instructor, pydantic-ai and LangChain work with a local model. Each
+  property is one decision. Booleans, enums and integers with a minimum and a maximum are supported, and other
+  properties are refused by name.
 - **Videos on Clef-Flash** - Clef-Flash now reads videos, after the request's images, as Cloudflare's own code
   reads a video file (2 frames a second, 4 to 768 frames). Prompts match Cloudflare's code token for token.
 - **d1's answer options** - d1-2B and d1-Omni-2B take the three answer options of Liquid's API in `ippon.json`.

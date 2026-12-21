@@ -8,6 +8,9 @@
   same, at the path Perplexity's Decisions API and its Decider for Mac serve the same schema at, so their clients
   can call ippon unchanged; and there too SGLang's decisions request, told apart by its list of questions
   (sglang.from_sglang), answered in SGLang's shape (sglang.sglang_response);
+- `POST /v1/chat/completions` and `POST /v1/responses`: OpenAI structured outputs, a JSON schema whose properties
+  are the decisions, answered as OpenAI's chat completion or response with the answers as JSON (structured.py), so
+  the OpenAI SDK's `parse`, Instructor, pydantic-ai and LangChain can call ippon with a base URL;
 - `GET /v1/models`: the models, what each loads and on what weights (`full`, `q8`, `q6`, `q4`), each one's adapter
   and chip profile once loaded, as `data` (OpenAI's list, each entry with llama.cpp's `status` and `architecture`)
   and as `models` (TypeSafe's); `GET /models` the same, where llama.cpp's router lists its models, so a client of
@@ -116,7 +119,7 @@ from typing import Any, cast
 
 import mlx.core as mx
 
-from . import decide_api, locate, names, processes, profiles, terminal, usage
+from . import decide_api, locate, names, processes, profiles, structured, terminal, usage
 from .admission import budget
 from .batches import answer_each
 from .decider import Decider, free_memory
@@ -158,7 +161,7 @@ SOFT_KEEP = 0.25  # of each model's share, the kept prefixes it keeps while memo
 GIVEN_BACK = 32  # the latest give-backs kept for /v1/status
 MANAGED = ("/models/load", "/models/unload")  # llama.cpp's router's, where Pi's /llama loads and unloads models
 # System One, SGLang's decisions and Sqwish's decide API, then MANAGED
-POSTED = ("/v1/systemone", "/v1/decisions", "/v1/decide", *MANAGED)
+POSTED = ("/v1/systemone", "/v1/decisions", "/v1/decide", *structured.ROUTES, *MANAGED)
 GOT = ("/health", "/v1/models", "/v1/status", "/models")  # /models: where llama.cpp's router lists its models
 CLOSE_GRACE_S = 5.0  # seconds a closing server goes on answering waiting requests before it refuses the rest
 SEND_S = 2.0  # seconds a closing server waits for the answers it has to be sent
@@ -1516,11 +1519,14 @@ def make_server(
             try:
                 sglang: Any = None
                 native: tuple[list[decide_api.Decision], float | None] | None = None
+                fields: list[structured.Field] | None = None
                 if path == "/v1/decisions" and is_sglang(body):
                     body, sglang = from_sglang(body)
                 if path == "/v1/decide":  # Sqwish's decide API, as the sqwishai SDK calls it
                     body, decisions, temperature = decide_api.to_systemone(body)
                     native = (decisions, temperature)
+                if path in structured.ROUTES:  # OpenAI structured outputs: a JSON schema's properties
+                    body, fields = structured.to_systemone(body, path)
                 future = batcher.submit(body)
                 result = self._wait(future)
                 if result is None:  # the caller has gone: nobody to answer
@@ -1530,6 +1536,9 @@ def make_server(
                     decisions, temperature = native
                     model = str(body.get("model") or result.response.get("model") or "")
                     answer = decide_api.response(result, decisions, temperature, model)
+                elif fields is not None:
+                    model = str(body.get("model") or result.response.get("model") or "")
+                    answer = structured.response(result, fields, path, model)
                 elif sglang is not None:
                     answer = sglang_response(result.answers, result.response, sglang)
                 else:

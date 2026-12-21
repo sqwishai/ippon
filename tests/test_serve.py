@@ -202,6 +202,44 @@ def test_the_decide_api_answers_over_http_as_in_process(running: tuple[str, Batc
     assert answer["timing_ms"].keys() == here["timing_ms"].keys() == {"render", "score"}
 
 
+def test_structured_outputs_answer_over_http_as_their_system_one_request(running: tuple[str, Batcher, Decider]) -> None:
+    """At /v1/chat/completions and /v1/responses a JSON schema's properties are asked as System One questions about
+    the conversation: the answers are those of that System One request, the content their values as the schema's
+    JSON. A request without a schema is a 400."""
+    url, _, model = running
+    schema = {
+        "type": "object",
+        "properties": {
+            "refund": {"type": "boolean", "description": "Refund?"},
+            "team": {"enum": ["billing", "bugs"], "description": "Which team?"},
+        },
+    }
+    messages = [{"role": "user", "content": "Charged twice."}]
+    chat = {
+        "messages": messages,
+        "response_format": {"type": "json_schema", "json_schema": {"name": "t", "schema": schema}},
+    }
+    here = model.systemone(
+        {
+            "state": "Charged twice.",
+            "questions": {
+                "refund": {"type": "noul", "instructions": "Refund?"},
+                "team": {"type": "choice", "instructions": "Which team?", "criteria": {"billing": None, "bugs": None}},
+            },
+        }
+    )
+    status, answer = call(url, "/v1/chat/completions", chat)
+    assert status == 200
+    assert answer["answers"] == here["answers"]
+    content = json.loads(answer["choices"][0]["message"]["content"])
+    assert content == {"refund": here["answers"]["refund"]["noul"] >= 0.5, "team": here["answers"]["team"]["choice"]}
+    text = {"format": {"type": "json_schema", "name": "t", "schema": schema}}
+    status, other = call(url, "/v1/responses", {"input": "Charged twice.", "text": text})
+    assert (status, json.loads(other["output"][0]["content"][0]["text"])) == (200, content)
+    status, refused = call(url, "/v1/chat/completions", {"messages": messages})
+    assert (status, refused["error"]["type"]) == (400, "invalid_request")
+
+
 def test_an_sglang_request_gets_the_answers_of_the_same_system_one_request(url: str) -> None:
     """At /v1/decisions SGLang's request asks what its System One equivalent asks, and gets those answers in SGLang's
     shape, its temperature dividing the labels' log-probabilities (zstd and gzip bodies too); what ippon can't
