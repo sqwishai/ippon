@@ -342,6 +342,14 @@ the request's complete state and images. If one question exceeds the limit, the 
 another limit, as the creator's `max_length` does, put `{"max_length": 8192}` in a `ippon.json` file (or
 `--settings FILE`). `max_length: null` disables the limit, as in the creator's API.
 
+d1-2B and d1-Omni-2B take the three answer options of Liquid's API. Put them in a `ippon.json` file (or
+`--settings FILE`), for example `{"score_readout": "mean", "set_size": 1}`. `score_readout` sets how a score answers.
+`median` (the default) gives the first level whose cumulative probability reaches one half, `mean` gives the expected
+level without rounding, and `argmax` gives the most probable level. `abstain_below` is a share above 0 and at most 1.
+With it, a choice that has an "I don't know" option picks that option when the best other option has less than this
+share of the other options' probability. It is off by default. `set_size` sets how many questions ippon reads after
+the state in one pass, from 1. The default is 16, as Liquid trained the models.
+
 Nemotron 3.5 Decision reads each question with its own copy of the state by default. This is NVIDIA's accuracy
 mode. NVIDIA also publishes a throughput mode, in which the state reads only itself and every question reads the
 state. ippon then reads the state once for all the questions of a request, and keeps it for the next request with

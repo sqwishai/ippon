@@ -11,6 +11,10 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **d1's answer options** - d1-2B and d1-Omni-2B take the three answer options of Liquid's API in `ippon.json`.
+  `score_readout` gives a score as its median (the default), expected (`mean`) or most likely (`argmax`) level.
+  `abstain_below` lets a choice pick its "I don't know" option when the model is unsure. `set_size` sets how many
+  questions are read with the state in one pass.
 - **`--window` works for the Strands deciders** - it stopped with "its creator's code sets no window". Strands
   validates 32,768 tokens and serves up to 131,072 with `--max-length`, and ippon's `--window` is that setting.
 - **pplx-decider flash v1.3 is on Perplexity's newest revision** - it changes only tokenizer.json, whose split

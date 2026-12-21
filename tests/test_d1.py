@@ -1,7 +1,7 @@
 """d1-2B on LFM3: its rows against Liquid's own code (references/d1), with special-token text, no state, codes past Z,
 letter labels, instructions and descriptions that are other JSON, and more questions than a row holds: the tokens,
 each token's question under set attention, each question's answer slot and label tokens, and the usage; its typed
-questions' prompts and slots; its pictures' and d1-Omni-2B's clips' spans and rows; its median score."""
+questions' prompts and slots; its pictures' and d1-Omni-2B's clips' spans and rows; its answer options."""
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ import pytest
 
 from adapter_fixtures import question as q
 from adapter_fixtures import renderings, snapshot
-from ippon.adapters.d1 import Clips, D1Format, Pictures, videos
+from ippon.adapters.d1 import Clips, D1Format, Pictures, answer_settings, videos
 from ippon.adapters.d1_values import date, number
 from ippon.arch.common import media_digest, media_of
-from ippon.errors import InvalidRequest
+from ippon.errors import InvalidRequest, UnsupportedModel
 from ippon.media.decode import as_media
 from ippon.media.lfm3_video import load_frames
 from ippon.media.qwen import ImageConfig, VideoConfig, preprocess_video
@@ -155,11 +155,30 @@ def test_clips_are_heard_where_the_maker_places_them() -> None:
         assert fmt.usage(rendering)["input_tokens"] == case["input_tokens"], case["name"]
 
 
-def test_a_score_answers_its_median_level() -> None:
-    fmt = D1Format(None, "", None, 1.0)  # type: ignore[arg-type]
-    _, answer = fmt.answer(q({"type": "score", "criteria": ["low", "mid", "high"]}), [0.2, 0.25, 0.55])
-    assert answer["score"] == 2.0  # the expected level would be 1.35
-    assert answer["confidence"] == 0.55
+def test_answers_follow_liquids_answer_options(tmp_path: Path) -> None:
+    """A score's median level by default, else the expected or likeliest level; a choice's "I don't know" option
+    picked only under `abstain_below`; all three options read from ippon.json, as Liquid's API takes them."""
+    (tmp_path / "config.json").write_text(json.dumps({"d1_set_size": 16}))
+    chosen = {"score_readout": "mean", "abstain_below": 0.7, "set_size": 1}
+    assert answer_settings(ModelDir.open(tmp_path)) == {
+        "score_readout": "median",
+        "abstain_below": None,
+        "set_size": 16,
+    }
+    assert answer_settings(ModelDir.open(tmp_path, {"ippon.json": chosen})) == chosen
+    with pytest.raises(UnsupportedModel, match="score_readout is one of"):
+        answer_settings(ModelDir.open(tmp_path, {"ippon.json": {"score_readout": "mode"}}))
+    score = q({"type": "score", "criteria": ["low", "mid", "high"]})
+    levels = {}
+    for readout in ("median", "mean", "argmax"):
+        fmt = D1Format(None, "", None, 1.0, score_readout=readout)  # type: ignore[arg-type]
+        levels[readout] = fmt.answer(score, [0.4, 0.15, 0.45])[1]["score"]
+    assert levels == {"median": 1.0, "mean": pytest.approx(1.05), "argmax": 2.0}
+    choice = q({"type": "choice", "criteria": {"refund": "Refund it", "keep": None, "unsure": "I don\u2019t know."}})
+    for below, picked in ((None, ("refund", 0.5)), (0.6, ("refund", 0.5)), (0.7, ("unsure", 0.2))):
+        fmt = D1Format(None, "", None, 1.0, abstain_below=below)  # type: ignore[arg-type]
+        answer = fmt.answer(choice, [0.5, 0.3, 0.2])[1]  # the best other option holds 0.625 of the others' mass
+        assert (answer["choice"], answer["confidence"]) == picked, below
 
 
 @pytest.mark.parametrize("name", ["d1-2B", "d1-omni-2B"])

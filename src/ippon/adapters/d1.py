@@ -21,6 +21,12 @@ token for token against it:
   and " <code>"; the digit), divided by calibration.json's temperature, and softmaxed; a score answers its median
   level, the first whose cumulative probability reaches one half.
 
+Liquid's API also takes three answer options, and ippon reads them from `ippon.json` (`--settings FILE`, or
+`settings=` in code): `score_readout` ("median", "mean" for the expected level unrounded, "argmax" for the likeliest
+level), `abstain_below` (a choice with an explicit "I don't know" option picks it when the best other option holds
+less than this share of the other options' mass) and `set_size` (how many questions a prompt reads after the state,
+from 1).
+
 Instructions and option descriptions are written as Liquid's current prompt.py writes them (both checkpoints'
 revisions use it; the token checks of such requests are against both): text as it is, any other JSON value
 with Python's str(), and a description that is falsy (null, "", 0, false, [], {}) as its label. Instructions that are
@@ -114,6 +120,9 @@ POOL = (
     + [a + b for a in LETTERS for b in LETTERS]
 )
 SET_SIZE = 16  # questions a prompt holds at most (config.json's d1_set_size)
+SCORE_READOUTS = ("median", "mean", "argmax")  # how a score answers (Liquid's api.py), the first by default
+# a choice's explicit "I don't know" option, by its description (else its label): what `abstain_below` picks
+IDK_TEXTS = frozenset({"i don't know", "i do not know", "i don't know the answer", "i do not know the answer"})
 VISION = "<|vision_start|><|image|><|vision_end|>"  # one picture, as the chat template writes it
 AUDIO = "<|vision_start|><|audio|><|vision_end|>"  # one clip, as the Omni's chat template writes it
 SPOKEN = "\ue000"  # a spoken question's place in its block until its clip's span takes it (Liquid's media.SPOKEN)
@@ -254,6 +263,8 @@ class D1Format(FormatBase):
     videos: Videos | None = None
     tables: Mapping[str, Any] = field(default_factory=dict)  # calibration.json's, for the typed answers
     numbers: bool = False  # config.json's d1_numbers: grids read as the tokenizer's own number tokens
+    score_readout: str = SCORE_READOUTS[0]  # ippon.json's, as Liquid's API takes it
+    abstain_below: float | None = None  # ippon.json's, as Liquid's API takes it: off by default
     _aliases: dict[tuple[str, ...], list[tuple[str, int]]] = field(default_factory=dict, repr=False)
     _numbers: dict[tuple[Any, ...], tuple[tuple[int, ...], ...] | None] = field(default_factory=dict, repr=False)
 
@@ -636,11 +647,50 @@ class D1Format(FormatBase):
         return read_answer(question.type, read, question.unit, positions.text, self.tables)
 
     def answer(self, question: Question, scores: Any) -> tuple[tuple[float, ...], dict[str, Any]]:
+        """Liquid's api.py answer: a score's level under `score_readout` (the expected level for "mean"); a choice's
+        likeliest option, or with `abstain_below` its "I don't know" option when the best other option holds less
+        than that share of the other options' mass."""
         p = tuple(float(x) for x in scores)
         shaped = systemone_answer(question, p)
-        if question.type == "score":
-            shaped["score"] = float(median_level(p))
+        if question.type == "score" and self.score_readout != "mean":
+            top = max(range(len(p)), key=p.__getitem__)
+            shaped["score"] = float(median_level(p) if self.score_readout == "median" else top)
+        if (
+            question.type == "choice"
+            and self.abstain_below is not None
+            and (idk := abstain_option(question)) is not None
+        ):
+            others = [x for i, x in enumerate(p) if i != idk]
+            if sum(others) <= 0 or max(others) < self.abstain_below * sum(others):
+                shaped["choice"], shaped["confidence"] = question.options[idk], p[idk]
         return p, shaped
+
+
+def abstain_option(question: Question) -> int | None:
+    """The index of a choice's explicit "I don't know" option, by its description, else its label (Liquid's
+    abstain_option), or None."""
+    for i, (label, text) in enumerate(question.criteria):
+        if str(text or label).strip().lower().replace("\u2019", "'").rstrip(".!") in IDK_TEXTS:
+            return i
+    return None
+
+
+def answer_settings(model: ModelDir) -> dict[str, Any]:
+    """The answer options Liquid's API takes, from `ippon.json`: `score_readout`, `abstain_below` and `set_size`
+    (config.json's d1_set_size without it)."""
+    settings = model.settings()
+    readout = settings.get("score_readout", SCORE_READOUTS[0])
+    if readout not in SCORE_READOUTS:
+        raise UnsupportedModel(f"{model.path}: score_readout is one of {', '.join(SCORE_READOUTS)}")
+    abstain = settings.get("abstain_below")
+    if abstain is not None and (
+        isinstance(abstain, bool) or not isinstance(abstain, (int, float)) or not 0 < abstain <= 1
+    ):
+        raise UnsupportedModel(f"{model.path}: abstain_below is a share above 0 and at most 1")
+    size = settings.get("set_size", model.config.get("d1_set_size", SET_SIZE))
+    if isinstance(size, bool) or not isinstance(size, int) or size < 1:
+        raise UnsupportedModel(f"{model.path}: set_size is a whole number from 1")
+    return {"score_readout": readout, "abstain_below": abstain if abstain is None else float(abstain), "set_size": size}
 
 
 def slot_names(q: Question) -> list[str]:
@@ -738,12 +788,12 @@ class D1(AdapterBase):
             float(calibration.get("default", 1.0)),
             {k: float(t) for k, t in (calibration.get("temperatures") or {}).items()},
             int(config.get("d1_codes", 1)),
-            int(config.get("d1_set_size", SET_SIZE)),
-            picture_path,
-            clips(model, ctx, backbone, weights, tokenizer),
-            videos(model, picture_path, tokenizer) if picture_path is not None else None,
-            calibration.get("tables") or {},
-            bool(config.get("d1_numbers", False)),
+            pictures=picture_path,
+            clips=clips(model, ctx, backbone, weights, tokenizer),
+            videos=videos(model, picture_path, tokenizer) if picture_path is not None else None,
+            tables=calibration.get("tables") or {},
+            numbers=bool(config.get("d1_numbers", False)),
+            **answer_settings(model),
         )
         details = {"architecture": "lfm3 (set attention)", "temperature": fmt.temperature_default}
         return Loaded(backbone, fmt, details)
