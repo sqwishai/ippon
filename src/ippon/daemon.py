@@ -650,14 +650,22 @@ def find(wanted: Wanted, key: str | None = None) -> Server | None:
     a second is never started beside a server only because it was slow to answer: its client learns once it is
     ready (`ready`) whether it answers for them (`match`). Unavailable while a server ps can't place is starting
     (`_identity`): no second server starts beside that one either."""
-    found = next((s for s in running() if _serves(s, wanted, key)), None)
-    unconfirmed = [] if found else _records()[1]
+    refused: Unauthorized | None = None  # the first server that answers for them but refuses `key`, said if no other
+    for server in running():
+        try:
+            if _serves(server, wanted, key):
+                return server
+        except Unauthorized as error:
+            refused = refused or error
+    unconfirmed = _records()[1]
     if unconfirmed:
         raise Unavailable(
             f"server pid {unconfirmed[0].pid} is starting and ps can't confirm it yet, so its record is preserved "
             f"and no second server starts: wait for it, or `ippon stop --port {unconfirmed[0].port}`"
         )
-    return found
+    if refused is not None:
+        raise refused
+    return None
 
 
 def _serves(server: Server, wanted: Wanted, key: str | None) -> bool:
@@ -668,6 +676,8 @@ def _serves(server: Server, wanted: Wanted, key: str | None) -> bool:
     another address. When its list can't be read (still loading), its record decides by name alone (`find`).
     Unauthorized when its record answers for them but it refuses `key`: no second copy loads beside it unsaid."""
     if (wanted.keyed and not server.api_key) or wanted.port not in (None, server.port):
+        return False
+    if reach(server.host) not in LOOPBACK:  # one network address alone (`serve --host 192.168.1.5`): no client here
         return False
     if not is_loopback(wanted.host) and server.host not in (wanted.host, "", "0.0.0.0", "::"):
         return False
@@ -698,6 +708,7 @@ def ensure(wanted: Wanted, key: str | None, timeout: float | None) -> tuple[Serv
     else one started for it (`spawn`), beside any other, waiting at most `timeout` seconds for it to load its first
     model (`ready`). Unavailable when none runs and no model is named to start one with; UnsupportedModel, before
     anything starts, for a model an `offline` server would have to download."""
+    _reachable(wanted)
     with _lock():
         server, started = find(wanted, key), None
         if server is None:
@@ -711,6 +722,16 @@ def ensure(wanted: Wanted, key: str | None, timeout: float | None) -> tuple[Serv
             started = spawn(wanted, key)
             server = registered(started, timeout)
     return ready(server, key, timeout, started), started is not None
+
+
+def _reachable(wanted: Wanted) -> None:
+    """InvalidRequest, before anything starts, for a server on one network address alone (`--host 192.168.1.5`): a
+    client on this Mac reaches a server at the loopback only (`Client`), so it would wait on one it never reaches."""
+    if reach(wanted.host) not in LOOPBACK:
+        raise InvalidRequest(
+            f"--host {wanted.host}: a background server listens on 127.0.0.1, or on 0.0.0.0 to serve the network "
+            f"too. To serve one address alone, run `ippon serve --host {wanted.host}` without --detach"
+        )
 
 
 def _downloaded(models: Sequence[str]) -> None:
@@ -747,6 +768,7 @@ def answering(
 def start(wanted: Wanted, key: str | None, timeout: float | None) -> Server:
     """`ippon serve MODEL --detach`: a server started for `wanted` (`spawn`), ready (`ready`), whatever else runs. It
     starts under the start lock, so a client that looks meanwhile finds it rather than starting another."""
+    _reachable(wanted)
     with _lock():
         started = spawn(wanted, key)
         server = registered(started, timeout)

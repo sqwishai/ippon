@@ -752,6 +752,16 @@ def test_a_server_of_other_models_is_no_server_for_this_one(tmp_path: Path, monk
     with pytest.raises(Unauthorized, match=r"serves kettei-dot but needs another API key: set IPPON_API_KEY"):
         daemon.ensure(daemon.Wanted(("kettei-dot",)), "wrong", 5)
     assert daemon.ensure(daemon.Wanted(("kettei-core",)), None, 5) == (core, True)  # it serves another model
+    open_dot = replace(dot, port=8002, url="http://127.0.0.1:8002")  # an older keyed server hides no open one
+    monkeypatch.setattr(daemon, "running", lambda: [replace(dot, api_key=True), open_dot])
+    monkeypatch.setattr(daemon.Client, "models", lambda self: refused(self) if self.url == dot.url else listed)
+    assert daemon.ensure(daemon.Wanted(("kettei-dot",)), None, 5) == (open_dot, False)
+    # a server on one network address alone is no client's here, and `ippon start` never starts one
+    monkeypatch.setattr(daemon, "running", lambda: [replace(dot, host="192.168.1.5", url="http://192.168.1.5:8000")])
+    assert daemon.ensure(daemon.Wanted(("kettei-dot",)), None, 5) == (core, True)
+    for begin in (daemon.ensure, daemon.start):
+        with pytest.raises(InvalidRequest, match=r"--host 192.168.1.5: a background server listens on 127.0.0.1"):
+            begin(daemon.Wanted(("kettei-dot",), host="192.168.1.5"), None, 5)
     monkeypatch.setattr(daemon.Client, "models", lambda self: listed)
     monkeypatch.setattr(daemon, "running", lambda: [dot])
     with pytest.raises(ModelNotFound, match=r"other --precision --settings than asked"):  # a server named outright

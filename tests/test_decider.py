@@ -292,6 +292,37 @@ def test_prompts_longer_than_a_chunk_are_not_batched_across_requests() -> None:
     assert backbone.batches == 0
 
 
+def test_a_typed_answer_that_overflows_fp16_is_answered_again_in_bf16() -> None:
+    """A typed answer's scores are checked as a question's probabilities are: shaped from NaN, a read's span or an
+    estimate would be a wrong answer or a crash, so the bf16 build answers instead."""
+    import mlx.core as mx
+
+    class Typed(ToyFormat):
+        typed = frozenset({"number"})
+
+        def scores(self, rendering: Any, hidden: Any) -> dict[str, mx.array]:
+            asked = rendering.request.questions
+            plain = dataclasses.replace(rendering.request, questions=tuple(q for q in asked if not q.typed))
+            out = super().scores(dataclasses.replace(rendering, request=plain), hidden)
+            return out | {q.id: mx.ones((2,)) for q in asked if q.typed}
+
+        def typed_answer(self, rendering: Any, question: Any, scores: Any) -> dict[str, Any]:
+            return {"type": "number", "number": float(scores.sum().item())}
+
+    class Overflowing(Typed):
+        def scores(self, rendering: Any, hidden: Any) -> dict[str, mx.array]:
+            return {k: v * mx.array(float("nan")) for k, v in super().scores(rendering, hidden).items()}
+
+    backbone = ToyBackbone()
+    d = Decider(Loaded(backbone, Overflowing(backbone)))
+    d.details["precision"] = "fp16"
+    d.fallback = lambda: Decider(Loaded(backbone, Typed(backbone)))
+    request = {"state": STATE, "questions": {"q": {"type": "number", "instructions": "How much?"}}}
+    with pytest.warns(UserWarning, match="overflowed fp16"):
+        assert d.systemone(request)["answers"]["q"]["number"] == 2.0
+    assert d.precision == "bf16"
+
+
 def test_an_answer_that_overflows_fp16_is_answered_again_in_bf16() -> None:
     """The bf16 build answers from then on, with its fingerprint, and the result says why. Its readings are kept
     afresh within the share a server gave the fp16 build's (`serve.Models.share`). With no fallback (fp16 asked for)

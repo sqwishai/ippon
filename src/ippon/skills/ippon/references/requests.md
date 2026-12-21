@@ -58,8 +58,8 @@ state.
 - Over HTTP, media is base64 or a `data:` URI, and ippon does not fetch URLs. On the command line, pass local files
   with `--image PATH`, `--video PATH`, or `--audio PATH` on `ippon decide` (or `ippon lint`), and in the MCP `decide`
   and `lint` tools you may pass local file paths directly in `images`, `videos`, or `audio`.
-- Media go in `images`, `audio` or `videos`, never inside `state`. A base64 string or `data:` URI in the state is
-  text to the model, so ippon refuses the request. The state says what the media are, and the questions ask about
+- Media go in `images`, `audio` or `videos`. A base64 string or `data:` URI written into the state is text to
+  the model, so ippon refuses the request. The state says what the media are, and the questions ask about
   them:
 
   ```json

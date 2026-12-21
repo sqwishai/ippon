@@ -53,7 +53,7 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal, cast
+from typing import Any, Literal, TypeGuard, cast
 
 from .errors import InvalidRequest, NonFiniteAnswer
 from .formulas import Confidence, top_probability
@@ -65,6 +65,7 @@ TYPED_TYPES = ("text", "number", "date", "box", "boxes")  # the typed question t
 TYPED = (*TYPED_TYPES, "estimate", "multiple")  # the kinds (`Question.kind`) only some models answer (`Format.typed`)
 MIN_SCORE_LEVELS = 2
 NOUL_OPTIONS = ("true", "false")
+SEPARATOR = "\x1f"  # in the ids ippon asks its own questions under (rounds.group_id, again_id): no caller's holds it
 IMAGE_PART = "image_url"  # the `type` of an OpenAI-style image part
 MediaField = Literal["images", "audio", "videos"]
 
@@ -532,6 +533,8 @@ def _file_kind(value: object) -> MediaKind:
 def _parse_question(qid: object, body: object) -> Question:
     if not isinstance(qid, str) or not qid:
         raise InvalidRequest("question names must be non-empty strings")
+    if SEPARATOR in qid:
+        raise InvalidRequest(f"{qid!r}: a question name holds no \\x1f, which ippon keeps for the questions it asks")
     if not isinstance(body, Mapping):
         raise InvalidRequest(f"{qid}: a question is a JSON object")
     for key in body:
@@ -565,7 +568,7 @@ def _parse_question(qid: object, body: object) -> Question:
     return Question(id=qid, type=cast(QuestionType, kind), instructions=instructions, criteria=pairs, **typed)
 
 
-def _number(value: object) -> bool:
+def _number(value: object) -> TypeGuard[float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
@@ -592,12 +595,10 @@ def _typed_fields(qid: str, kind: str, body: Mapping[str, Any]) -> dict[str, Any
         if kind != "number" or not isinstance(bounds, list) or len(bounds) != 2 or not all(map(_number, bounds)):
             raise InvalidRequest(f'{qid}: an estimate is {{"type": "number", "range": [low, high]}}, "step" optional')
         low, high = bounds
-        whole = (
-            step is not None
-            and _number(step)
-            and step > 0
-            and math.isclose((high - low) / step, round((high - low) / step))
-        )
+        if not math.isfinite(high - low):  # [-1e308, 1e308]: wider than a float holds, so no value is spaced in it
+            raise InvalidRequest(f"{qid}: an estimate's range is too wide to count in: {bounds}")
+        steps = (high - low) / step if _number(step) and step > 0 else None
+        whole = steps is not None and math.isfinite(steps) and steps >= 1 and math.isclose(steps, round(steps))
         if not low < high or (step is not None and not whole):
             raise InvalidRequest(
                 f"{qid}: an estimate's range runs low to high and its step, above 0, divides it: not {bounds} in "

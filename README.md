@@ -388,7 +388,6 @@ own Q8_0 file). If you already have a model, give its folder, its GGUF file or `
 | [H2O-Lightning-4B](https://huggingface.co/h2oai/h2o-lightning-4b) | H2O.ai | 4B | `h2o` | 9.3 GB | Apache-2.0 |
 | [pplx-decider flash v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) | Perplexity | 4B | `pplx-flash` | 9.1 GB | Apache-2.0 |
 | [Torchcast Decision 4B](https://huggingface.co/torchcast-ai/torchcast-decision-4b) | Torchcast AI | 4B | `torchcast` | 10.4 GB | Apache-2.0 |
-| [Clef-Flash 9B](https://huggingface.co/Cloudflare/clef-flash) | Cloudflare | 9B | `clef-flash` | 10.7 GB, MLX 8-bit | Apache-2.0 |
 | [elephant-1](https://huggingface.co/baselabs/elephant-1) | Base Labs | 9B | `elephant` | 18.8 GB | MIT |
 
 **Text, images and video**
@@ -399,6 +398,7 @@ own Q8_0 file). If you already have a model, give its folder, its GGUF file or `
 | [d3.1-nano](https://huggingface.co/vllm-sr/d3.1-nano) | vllm-sr | 2B | `d3.1-nano` | 4.4 GB | Apache-2.0 |
 | [d3-mini](https://huggingface.co/vllm-sr/d3-mini) | vllm-sr | 4B | `d3-mini` | 9.1 GB | Apache-2.0 |
 | [d3-flash](https://huggingface.co/vllm-sr/d3-flash) | vllm-sr | 9B | `d3-flash` | 16.8 GB | Apache-2.0 |
+| [Clef-Flash 9B](https://huggingface.co/Cloudflare/clef-flash) | Cloudflare | 9B | `clef-flash` | 10.7 GB, MLX 8-bit | Apache-2.0 |
 
 **Text, images, video and audio**
 

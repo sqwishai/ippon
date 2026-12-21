@@ -70,9 +70,9 @@ from .quantization import NAMES, PRECISIONS, listing
 from .quantization import get as get_precision
 from .questions import Builder, request_body, with_media
 from .residency import KeepAwake, pin
-from .rounds import SEPARATOR, answered, first_round, read_again
+from .rounds import answered, first_round, read_again
 from .runtime import phase, read_requests
-from .schema import MEDIA_FIELDS, Answer, Request, Result, as_text, check_anchors, parse_request
+from .schema import MEDIA_FIELDS, SEPARATOR, Answer, Request, Result, as_text, check_anchors, parse_request
 from .tokenizer import Tokenizer, literal, placeholder
 
 # A state past this many characters for each of the model's positions (and past MOST_STATE_CHARS, so a model with a
@@ -759,6 +759,8 @@ class Decider:
             if question.id not in scores:
                 raise RuntimeError(f"{self.adapter}: no scores for question {question.id!r}")
             if question.typed:  # in its creator's shape, from what the format read for it
+                if not mx.isfinite(scores[question.id]).all().item():  # as Answer checks a question's probabilities
+                    raise NonFiniteAnswer(f"{question.id}: its scores must be finite")
                 shaped[question.id] = self.format.typed_answer(rendering, question, scores[question.id])
                 answers[question.id] = Answer(question, (), shaped[question.id])
                 continue

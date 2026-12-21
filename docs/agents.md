@@ -133,8 +133,8 @@ ippon stop --json
 
 For multimodal models, pass local files on the command line with `--image PATH`, `--video PATH`, or `--audio PATH`
 (each flag repeats), or pass local file paths directly in `images`, `videos`, or `audio` when calling the MCP `decide`
-or `lint` tools. Over HTTP, send base64 or `data:` URIs in the request's `images`, `audio` or `videos` field. Never
-put media inside `state`, because the model would read the base64 as text, so ippon refuses the request.
+or `lint` tools. Over HTTP, send base64 or `data:` URIs in the request's `images`, `audio` or `videos` field. Do not
+write base64 or a `data:` URI into `state`. The model would read it as text, so ippon refuses the request.
 
 The detached command returns the PID, the actual URL and the log path. The default port is 8000. If another program
 uses port 8000, ippon serves on a free port and says so. ippon's own commands and MCP server find that server,

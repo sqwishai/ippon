@@ -121,6 +121,19 @@ def test_decide_adds_the_files_its_media_flags_name(tmp_path: Path, capsys: pyte
     assert "can't read" in capsys.readouterr().err
 
 
+def test_ask_needs_no_state_beside_files_and_takes_json_that_holds_questions() -> None:
+    """--ask with only --image asks about the image, and a JSON state whose 'questions' are a list (a survey) is a
+    state; only an object of questions is a whole request."""
+    from ippon.cli import asked_request
+
+    args = argparse.Namespace(asked=[("ask", "Is there a cat?")], states=None, image=["photo.jpg"], video=None)
+    assert asked_request(None, args) == {
+        "questions": {"Is there a cat?": {"type": "noul", "instructions": "Is there a cat?"}}
+    }
+    survey = {"form": "intake", "questions": ["Age?"], "answers": ["41"]}
+    assert asked_request(json.dumps(survey), args)["state"] == survey
+
+
 @pytest.mark.parametrize(
     "command",
     [
@@ -143,6 +156,8 @@ def test_decide_adds_the_files_its_media_flags_name(tmp_path: Path, capsys: pyte
         ["decide", "MODEL", "--ask", "Refund?"],  # no state
         ["decide", "MODEL", "request.json", "--ask", "Refund?"],  # a whole request, not a state
         ["decide", "MODEL", "a state", "--ask", "Refund?", "--states", "binary.jsonl"],
+        ["decide", "MODEL", "a state", "--ask", "Which team?", "--choice", "billing", "--choice", "billing=money"],
+        ["decide", "MODEL", "--ask", "How upset?", "--level", "only", "--states", "lines.jsonl"],  # before the load
         ["eval", "missing.jsonl", "--model", "MODEL"],
         ["eval", "binary.jsonl", "--model", "MODEL"],
     ],
@@ -155,6 +170,7 @@ def test_a_misused_command_exits_3_with_invalid_request_before_any_model_loads(
     (tmp_path / "request.json").write_text(json.dumps({"state": "x", "questions": {"q": {"type": "noul"}}}))
     (tmp_path / "broken.json").write_text("[{")
     (tmp_path / "binary.jsonl").write_bytes(b"\xff\xfe")
+    (tmp_path / "lines.jsonl").write_text('{"state": "x"}\n')
     command = [str(tmp_path) if part == "MODEL" else part for part in command]
     as_json = command[0] != "bench"
     assert main(command + (["--json"] if as_json else [])) == 3

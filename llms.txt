@@ -12,6 +12,8 @@
 - `ippon recommend --json`: available builds and their fit on this Mac.
 - `ippon check MODEL --json`: support and memory estimate; a complete recorded download works offline.
 - `ippon pull MODEL`: explicitly download the model. A name loads the commit its answers were checked at.
+- `ippon decide MODEL "TEXT" --ask "QUESTION?"`: one question about a text, a text file or `-` (stdin) with no request
+  file; `--choice LABEL` or `--level LEVEL` after a question make it a choice or a score.
 - Starter requests are in docs/evaluating.md, and `ippon lint request.json --json` checks one.
 
 ## Shared inference
@@ -25,7 +27,8 @@
 - `ippon stop [MODEL] [--port PORT] [--all] --json`: stop the only server, or the selected one. With several
   servers and no selection it stops none and lists them.
 - HTTP: POST /v1/decide (the Sqwish SDK's format); POST /v1/systemone?diagnostics=1; POST /v1/decisions (Perplexity's
-  and SGLang's formats); GET /v1/models; GET /v1/status; GET /health.
+  and SGLang's formats); POST /v1/chat/completions and /v1/responses (OpenAI structured outputs, each schema property
+  one question); GET /v1/models; GET /v1/status; GET /health.
 - Pass IPPON_API_KEY when the server requires authentication.
 
 ## Request and result

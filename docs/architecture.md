@@ -599,7 +599,9 @@ tile leaves GPU cores idle or rereads the weights.
 
 `choices.py` reads the chip's generation and GPU core count, and it measures nothing on the Mac.
 [kernels.md](kernels.md) has the rule and the measurements it was fitted to. On m1, m2 and m4, the only choice is where MXFP8
-matrices are unpacked to full precision, from 224, 224 and 1,024 rows. Nothing else is chosen on m1 to m4.
+matrices are unpacked to full precision, from 224, 224 and 1,024 rows. On m4, Q8_0 matrices are unpacked from 1,024
+rows too, and an M4 with 20 GPU cores uses 32-row tiles at 65 to 96 and 129 to 160 rows. Nothing else is chosen on m1
+to m4.
 
 ### Precision and memory (`quantization.py`, `precision.py`, `admission.py`)
 
@@ -652,7 +654,7 @@ under `storage.cache_dir()`.
 - Validate at the boundary, then trust. ippon checks requests once. It raises wrong output, such as probabilities
   that do not sum to 1 or a missing readout, and never returns it.
 - ippon chooses one path per machine at load.
-- ippon runs no code from model repositories, and it reads weights from safetensors and GGUF only. The one exception
-  is a small head that an adapter names exactly (Kev's `head.pt`). `ptfile.py` reads it through a restricted
-  unpickler, which runs nothing from the file.
+- ippon runs no code from model repositories, and it reads weights from safetensors and GGUF only. The exceptions
+  are small heads that an adapter names exactly. `ptfile.py` reads Kev's `head.pt` through a restricted unpickler,
+  which runs nothing from the file, and NumPy reads H2O-Lightning's `calhead_4b_yfr.npz` without pickles.
 - Every claim is measured.

@@ -17,7 +17,9 @@
                                             (kettei-core, kettei-core:q8; `pull --list`), a Hub id
                                             (org/name[@revision]) or a directory; `run` is the same command;
                                             --states FILE.jsonl asks every line's state the request's
-                                            questions, in batches, JSON lines out
+                                            questions, in batches, JSON lines out; `decide MODEL TEXT --ask
+                                            QUESTION [--choice LABEL ...|--level LEVEL ...]` asks about a text,
+                                            a text file or stdin with no request file
     ippon recommend [TASK]            which builds this Mac can run for a task (text, images, audio), and the one,
                                             from what has been checked of each build, before downloading
     ippon pull NAME                   download a model by its short name (or Hub id), saying first which build
@@ -34,8 +36,9 @@
                                             compares two configurations in fresh processes,
                                             --compare mlx-vlm-model=PYTHON compares it with another runtime of the model
     ippon serve MODEL [--port 8000]   serve it over HTTP (127.0.0.1 by default): POST /v1/decide
-                                            (the Sqwish Labs SDK's), /v1/systemone, and SGLang's decisions format at
-                                            /v1/decisions
+                                            (the Sqwish Labs SDK's), /v1/systemone, SGLang's decisions format at
+                                            /v1/decisions, and OpenAI structured outputs at /v1/chat/completions
+                                            and /v1/responses
     ippon new-adapter NAME --arch A   a package that plugs a decision model in, ready to fill in
     ippon profile MODEL               where a request's time goes, by operation (--size, --questions)
     ippon suite --models DIR --out D  verify and time every suite model on this Mac (docs/suite.md)
@@ -478,7 +481,9 @@ def asked(flags: Sequence[tuple[str, str]]) -> dict[str, dict[str, Any]]:
         question["type"] = kind
         if kind == "choice":
             label, _, meaning = value.partition("=")
-            question.setdefault("criteria", {})[label] = meaning or None
+            if label in question.setdefault("criteria", {}):
+                raise InvalidRequest(f"--choice {label!r} twice for {question['instructions']!r}: give it once")
+            question["criteria"][label] = meaning or None
         else:
             question.setdefault("criteria", []).append(value)
     return questions
@@ -486,13 +491,16 @@ def asked(flags: Sequence[tuple[str, str]]) -> dict[str, dict[str, Any]]:
 
 def asked_request(source: str | None, args: argparse.Namespace) -> dict[str, Any]:
     """decide's request when --ask gives its questions: the state is `source`, the text itself, a text file or "-"
-    for stdin (none with --states, whose lines are the states), and text that is JSON is sent as JSON."""
+    for stdin (none with --states, whose lines are the states, and none needed when --image, --video or --audio give
+    what is asked about), and text that is JSON is sent as JSON."""
     questions = asked(args.asked)
     if args.states:
         if source is not None:
             raise InvalidRequest("with --states every line is a state: leave out the state after the model")
         return {"questions": questions}
     if source is None:
+        if any(getattr(args, flag, None) for flag in MEDIA_FLAGS):  # the files are what the questions are about
+            return {"questions": questions}
         raise InvalidRequest("give the state the questions are about: text, a text file, or - to read it from stdin")
     if source == "-":
         if sys.stdin.isatty():
@@ -514,7 +522,7 @@ def asked_request(source: str | None, args: argparse.Namespace) -> dict[str, Any
     if text.lstrip().startswith(("{", "[")):
         with suppress(json.JSONDecodeError):
             state = json.loads(text)  # a ticket with its fields stays JSON
-    if isinstance(state, dict) and "questions" in state:
+    if isinstance(state, dict) and isinstance(state.get("questions"), dict):  # a request's questions are an object
         raise InvalidRequest(f"{where} is a request with its own questions: leave out --ask, or give only its state")
     return {"state": state, "questions": questions}
 
@@ -609,7 +617,7 @@ def _states(args: argparse.Namespace, body: Any) -> int:
     {"line", "id"?, "error": {"type", "message"}}, a line's error its own. 1 when any line failed."""
     import heapq
 
-    from .schema import STATE_FIELDS
+    from .schema import STATE_FIELDS, parse_request
 
     questions = body.get("questions") if isinstance(body, dict) else None
     if not isinstance(questions, dict) or not questions:
@@ -624,6 +632,7 @@ def _states(args: argparse.Namespace, body: Any) -> int:
     # options apply to each line as they do to one decision; the request's media too (a reference photo every line
     # is compared with), unless a line gives that field itself, as MCP's decide takes them
     template = {k: v for k, v in body.items() if k != "state"}
+    parse_request(template)  # questions no line can be asked cost no download and no load
     ids: dict[int, Any] = {}
     bodies: dict[int, dict[str, Any]] = {}
     failed: dict[int, DecisionError] = {}

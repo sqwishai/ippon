@@ -67,6 +67,26 @@
 - **An NVFP4 matrix whose width isn't in groups of 16 is refused**, where it loaded half a group.
 - **The catalogue gives each build's difference on MLX 0.33.0** - 13 builds gave their MLX 0.32.4 difference.
   Kettei Core at bf16 now passes its bound, and Kettei Dot at bf16 is past it on one request.
+- **Structured outputs take more of what clients send** - a `/v1/responses` request may give back the reply it got
+  as an earlier turn, and `"n": null` means no value. A `$ref` to another `$ref` is followed, and a minimum beside
+  an exclusive minimum gives the tighter bound. A schema that refers back to itself, a bound that is not a finite
+  number, and an `input` that is not text or a list are refused with a message, where they stopped with an internal
+  error.
+- **`--ask` about an image alone** - `ippon decide d1-2b --image photo.jpg --ask "Is there a cat?"` needs no state.
+  A JSON state that holds a list of questions is read as a state, one `--choice` given twice is refused, and `--ask`
+  with `--states` checks its questions before the model loads.
+- **A typed question that overflows fp16 is answered in bf16** - as other questions are. A `text`, `number` or
+  `date` question stopped with an internal error, and the other typed questions gave a wrong answer.
+- **An estimate's range must be countable** - a range too wide for a float, or a step wider than the range, is
+  refused with a message, where it stopped with an internal error.
+- **A question's name cannot hold the character `\x1f`** - ippon uses it in the names of the questions it asks
+  itself, such as a re-read.
+- **A server on one network address is no shared server** - a server started with `ippon serve --host 192.168.1.5`
+  stopped `ippon decide` and agents on the same Mac from reaching the model. `ippon start` and `ippon serve --detach`
+  refuse such an address, which no client on this Mac reaches. A server that refuses a client's key no longer hides
+  a later server that asks for no key.
+- **Spoken questions are batched as media** - a burst of them was read up to 64 at a time, where requests with
+  images, clips or videos are read 4 at a time.
 
 ## 0.4.0 (19 December 2026)
 

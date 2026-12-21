@@ -1,6 +1,6 @@
 """OpenAI structured outputs on ippon: a schema as pydantic writes it becomes System One questions on the
 conversation, the answers come back as the schema's JSON in OpenAI's shapes, and what a decision model can't answer is
-refused by name."""
+refused by name; a response's own reply comes back as a turn, and bounds and `$ref`s read as JSON Schema means them."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ ANSWERS = {
 
 
 def test_a_schema_is_asked_as_questions_and_answered_as_its_json() -> None:
-    chat = {"model": "kettei-core", "messages": MESSAGES, "temperature": 0}
+    chat = {"model": "kettei-core", "messages": MESSAGES, "temperature": 0, "n": None}  # None: as a client unsets it
     chat["response_format"] = {"type": "json_schema", "json_schema": {"name": "Triage", "schema": SCHEMA}}
     body, fields = structured.to_systemone(chat, structured.CHAT)
     assert body == {
@@ -77,6 +77,13 @@ def test_a_schema_is_asked_as_questions_and_answered_as_its_json() -> None:
     reply = structured.response(result, same, structured.RESPONSES, "kettei-core")
     assert json.loads(reply["output"][0]["content"][0]["text"]) == expected
     assert reply["usage"] == {"input_tokens": 42, "output_tokens": 0, "total_tokens": 42}
+    # a multi-turn client sends the reply back as it came, and the next turn after it
+    again_asked = {"role": "user", "content": "Still nothing."}
+    responses["input"] = [{"role": "user", "content": "Charged twice."}, reply["output"][0], again_asked]
+    turns = structured.to_systemone(responses, structured.RESPONSES)[0]["state"]
+    assert [t["content"] for t in turns][2:] == [reply["output"][0]["content"][0]["text"], "Still nothing."]
+    with pytest.raises(InvalidRequest, match="input: the conversation"):
+        structured.to_systemone(responses | {"input": 5}, structured.RESPONSES)
 
 
 @pytest.mark.parametrize(
@@ -89,6 +96,9 @@ def test_a_schema_is_asked_as_questions_and_answered_as_its_json() -> None:
         ({"schema": {"type": "array", "items": {"type": "boolean"}}}, "free: not a boolean"),
         ({"schema": {"type": "integer", "minimum": 0}}, "free: an integer is a score from its minimum to its maximum"),
         ({"schema": {"type": "integer", "minimum": 0, "maximum": 999}}, "free: 1000 levels"),
+        ({"schema": {"type": "integer", "minimum": 0, "maximum": 1e309}}, "free: an integer is a score from"),
+        ({"schema": {"$ref": "#/properties/free"}}, "free: #/properties/free refers back to itself"),
+        ({"schema": {"anyOf": [{"$ref": "#/properties/free"}, {"type": "null"}]}}, "refers back to itself"),
     ],
 )
 def test_what_a_decision_model_cannot_answer_is_refused_by_name(change: dict[str, Any], match: str) -> None:
@@ -97,3 +107,20 @@ def test_what_a_decision_model_cannot_answer_is_refused_by_name(change: dict[str
     chat["response_format"] = {"type": "json_schema", "json_schema": {"name": "x", "schema": schema}}
     with pytest.raises(InvalidRequest, match=match):
         structured.to_systemone(chat | change, structured.CHAT)
+
+
+def test_bounds_and_chained_refs_are_read_as_json_schema_means_them() -> None:
+    """Both a minimum and an exclusive minimum bound a score (the tighter wins), draft 4's boolean form makes the bound
+    itself exclusive, and a `$ref` to a `$ref` is followed to its enum."""
+    props = {
+        "both": {"type": "integer", "minimum": 0, "exclusiveMinimum": 2, "maximum": 5, "exclusiveMaximum": 5},
+        "draft4": {"type": "integer", "minimum": 0, "exclusiveMinimum": True, "maximum": 3},
+        "chained": {"$ref": "#/$defs/A"},
+    }
+    schema = {"type": "object", "properties": props, "$defs": {"A": {"$ref": "#/$defs/B"}, "B": {"enum": ["x", "y"]}}}
+    chat: dict[str, Any] = {"messages": [{"role": "user", "content": "Charged twice."}]}
+    chat["response_format"] = {"type": "json_schema", "json_schema": {"name": "x", "schema": schema}}
+    questions = structured.to_systemone(chat, structured.CHAT)[0]["questions"]
+    assert questions["both"]["criteria"] == ["3", "4"]
+    assert questions["draft4"]["criteria"] == ["1", "2", "3"]
+    assert questions["chained"]["criteria"] == {"x": None, "y": None}

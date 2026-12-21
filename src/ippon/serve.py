@@ -365,8 +365,12 @@ def _fail(job: _Job, error: BaseException) -> None:
 
 
 def _has_media(job: _Job) -> bool:
-    """Whether a job carries images, videos, or audio (batched smaller to keep multimodal bursts responsive)."""
-    return bool(job.request.images or job.request.videos or job.request.audio)
+    """Whether a job carries images, videos, or audio, a spoken question's included (batched smaller to keep
+    multimodal bursts responsive)."""
+    request = job.request
+    return bool(
+        request.images or request.videos or request.audio or any(q.spoken is not None for q in request.questions)
+    )
 
 
 class Batcher:

@@ -36,7 +36,7 @@ from .schema import Result, carried
 
 CHAT, RESPONSES = "/v1/chat/completions", "/v1/responses"
 ROUTES = (CHAT, RESPONSES)
-TEXT_PARTS = ("text", "input_text")
+TEXT_PARTS = ("text", "input_text", "output_text")  # output_text: a response's own reply, sent back as a turn
 MOST_LEVELS = 256  # an integer's levels, past which it is no score (a model takes fewer: it says how many)
 
 
@@ -66,7 +66,7 @@ def to_systemone(body: Any, route: str) -> tuple[dict[str, Any], list[Field]]:
         raise InvalidRequest("a request must be a JSON object")
     if body.get("stream"):
         raise InvalidRequest("stream: a decision is answered whole, send the request without stream")
-    if body.get("n", 1) != 1:
+    if (n := body.get("n")) is not None and (isinstance(n, bool) or n != 1):
         raise InvalidRequest("n: one answer for each request")
     if route == CHAT:
         schema = schema_of(body.get("response_format"), "response_format", "json_schema")
@@ -75,6 +75,8 @@ def to_systemone(body: Any, route: str) -> tuple[dict[str, Any], list[Field]]:
         text = body.get("text")
         schema = schema_of(text.get("format") if isinstance(text, Mapping) else None, "text.format", None)
         given = body.get("input")
+        if not isinstance(given, (str, list)) or not given:
+            raise InvalidRequest("input: the conversation the decisions are about, as text or a list of messages")
         messages = [{"role": "user", "content": given}] if isinstance(given, str) else given
         if body.get("instructions"):
             messages = [{"role": "system", "content": body["instructions"]}, *(messages or [])]
@@ -145,12 +147,17 @@ def content(given: Any, index: int, images: list[Any], audio: list[Any]) -> str:
     return "\n".join(texts)
 
 
-def resolved(prop: Any, schema: Mapping[str, Any], name: str) -> Mapping[str, Any]:
-    """A property with its local `$ref` followed (its own keys kept) and a null alternative dropped."""
+def resolved(
+    prop: Any, schema: Mapping[str, Any], name: str, followed: frozenset[str] = frozenset()
+) -> Mapping[str, Any]:
+    """A property with its local `$ref`s followed (its own keys kept) and a null alternative dropped. A `$ref` met
+    again on the way (`followed`) is a schema that never ends, refused."""
     if not isinstance(prop, Mapping):
         raise InvalidRequest(f"{name}: a property must be a JSON schema")
-    ref = prop.get("$ref")
-    if isinstance(ref, str):
+    while isinstance(ref := prop.get("$ref"), str):
+        if ref in followed:
+            raise InvalidRequest(f"{name}: {ref} refers back to itself, so it is no single decision")
+        followed |= {ref}
         found: Any = schema
         for key in ref.removeprefix("#/").split("/") if ref.startswith("#/") else [None]:
             found = found.get(key) if isinstance(found, Mapping) and key is not None else None
@@ -163,7 +170,8 @@ def resolved(prop: Any, schema: Mapping[str, Any], name: str) -> Mapping[str, An
             given = [o for o in options if not (isinstance(o, Mapping) and o.get("type") == "null")]
             if len(given) == 1:  # X or null: X
                 rest = {k: v for k, v in prop.items() if k != key}
-                return resolved({**given[0], **rest} if isinstance(given[0], Mapping) else given[0], schema, name)
+                alone = {**given[0], **rest} if isinstance(given[0], Mapping) else given[0]
+                return resolved(alone, schema, name, followed)
             prop = {**prop, key: given}
     out: dict[str, Any] = dict(prop)
     kind = out.get("type")
@@ -209,22 +217,35 @@ def question(name: str, prop: Mapping[str, Any], schema: Mapping[str, Any]) -> t
     return Field(name, "choice", values, labels), {"type": "choice", "instructions": instructions, "criteria": criteria}
 
 
-def number(value: Any) -> float | None:
-    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+def number(value: Any) -> int | float | None:
+    """A bound as a number, None for one that is no finite number (an infinite bound bounds nothing)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if isinstance(value, int) or math.isfinite(value) else None
 
 
 def lowest(prop: Mapping[str, Any]) -> int | None:
-    """An integer property's lowest value: its minimum, else the integer above its exclusiveMinimum."""
+    """An integer property's lowest value: the higher of its minimum and the integer above its exclusiveMinimum (a
+    draft-4 `"exclusiveMinimum": true` makes the minimum itself exclusive)."""
+    exclusive = prop.get("exclusiveMinimum")
+    bounds = []
     if (at := number(prop.get("minimum"))) is not None:
-        return math.ceil(at)
-    return None if (above := number(prop.get("exclusiveMinimum"))) is None else math.floor(above) + 1
+        bounds.append(math.floor(at) + 1 if exclusive is True else math.ceil(at))
+    if (above := number(exclusive)) is not None:
+        bounds.append(math.floor(above) + 1)
+    return max(bounds, default=None)
 
 
 def highest(prop: Mapping[str, Any]) -> int | None:
-    """An integer property's highest value: its maximum, else the integer below its exclusiveMaximum."""
+    """An integer property's highest value: the lower of its maximum and the integer below its exclusiveMaximum (a
+    draft-4 `"exclusiveMaximum": true` makes the maximum itself exclusive)."""
+    exclusive = prop.get("exclusiveMaximum")
+    bounds = []
     if (at := number(prop.get("maximum"))) is not None:
-        return math.floor(at)
-    return None if (below := number(prop.get("exclusiveMaximum"))) is None else math.ceil(below) - 1
+        bounds.append(math.ceil(at) - 1 if exclusive is True else math.floor(at))
+    if (below := number(exclusive)) is not None:
+        bounds.append(math.ceil(below) - 1)
+    return min(bounds, default=None)
 
 
 def response(result: Result, fields: list[Field], route: str, model: str) -> dict[str, Any]:

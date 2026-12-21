@@ -1234,21 +1234,24 @@ def test_json_the_decoder_cannot_take_is_a_bad_request_not_a_dropped_connection(
     assert call(url, "/v1/systemone", REQUEST)[0] == 200
 
 
-def test_server_caps_multimodal_batch_size() -> None:
-    """A burst of distinct image requests runs in small multimodal batches (<= MAX_MEDIA_BATCH) so early callers do
-    not wait behind an entire burst."""
+@pytest.mark.parametrize("medium", ["images", "spoken"])
+def test_server_caps_multimodal_batch_size(medium: str) -> None:
+    """A burst of distinct image requests, or of spoken questions, runs in small multimodal batches (<=
+    MAX_MEDIA_BATCH) so early callers do not wait behind an entire burst."""
     import base64
     import io
     from concurrent.futures import ThreadPoolExecutor
 
+    import numpy as np
     from PIL import Image
 
+    from ippon.media import as_media
     from ippon.policy import MAX_MEDIA_BATCH
 
     class VisionToy(ToyFormat):
         @property
         def media(self) -> frozenset[str]:
-            return frozenset({"images"})
+            return frozenset({medium})
 
     backbone = ToyBackbone()
     decider = Decider(Loaded(backbone, VisionToy(backbone)), prefix_budget=0)
@@ -1256,15 +1259,20 @@ def test_server_caps_multimodal_batch_size() -> None:
     try:
         bodies = []
         for i in range(12):
-            buf = io.BytesIO()
-            Image.new("RGB", (2, 2), (i * 20, 0, 0)).save(buf, format="PNG")
-            bodies.append(
-                {
-                    "state": f"photo {i}",
-                    "images": [base64.b64encode(buf.getvalue()).decode()],
-                    "questions": REQUEST["questions"],
-                }
-            )
+            if medium == "images":
+                buf = io.BytesIO()
+                Image.new("RGB", (2, 2), (i * 20, 0, 0)).save(buf, format="PNG")
+                bodies.append(
+                    {
+                        "state": f"photo {i}",
+                        "images": [base64.b64encode(buf.getvalue()).decode()],
+                        "questions": REQUEST["questions"],
+                    }
+                )
+            else:
+                clip = base64.b64encode(as_media(np.full(1600, i / 20, np.float32), "audio").data).decode()
+                said = {"type": "input_audio", "input_audio": {"data": clip}}
+                bodies.append({"state": f"call {i}", "questions": {"q": {"type": "noul", "instructions": said}}})
         with ThreadPoolExecutor(max_workers=12) as pool:
             futs = [pool.submit(call, address, "/v1/systemone", b) for b in bodies]
             results = [f.result() for f in futs]

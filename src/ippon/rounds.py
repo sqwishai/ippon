@@ -21,9 +21,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Protocol, TypeVar
 
-from .schema import Answer, Question, Request, Result
-
-SEPARATOR = "\x1f"  # between a wide question's id and its group's number: no caller's id holds it
+from .schema import SEPARATOR, Answer, Question, Request, Result
 
 
 def group_id(qid: str, group: int) -> str:
