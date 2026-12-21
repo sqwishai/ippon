@@ -11,6 +11,32 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **A server is reused only as asked** - `ippon start` and `ippon serve --detach` with `--api-key`, `--host` or
+  `--port` started nothing when any server of the model ran, so the key, address or port went unused. They now reuse
+  only a server that matches. A client whose key a server refuses now stops at once, where it waited 120 s.
+- **`ippon run` reuses the running server** - as `ippon decide` does, where it loaded the model again.
+- **A long prompt in a compiled layer answers** - when its attention scores did not fit in memory, ippon stopped with
+  an MLX error about evaluating inside a function transformation.
+- **A full server refuses before it reads the request** - a request sent while the queue is full or memory is very
+  short is now refused before its images, clips or videos are decoded.
+- **A model that falls back to bf16 keeps its prefix memory** - on a server of several models, it took the whole
+  prefix budget, where it keeps its share.
+- **MCP answers every call** - when its client closed stdin, calls still being answered were dropped.
+- **MCP and agent sessions close their server connections** when their answers are in.
+- **A pulled model loads with no network** - the load still asked the Hub for files a repository might hold in
+  Python's pickle format, and failed offline. A GGUF build's `ippon pull` with no network now reads what an earlier
+  pull left, as a safetensors model's does.
+- **Hermes's skill goes under `HERMES_HOME`** where it is set, as its MCP server already did. An OpenCode or Pi config
+  whose MCP servers are `null` takes ippon's, where setup stopped, and `ippon remove` takes out the skill and
+  extension links of an earlier ippon installation too.
+- **`ippon stop --port PORT` clears a starting server ps can't confirm** - the way out that the error names now works.
+  It removes the record, sends no signal, and says how to stop the process.
+- **A quantized build that doesn't fit names no precision it can't run** - the memory error offered precisions that
+  quantize the weights for builds that load only as stored, such as `nemotron:nvfp4` and MLX 8-bit builds.
+- **`ippon verify nemotron:nvfp4` checks its throughput mode against its own reference**, as the bf16 build does.
+- **An NVFP4 matrix whose width isn't in groups of 16 is refused**, where it loaded half a group.
+- **The catalogue gives each build's difference on MLX 0.33.0** - 13 builds gave their MLX 0.32.4 difference.
+  Kettei Core at bf16 now passes its bound, and Kettei Dot at bf16 is past it on one request.
 
 ## 0.4.0 (19 December 2026)
 
