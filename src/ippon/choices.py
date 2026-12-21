@@ -152,6 +152,12 @@ def _packed(value: Any) -> Iterable[QuantizedMatrix]:
             yield from _packed(part)
 
 
+def copy_name(w: QuantizedMatrix, glu: str | None, part: bool) -> str:
+    """The name `attach` keeps one chosen copy under: matrices of one format and shape share their choices, apart
+    from a GLU's (its activation's tiles too) and a joined matrix's parts (never unpacked)."""
+    return f"{'part:' if part else ''}{glu}:{w.key}"
+
+
 def staged(w: QuantizedMatrix) -> bool:
     """Whether kernels/qgemm.py computes a matrix: affine-quantized or in an fp mode (MXFP8, MXFP4, NVFP4),
     computing in fp16 or bf16."""
@@ -360,7 +366,7 @@ def attach(backbone: Layered, profile: Profile) -> dict[str, gemm.Bands[gemm.Til
             return JoinedMatrix(tuple(choose(p, None, part=True) for p in value.parts))
         if not isinstance(value, QuantizedMatrix) or not staged(value):
             return value
-        name = f"{'part:' if part else ''}{glu}:{value.key}"
+        name = copy_name(value, glu, part)
         if name not in chosen:
             tiles = qgemm_bands(value, cores)
             unpack = UNPACK_ROWS if value.mode == "mxfp8" and not part else 0

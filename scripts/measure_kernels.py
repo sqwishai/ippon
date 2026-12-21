@@ -33,7 +33,7 @@ import statistics
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -96,24 +96,27 @@ def worker(
     decider = Decider.load(model, switches="gemm=mlx")
     backbone = decider.backbone
     gemm_shapes, glu_shapes = choices.gemm_shapes(backbone), choices.glu_shapes(backbone)
-    packed: dict[str, tuple[QuantizedMatrix, str | None]] = {}  # the model's own, before choices.attach replaces them
-    if kinds & {"qgemm", "qglu"}:
+
+    def staged() -> Iterator[tuple[str, QuantizedMatrix, str | None, bool]]:
+        """The backbone's quantized matrices the kernels compute, each with the name of the copy choices.attach
+        chooses for it (`choices.copy_name`), its GLU's activation and whether it is a joined matrix's part."""
         gated = backbone.gated_mlp
         for layer in backbone.layers:
             for name, value in layer.items():
                 for w in choices._packed(value):
                     if isinstance(w, QuantizedMatrix) and choices.staged(w):
-                        glu = gated[1] if gated is not None and name == gated[0] and w is value else None
-                        packed.setdefault(w.key, (w, glu))
+                        part = w is not value
+                        glu = gated[1] if gated is not None and name == gated[0] and not part else None
+                        yield choices.copy_name(w, glu, part), w, glu, part
+
+    # the model's own, before choices.attach replaces them
+    packed = {name: (w, glu, part) for name, w, glu, part in staged()} if kinds & {"qgemm", "qglu"} else {}
     rule_ops = FUSED
     selected: dict[str, QuantizedMatrix] = {}
     if rule:  # the production path: choices.attach's tables, and the copies it chose for the packed matrices
         profile = replace(decider.profile, switches=replace(decider.profile.switches, gemm="kernel"))
         rule_ops = replace(FUSED, gemm_tiles=choices.attach(backbone, profile))
-        for layer in backbone.layers if packed else ():
-            for value in layer.values():
-                for w in choices._packed(value):
-                    selected.setdefault(w.key, w)
+        selected = {name: w for name, w, _, _ in staged()} if packed else {}
     if not kinds & {"qgemm", "qglu"}:
         # full-precision shapes are all the sweep needs: the weights go, so the copies it times and every tile it
         # compiles have the GPU to themselves (on an 8 GB M1, d1-2B's 3.6 GB held beside them stalled the first shape)
@@ -261,7 +264,8 @@ def worker(
         return made
 
     if packed:
-        for key, (w, glu) in packed.items():
+        for copy, (w, glu, part) in packed.items():
+            key = f"part:{w.key}" if part else w.key  # a part's rule copy is never unpacked: a record of its own
             n, k = w.shape
             qs = copies(w)
             meta = {"n": n, "k": k, "dtype": str(w.dtype), "mode": w.mode, "bits": w.bits, "group": w.group_size}
@@ -274,7 +278,7 @@ def worker(
                 mx.eval(list(unpacked.values()))
                 bases["fp16"] = lambda a, q, u=unpacked: a @ u[id(q)].T
             if rule:
-                chosen = selected[key]
+                chosen = selected[copy]
                 rule_copies = {
                     id(q): replace(q, tiles=chosen.tiles, glu=chosen.glu, unpack_rows=chosen.unpack_rows) for q in qs
                 }
