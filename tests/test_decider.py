@@ -293,8 +293,9 @@ def test_prompts_longer_than_a_chunk_are_not_batched_across_requests() -> None:
 
 
 def test_an_answer_that_overflows_fp16_is_answered_again_in_bf16() -> None:
-    """The bf16 build answers from then on, with its kept readings and fingerprint, and the result says why; with
-    no fallback (fp16 asked for) the error stands."""
+    """The bf16 build answers from then on, with its fingerprint, and the result says why. Its readings are kept
+    afresh within the share a server gave the fp16 build's (`serve.Models.share`). With no fallback (fp16 asked for)
+    the error stands."""
     import mlx.core as mx
 
     class Overflowing(ToyFormat):
@@ -306,6 +307,8 @@ def test_an_answer_that_overflows_fp16_is_answered_again_in_bf16() -> None:
     d.details["precision"] = "fp16"
     bf16, _ = decider(prefix_budget=1 << 20)
     d.fallback = lambda: bf16
+    assert d.prefixes is not None
+    shared = d.prefixes.share(1 << 19)
     with pytest.warns(UserWarning, match="overflowed fp16"):
         (result,) = d.decide_many([REQUEST])
     assert result.response["answers"] == decider()[0].systemone(REQUEST)["answers"]
@@ -313,7 +316,8 @@ def test_an_answer_that_overflows_fp16_is_answered_again_in_bf16() -> None:
     assert "overflowed fp16" in (result.fallback or "")
     assert d.precision == "bf16"
     assert d.fallback is None
-    assert d.prefixes is bf16.prefixes  # kept readings are the bf16 build's from now on
+    assert d.prefixes is not None
+    assert (d.prefixes.budget, len(d.prefixes)) == (shared, 1)  # the bf16 reading alone, in the server's share
     plain = Decider(Loaded(backbone, Overflowing(backbone)))  # no fallback (fp16 asked for): the error stands
     with pytest.raises(NonFiniteAnswer, match="finite"):
         plain.systemone(REQUEST)

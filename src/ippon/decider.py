@@ -710,7 +710,7 @@ class Decider:
             self.close()  # the fp16 weights are gone and the bf16 ones didn't load: closed, never half-built
             raise
         self.backbone, self.format = other.backbone, other.format
-        self.prefixes, self.tokens_here = other.prefixes, other.tokens_here  # the bf16 build's own, fitting its room
+        self.tokens_here = other.tokens_here  # the kept prefixes stay, emptied, in the share a server gave them
         self.details |= {"precision": "bf16", "peak_activation": None}
 
     def _answer_rounds(self, renderings: Sequence[Rendering]) -> list[Result]:
