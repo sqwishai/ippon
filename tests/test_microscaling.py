@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 
 from helpers import assert_mlx_equal
-from ippon import Decider, locate
-from ippon.errors import UnsupportedModel
+from ippon import Decider, admission, locate
+from ippon.errors import InsufficientMemory, UnsupportedModel
 from ippon.model_dir import ModelDir
 from ippon.quant import JoinedMatrix, JoinedStacked, QuantizedMatrix, Stacked, arrays, concat, mm, rows
 from ippon.quantization import inspect as quantization_formats
@@ -378,10 +378,13 @@ def test_a_modelopt_export_reads_as_mlx_packings_at_its_own_values(tmp_path: Pat
     assert np.array(product.astype(mx.float32)).tolist() == [[448.0, 0.0]]
 
 
-def test_a_modelopt_export_passes_the_check_and_loads_only_as_stored(tmp_path: Path) -> None:
+def test_a_modelopt_export_passes_the_check_and_loads_only_as_stored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """`ippon pull nemotron:nvfp4` checks a ModelOpt export from its headers before any download: its e4m3 and
     two-codes-a-byte matrices are checked as the MLX packings they load as, not refused as unknown layouts. Its
-    matrices are quantized already, so a precision that quantizes them again is refused, not reported as loaded."""
+    matrices are quantized already, so a precision that quantizes them again is refused, not reported as loaded, nor
+    offered on a Mac too small for it."""
     stored = {
         "classifier.weight": ("U8", (2, 8), bytes(16)),
         "classifier.weight_scale": ("F8_E4M3", (2, 1), bytes([0x38, 0x40])),
@@ -411,3 +414,6 @@ def test_a_modelopt_export_passes_the_check_and_loads_only_as_stored(tmp_path: P
     assert found.as_stored
     with pytest.raises(UnsupportedModel, match="quantized already"):
         Decider.load(str(tmp_path), precision="q8", warm_up=False)
+    monkeypatch.setattr(admission, "budget", lambda working_set: 0)
+    with pytest.raises(InsufficientMemory, match=r"No precision fits\. Choose a smaller published build"):
+        Decider.load(str(tmp_path), warm_up=False)

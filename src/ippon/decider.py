@@ -225,7 +225,7 @@ class Decider:
                 stored,
                 asked,
                 chosen.device.working_set_bytes if chosen.device else None,
-                can_quantize=not directory.source.as_stored,
+                can_quantize=not (directory.source.as_stored or formats),
             )
         except InsufficientMemory as error:
             raise InsufficientMemory(f"{error}{names.smaller_build(model)}") from None
