@@ -35,6 +35,7 @@ CATCH_ALLS = frozenset(
         "unknown",
         "unclear",
         "na",
+        "n a",  # N/A and N.A., as _plain writes them
         "not applicable",
         "something else",
         "none of the above",

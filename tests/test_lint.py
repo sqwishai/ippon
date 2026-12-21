@@ -74,6 +74,21 @@ def test_the_starter_requests_lint_clean_and_lint_names_each_problem_and_what_to
     assert "not a System One request" in lint({"questions": {}})[0].message
 
 
+def test_n_a_written_with_a_slash_or_dots_is_a_catch_all() -> None:
+    for label in ("N/A", "n/a", "N.A.", "NA"):
+        body = {
+            "state": "My parcel arrived damaged and I want my money back.",
+            "questions": {
+                "team": {
+                    "type": "choice",
+                    "instructions": "Which team should handle this ticket?",
+                    "criteria": ["billing", "shipping", "accounts", label],
+                }
+            },
+        }
+        assert lint(body) == [], label
+
+
 def test_with_a_model_lint_says_what_it_cannot_be_asked_and_what_would_be_cut() -> None:
     class Cutting(ToyFormat):  # a window that cuts any state, and a readout with codes for three options
         def render(self, request: Request) -> Rendering:
