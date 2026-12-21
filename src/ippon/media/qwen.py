@@ -43,7 +43,7 @@ import mlx.core as mx
 import numpy as np
 
 from .. import native
-from ..arch.common import Kept, expand, finish_layer, media_digest, media_id
+from ..arch.common import Compiled, Kept, expand, finish_layer, media_digest, media_id
 from ..arch.ops import ACTIVATIONS, MLX, Ops, activate, layer_norm
 from ..errors import ContextTooLong, InvalidRequest, UnsupportedModel
 from ..quant import Matrix, arrays
@@ -613,11 +613,20 @@ class QwenVision:
     @staticmethod
     def rotate(x: mx.array, cos: mx.array, sin: mx.array) -> mx.array:
         """rotate_half RoPE of [n, heads, head_dim] in float32 by per-row cos and sin [n, 1, head_dim], rounded back
-        to x's dtype (apply_rotary_pos_emb_vision)."""
-        y = x.astype(F32)
-        half = y.shape[-1] // 2
-        turned = mx.concatenate([-y[..., half:], y[..., :half]], axis=-1)
-        return (y * cos + turned * sin).astype(x.dtype)
+        to x's dtype (apply_rotary_pos_emb_vision), in one kernel: the same bits as its ops one by one, a tenth less
+        of a tower's time (d3.1-nano's, M5 Pro: a 1024 x 768 image 167 to 153 ms, a 4-pair 720p video 137 to 122)."""
+        out: mx.array = _ROTATE.start((x.shape, x.dtype, cos.dtype))(x, cos, sin)
+        return out
+
+
+def _rotate(x: mx.array, cos: mx.array, sin: mx.array) -> mx.array:
+    y = x.astype(F32)
+    half = y.shape[-1] // 2
+    turned = mx.concatenate([-y[..., half:], y[..., :half]], axis=-1)
+    return (y * cos + turned * sin).astype(x.dtype)
+
+
+_ROTATE = Compiled(_rotate)  # traced per shape (its slices are fixed in a trace), the traces kept as a layer's are
 
 
 # -- a checkpoint's image and video paths ------------------------------------------------------------------------------
