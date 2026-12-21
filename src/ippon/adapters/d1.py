@@ -22,7 +22,7 @@ token for token against it:
   level, the first whose cumulative probability reaches one half.
 
 Instructions and option descriptions are written as Liquid's current prompt.py writes them (both checkpoints'
-revisions use it; the token checks of such requests are against d1-2B's 10e7671): text as it is, any other JSON value
+revisions use it; the token checks of such requests are against both): text as it is, any other JSON value
 with Python's str(), and a description that is falsy (null, "", 0, false, [], {}) as its label. Instructions that are
 missing, blank, or an object Liquid's code reads as media ("type" image, audio or video) are refused. Liquid's code
 needs a map for a choice's criteria and text for a score's levels. Two extensions: a choice given as a list of labels

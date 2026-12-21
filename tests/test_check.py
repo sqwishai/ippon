@@ -37,7 +37,7 @@ class Found(AdapterBase):
 def test_a_models_builds_are_found_by_any_of_their_ids() -> None:
     d1 = [b.load for b in for_model("liquidai/d1-2b@main")]
     assert d1 == [
-        "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4",
+        "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
         "LiquidAI/d1-2B-GGUF:Q8_0",
         "ollama://d1:2b",
         "ollama://d1:2b-mxfp8",
@@ -83,7 +83,7 @@ def test_a_folder_is_checked_from_its_files_and_each_precision_against_this_mac_
         (cached / name).write_bytes((tmp_path / name).read_bytes())
     assert (
         check_module.check(str(cached), device=mac(4 * GIB))["verified"][0]["load"]
-        == "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4"
+        == "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0"
     )
 
 
@@ -108,7 +108,7 @@ def test_a_hub_model_is_checked_without_its_weights(tmp_path: Path, monkeypatch:
     memory = {m["precision"]: m for m in found["memory"]}
     assert memory["bf16"]["fits"]
     assert not memory["fp32"]["fits"]  # 8 GiB, past what an 8 GiB working set keeps for a model
-    assert found["verified"][0]["load"] == "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4"
+    assert found["verified"][0]["load"] == "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0"
 
 
 def test_a_downloaded_gguf_build_is_checked_from_its_cached_file_as_stored(

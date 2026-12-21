@@ -11,6 +11,9 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **d1-2B and d1-Omni-2B are on Liquid's newest revisions** - Liquid's code at those revisions writes every prompt
+  of their references the same way, and d1-Omni-2B's code now takes instructions that are other JSON, as ippon
+  already did. The weights did not change.
 - **Score levels can be an object keyed by level numbers** - `{"1": "low", "2": "mid", "10": "high"}` gives
   three levels in the order of their numbers, as GLiDE's and Torchcast's code read them.
 - **GLiDE answers as GLiDE's server does** - a score is its most likely level, with `expected_level` beside it and

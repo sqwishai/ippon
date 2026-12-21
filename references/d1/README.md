@@ -91,6 +91,19 @@ Repeat the verification with the Omni checkpoint and reference, and with `--prec
 exact-kernel FP32 run sets `IPPON_PROFILE=m4` before it imports MLX, as `docs/accuracy.md` requires. `validation/`
 holds the full per-request reports and the machine and source hashes of the validation.
 
+## The newest revisions
+
+ippon pins d1-2B at revision 8d1a2371d74692795ed438fef5c425f2978c80f0 and d1-Omni-2B at revision
+a0b7ef8eb06a45718a171cf08ac774a5d34432b8, the newest of each. After the revisions that made the references in this
+folder, Liquid changed how its code loads on transformers 5.22 and 5.23, its model cards, and Omni's prompt.py. The
+weights, tokenizer and calibration did not change. Omni's prompt.py is now the file that d1-2B already used, which takes
+instructions that are other JSON. Liquid's code at the two newest revisions, on transformers 5.23.0, writes every row
+of every reference in this folder the same way, tokens only. That is the 30 standard requests, 17 image requests, 12
+video requests, 11 typed requests and 3 JSON requests of each checkpoint, and the 18 audio requests of d1-Omni-2B. So
+the probabilities in the references hold at the newest revisions. `d1-omni-2B-json.json.gz` holds the rows of
+d1-Omni-2B for the first two requests of `requests-json.json`, which are the same rows as those of d1-2B. Omni's code
+reads the third request as a spoken question, so it is not in that file.
+
 ## Instructions that are other JSON
 
 Liquid's prompt.py at d1-2B revision 10e7671d44e4b37700020b1eed3f594c5f2af0b4 and d1-Omni-2B revision

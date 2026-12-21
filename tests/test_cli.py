@@ -310,11 +310,11 @@ def test_a_short_name_loads_its_build_and_run_is_decide(
     monkeypatch.setattr(decider.Decider, "load", load)
     assert main(["decide", "d1-2b", json.dumps(REQUEST)]) == 0
     answered = capsys.readouterr().out
-    assert main(["run", "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4", json.dumps(REQUEST)]) == 0
+    assert main(["run", "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0", json.dumps(REQUEST)]) == 0
     assert capsys.readouterr().out == answered
     assert loaded == [
-        "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4",
-        "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4",
+        "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
+        "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
     ]
 
     def offline(model: str, patterns: object) -> Path:
@@ -339,7 +339,7 @@ def test_a_bare_name_is_its_familys_smallest_verified_build() -> None:
         names.parse(str(names.resolve("clef-flash"))).unrevised == "mlx-community/clef-flash-8bit"
     )  # 10.7 GB, within 1.5x of the q8_0 9.7 GB
     assert (
-        names.resolve("d1-2b") == "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4"
+        names.resolve("d1-2b") == "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0"
     )  # pictures and video, where its 1.8 GB Q8_0 reads text only
     assert (
         names.parse(str(names.resolve("d1-omni-2b"))).unrevised == "LiquidAI/d1-Omni-2B"

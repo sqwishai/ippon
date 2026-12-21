@@ -207,7 +207,7 @@ MODELS = (
         place=16,
         builds=(
             Build(
-                "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4",
+                "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
                 Size(3.8, "bf16"),
                 "verified",
                 (
@@ -266,7 +266,7 @@ MODELS = (
         place=17,
         builds=(
             Build(
-                "LiquidAI/d1-Omni-2B@c8d48c08dada0191c6b362820f055cfb49c99426",
+                "LiquidAI/d1-Omni-2B@a0b7ef8eb06a45718a171cf08ac774a5d34432b8",
                 Size(4.3, "bf16"),
                 "verified",
                 (

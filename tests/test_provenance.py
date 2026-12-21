@@ -20,7 +20,7 @@ from test_generic_adapters import LABELS, qwen3_classifier
 from test_serve import call, serving
 from test_serve import running as running
 
-COMMIT = "c8d48c08dada0191c6b362820f055cfb49c99426"  # the commit d1-Omni-2B is checked at (verified.py)
+COMMIT = "a0b7ef8eb06a45718a171cf08ac774a5d34432b8"  # the commit d1-Omni-2B is checked at (verified.py)
 
 
 def test_an_answer_names_the_build_repository_and_commit_it_came_from(
@@ -47,7 +47,7 @@ def test_an_answer_names_the_build_repository_and_commit_it_came_from(
     other.mkdir(parents=True)
     (other / "config.json").write_text("{}")
     unchecked = describe(f"LiquidAI/d1-Omni-2B@{'9' * 40}", ModelDir.open(other))
-    assert (unchecked["name"], "checked at revision c8d48c08dada" in unchecked["unchecked"]) == (None, True)
+    assert (unchecked["name"], f"checked at revision {COMMIT[:12]}" in unchecked["unchecked"]) == (None, True)
     gguf = tmp_path / "mine.gguf"
     gguf.write_bytes(b"GGUF" + bytes(range(256)))
     build = builds.Build("org/mine-GGUF", "a" * 40, "mine.gguf", "0" * 64, "", "org/mine", "c" * 40, "lfm3")

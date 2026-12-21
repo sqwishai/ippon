@@ -97,7 +97,7 @@ def test_a_starter_request_linted_decided_on_states_and_evaluated_from_the_comma
     assert "accuracy" in report
     assert "remove: expected (rows) by answered (columns)" in report
     assert toys[-2:] == [
-        "LiquidAI/d1-2B@10e7671d44e4b37700020b1eed3f594c5f2af0b4",
+        "LiquidAI/d1-2B@8d1a2371d74692795ed438fef5c425f2978c80f0",
         "vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e",
     ]  # one after the other
     results = [json.loads(line) for line in (tmp_path / "labelled.results.jsonl").read_text().splitlines()]
