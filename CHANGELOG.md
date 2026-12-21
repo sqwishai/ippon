@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.1 (21 December 2026)
+
 - **Images and videos read faster** - the vision tower of Clef-Flash 9B, the d3 models, elephant-1, joey-1,
   H2O-Lightning-4B, Torchcast Decision 4B and pplx-decider turns its positions in one kernel, with the same bits as
   before. On d3.1-nano (M5 Pro) the tower reads a 1024 x 768 image 9% faster and a 4-second 720p video 11% faster.
