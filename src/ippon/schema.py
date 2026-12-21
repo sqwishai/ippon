@@ -642,7 +642,13 @@ def _choice_criteria(qid: str, criteria: object) -> tuple[tuple[str, Any], ...]:
 
 
 def _score_criteria(qid: str, criteria: object) -> tuple[tuple[str, Any], ...]:
-    """A score's levels, lowest first: each any JSON value but null (text usually), as a choice's descriptions."""
+    """A score's levels, lowest first: each any JSON value but null (text usually), as a choice's descriptions. An
+    object keyed by level numbers gives them in the order of those numbers, as GLiDE's and Torchcast's code read it."""
+    if isinstance(criteria, Mapping):
+        try:
+            criteria = [criteria[key] for key in sorted(criteria, key=float)]
+        except ValueError:
+            raise InvalidRequest(f"{qid}: a score's levels given as an object are keyed by level numbers") from None
     if not isinstance(criteria, list) or any(level is None for level in criteria):
         raise InvalidRequest(f'{qid}: a score needs criteria: ["lowest level", ..., "highest level"]')
     if len(criteria) < MIN_SCORE_LEVELS:

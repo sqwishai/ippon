@@ -37,7 +37,8 @@ def part(n: int) -> dict[str, Any]:
 
 def test_each_question_type_is_parsed_in_the_callers_order() -> None:
     """Questions keep the caller's order and criteria; a choice's criteria may be a list of labels, and instructions,
-    descriptions and a score's levels any JSON value; the state may be missing, an object or a list."""
+    descriptions and a score's levels any JSON value, its levels an object keyed by level numbers; the state may be
+    missing, an object or a list."""
     request = parse_request(
         body(
             urgent={
@@ -54,10 +55,11 @@ def test_each_question_type_is_parsed_in_the_callers_order() -> None:
                 "criteria": {"a": {"means": "first"}, "b": None},
             },
             levels={"type": "score", "criteria": ["Can wait", {"level": "today", "note": "hours"}, "Now"]},
+            keyed={"type": "score", "criteria": {"10": "high", "2": "mid", "1": "low"}},
         )
     )
-    urgent, team, mood, listed, valued, levels = request.questions
-    assert [q.id for q in request.questions] == ["urgent", "team", "mood", "listed", "valued", "levels"]
+    urgent, team, mood, listed, valued, levels, keyed = request.questions
+    assert [q.id for q in request.questions] == ["urgent", "team", "mood", "listed", "valued", "levels", "keyed"]
     assert urgent.options == ("true", "false")
     assert urgent.criteria == (("false", "It can wait"), ("true", None))
     assert team.options == ("billing", "sales")
@@ -71,6 +73,7 @@ def test_each_question_type_is_parsed_in_the_callers_order() -> None:
     assert valued.description("a") == {"means": "first"}
     assert levels.options == ("0", "1", "2")
     assert levels.description("1") == {"level": "today", "note": "hours"}
+    assert keyed.criteria == (("0", "low"), ("1", "mid"), ("2", "high"))
     q = {"q": {"type": "noul"}}
     assert parse_request({"questions": q}).state is None
     assert parse_request({"state": {"a": 1}, "questions": q}).state == {"a": 1}
@@ -103,7 +106,7 @@ def test_each_question_type_is_parsed_in_the_callers_order() -> None:
         ({"questions": {"q": {"type": "choice", "criteria": ["a", "a"]}}}, "distinct"),
         ({"questions": {"q": {"type": "choice", "criteria": {"": "empty"}}}}, "non-empty"),
         ({"questions": {"q": {"type": "score", "criteria": ["only one"]}}}, "2 levels or more"),
-        ({"questions": {"q": {"type": "score", "criteria": {"low": "l"}}}}, "needs criteria"),
+        ({"questions": {"q": {"type": "score", "criteria": {"low": "l"}}}}, "keyed by level numbers"),
         ({"questions": {"q": {"type": "score", "criteria": ["low", None]}}}, "needs criteria"),
         ({"questions": {"q": {"type": "text", "criteria": ["a", "b"]}}}, "a text question takes no criteria"),
         ({"questions": {"q": {"type": "noul", "multiple": True}}}, '"multiple" belongs to a choice'),
