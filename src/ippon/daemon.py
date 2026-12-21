@@ -727,13 +727,16 @@ def answering(
 ) -> tuple[Client, ServedModel | None]:
     """A client of the server that answers for `model` as `wanted` asks (its precision and load options), and the
     model it answers with: the server at `url` when one is given, else the shared one (`ensure`); None for the model
-    when none is named. ModelNotFound when the server doesn't answer for it so (`match`)."""
-    if url:
-        client = Client(url, key)
-    else:
-        server, _ = ensure(wanted, key, timeout)
-        client = Client(server.url, key)
-    return client, None if model is None else match(client.models(), model, wanted.precision, wanted.reads)
+    when none is named. ModelNotFound when the server doesn't answer for it so (`match`). The caller closes the
+    client."""
+    client = Client(url or ensure(wanted, key, timeout)[0].url, key)
+    if model is None:
+        return client, None
+    try:
+        return client, match(client.models(), model, wanted.precision, wanted.reads)
+    except BaseException:
+        client.close()
+        raise
 
 
 def start(wanted: Wanted, key: str | None, timeout: float | None) -> Server:

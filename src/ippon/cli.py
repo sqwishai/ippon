@@ -541,9 +541,10 @@ def _run(args: argparse.Namespace) -> int:
     if args.server is not None:
         parse_request(body)
         client, name = _server_client(args)
-        start = time.perf_counter()
-        answer = client.decide({**body, "model": name})
-        ms = (time.perf_counter() - start) * 1000
+        with client:
+            start = time.perf_counter()
+            answer = client.decide({**body, "model": name})
+            ms = (time.perf_counter() - start) * 1000
     else:
         quantization.get(args.precision)  # the command's own options first, then its request
         parse_request(body)  # a request that can't be answered costs no download and no load
@@ -668,7 +669,9 @@ def _states(args: argparse.Namespace, body: Any) -> int:
 
     # the server is found or started, or the model loaded, before the count starts: its rate is the answering's
     if bodies and args.server is not None:
-        errors = write(asked(*_server_client(args)))
+        client, name = _server_client(args)
+        with client:
+            errors = write(asked(client, name))
     elif bodies:
         from .batches import answer_all
 
@@ -1673,6 +1676,7 @@ def _agent(args: argparse.Namespace) -> int:
     wanted = _wanted(args, [args.named], offline=True)
     wanted = replace(wanted, options=(*wanted.options, *server))
     client, model = daemon.answering(args.named, wanted, key, args.start_timeout)
+    client.close()  # the agent's own MCP server asks it: this one's connection would hold a server thread meanwhile
     assert model is not None
     # what `ippon mcp` takes too, should it start the server again
     options = forward_options(args, skip=AGENT_OWN)

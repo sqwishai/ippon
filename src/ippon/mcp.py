@@ -396,23 +396,24 @@ class Session:
         # never whatever the shared server happens to run: model_not_found when it runs another
         asked = model or (self.wanted.models[0] if self.wanted.models else None)
         client, served = daemon.answering(asked, self._server(asked), self.key, self.start_timeout, self.url)
-        if served is not None:
-            body["model"] = served.id
-        if states is None:
-            return client.decide(body)
-        # what every state shares is said once, so hundreds of states don't repeat it to the agent
-        results: list[dict[str, Any]] = []
-        usage: dict[str, int] = {}
-        diagnostics = None
-        for got in client.decide_all({**body, "state": state} for state in states):
-            if isinstance(got, DecisionError):
-                results.append(got.to_json())
-                continue
-            for key, value in got.get("usage", {}).items():
-                usage[key] = usage.get(key, 0) + value
-            diagnostics = diagnostics or got.get("diagnostics")
-            results.append({k: v for k, v in got.items() if k not in ("usage", "diagnostics")})
-        return {"results": results, "usage": usage, "diagnostics": diagnostics}
+        with client:  # its connection closed when answered: a server thread waits on an open one
+            if served is not None:
+                body["model"] = served.id
+            if states is None:
+                return client.decide(body)
+            # what every state shares is said once, so hundreds of states don't repeat it to the agent
+            results: list[dict[str, Any]] = []
+            usage: dict[str, int] = {}
+            diagnostics = None
+            for got in client.decide_all({**body, "state": state} for state in states):
+                if isinstance(got, DecisionError):
+                    results.append(got.to_json())
+                    continue
+                for key, value in got.get("usage", {}).items():
+                    usage[key] = usage.get(key, 0) + value
+                diagnostics = diagnostics or got.get("diagnostics")
+                results.append({k: v for k, v in got.items() if k not in ("usage", "diagnostics")})
+            return {"results": results, "usage": usage, "diagnostics": diagnostics}
 
     def list_models(self, arguments: dict[str, Any]) -> dict[str, Any]:
         server: dict[str, Any] | None = None
