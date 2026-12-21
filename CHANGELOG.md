@@ -11,6 +11,8 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **`--window` works for the Strands deciders** - it stopped with "its creator's code sets no window". Strands
+  validates 32,768 tokens and serves up to 131,072 with `--max-length`, and ippon's `--window` is that setting.
 - **pplx-decider flash v1.3 is on Perplexity's newest revision** - it changes only tokenizer.json, whose split
   Perplexity's own code replaces, so its prompts and answers are the same. Its reference now holds Hindi, Thai and
   decomposed accents too, and ippon writes them token for token as Perplexity's code does.

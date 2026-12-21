@@ -192,6 +192,9 @@ def test_limits_and_validation(tmp_path: Path) -> None:
     decider = Decider.load(tmp_path, precision="fp32", pin_memory=False, keep_awake=None)
     with pytest.raises(ContextTooLong, match="exceeds the limit of 128 tokens"):
         decider.decide("hello " * 200, {"q": {"type": "noul", "instructions": "Too long?"}})
+    with pytest.warns(UserWarning, match="past its creator's 128"):  # the creator's --max-length, as ippon's window
+        wide = Decider.load(tmp_path, precision="fp32", pin_memory=False, keep_awake=None, window=512)
+    assert 0 <= wide.decide("hello " * 200, {"q": {"type": "noul", "instructions": "Too long?"}})["q"].p_yes <= 1
     with pytest.raises(InvalidRequest, match="choice takes 2 to 255 options"):
         decider.decide("x", {"q": {"type": "choice", "instructions": "Only one?", "criteria": ["only"]}})
     with pytest.raises(InvalidRequest, match="at most 10"):

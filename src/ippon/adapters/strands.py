@@ -182,7 +182,7 @@ class StrandsReadout:
 class StrandsFormat(FormatBase):
     tokenizer: Tokenizer
     readout: StrandsReadout
-    max_length: int
+    window: int | None  # max_length_validated: a prompt's tokens at most (`Decider.load(window=)` sets another)
 
     def most_options(self, kind: QuestionType) -> int | None:
         return MAX_SCORE_LEVELS if kind == "score" else MAX_CODES
@@ -193,10 +193,10 @@ class StrandsFormat(FormatBase):
         for q in request.questions:
             q_ids = question_tokens(self.tokenizer, q, self.readout.codes)
             total = len(s_ids) + len(q_ids)
-            if total > self.max_length:
+            if self.window is not None and total > self.window:
                 raise ContextTooLong(
                     f"{q.id}: prompt of {total} tokens ({len(s_ids)} state + {len(q_ids)} question) "
-                    f"exceeds the limit of {self.max_length} tokens"
+                    f"exceeds the limit of {self.window} tokens"
                 )
             ids = s_ids + q_ids
             prompts.append(Prompt(ids, (Readout(q.id, len(ids) - 1),), (len(s_ids),)))
