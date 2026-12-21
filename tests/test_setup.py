@@ -201,6 +201,36 @@ def test_every_session_comes_out_as_it_went_in(home: Path, tmp_path: Path, monke
     assert "mcp remove ippon" in (tmp_path / "calls").read_text()
 
 
+def test_agent_settings_are_kept_where_and_as_the_agent_keeps_them(
+    home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Hermes's skill goes under HERMES_HOME where it is set, as its config.yaml does; a config whose MCP servers
+    are null takes ippon's; and remove takes out ippon's skill and extension linked by an earlier installation (an
+    upgrade's new environment), never a link of the user's own."""
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes"))
+    agents.add_everywhere("hermes", "kettei-core", [])
+    assert (tmp_path / "hermes" / "skills" / "ippon" / "SKILL.md").is_file()
+    assert not (home / ".hermes" / "skills").exists()
+    pi = home / ".pi" / "agent" / "mcp.json"
+    pi.parent.mkdir(parents=True)
+    pi.write_text('{"mcpServers": null}')
+    agents.add_everywhere("pi", "kettei-core", [])
+    assert set(json.loads(pi.read_text())["mcpServers"]) == {"ippon"}
+    earlier = tmp_path / "old-env" / "site-packages" / "ippon"
+    for link, target in (
+        (home / ".pi" / "agent" / "skills" / "ippon", earlier / "skills" / "ippon"),
+        (home / ".pi" / "agent" / "extensions" / "ippon.ts", earlier / "pi" / "ippon.ts"),
+    ):
+        link.unlink()
+        link.symlink_to(target)
+    mine = home / ".claude" / "skills" / "ippon"
+    mine.parent.mkdir(parents=True)
+    mine.symlink_to(tmp_path / "my-skill")
+    assert agents.remove_everywhere("pi") == "ippon's MCP server, skill and extension taken out"
+    assert agents.remove_everywhere("claude") == "ippon's MCP server taken out"
+    assert mine.is_symlink()
+
+
 def test_left_and_right_turn_a_model_through_its_precisions(monkeypatch: pytest.MonkeyPatch) -> None:
     """A full-precision build turns through full, 8, 6 and 4 bits and stops at either end, its memory falling with
     the bits and a tag on how far its answers move, a warning from 6 bits down; a published quantized build has only

@@ -176,12 +176,15 @@ def _hermes(mcp: list[str], args: Sequence[str], env: Mapping[str, str], folder:
     return Plan(["hermes", "chat", "--skills", "ippon", *args])
 
 
+def _hermes_home() -> Path:
+    """Hermes's own folder, where its config.yaml and skills are: HERMES_HOME, else ~/.hermes."""
+    return Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes").expanduser()
+
+
 def _hermes_server() -> list[str] | None:
-    """The command of ippon's MCP server in Hermes's config.yaml (under HERMES_HOME, else ~/.hermes), read as Hermes
-    keeps it; None where it has none."""
-    home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes").expanduser()
+    """The command of ippon's MCP server in Hermes's config.yaml, read as Hermes keeps it; None where it has none."""
     try:
-        settings = yaml.safe_load((home / "config.yaml").read_text(encoding="utf-8"))
+        settings = yaml.safe_load((_hermes_home() / "config.yaml").read_text(encoding="utf-8"))
     except (FileNotFoundError, yaml.YAMLError):
         return None
     servers = settings.get("mcp_servers") if isinstance(settings, dict) else None
@@ -226,9 +229,10 @@ class Kind:
     """An agent ippon works with: its name, how to install it, how it gets the decision model for one session
     (`session`, the plan `ippon AGENT` runs it with), and how it gets it in every session (`add_everywhere`): ippon's
     MCP server added by the agent's own `commands`, or written into its `config` file, ippon's skill linked into
-    `skills`, a folder under HOME (None: it gets ippon's guidance as the MCP server's instructions), and Pi's
-    extension linked into `extensions`. An agent that takes MCP servers only from its settings (Hermes) has `current`,
-    the command of ippon's MCP server there, so `ippon AGENT` adds the session's first (`ensure_everywhere`)."""
+    `skills`, a folder under its `home` (None: it gets ippon's guidance as the MCP server's instructions), and Pi's
+    extension linked into `extensions`, under HOME. An agent that takes MCP servers only from its settings (Hermes)
+    has `current`, the command of ippon's MCP server there, so `ippon AGENT` adds the session's first
+    (`ensure_everywhere`)."""
 
     name: str
     install: str
@@ -238,6 +242,7 @@ class Kind:
     skills: str | None = None
     extensions: str | None = None
     current: Callable[[], list[str] | None] | None = None
+    home: Callable[[], Path] = Path.home
 
 
 def _mcp_commands(agent: Agent, *scope: str) -> Commands:
@@ -281,8 +286,9 @@ KINDS: dict[Agent, Kind] = {
         commands=Commands(
             _hermes_add, ["hermes", "mcp", "remove", "ippon"], lambda: _hermes_server() is not None, answer="y\n"
         ),
-        skills=".hermes/skills",
+        skills="skills",
         current=_hermes_server,
+        home=_hermes_home,
     ),
 }
 
@@ -328,7 +334,10 @@ def add_everywhere(agent: Agent, model: str, options: Sequence[str]) -> list[str
     if kind.config is not None:
         path = Path.home() / kind.config.path
         config = _read_json(path)
-        config.setdefault(kind.config.key, {})["ippon"] = kind.config.server(mcp)
+        servers = config.get(kind.config.key) or {}  # null as none
+        if not isinstance(servers, dict):
+            raise ValueError(f"{path}'s {kind.config.key!r} isn't a JSON object, so ippon leaves it alone")
+        config[kind.config.key] = {**servers, "ippon": kind.config.server(mcp)}
         _write_json(path, config)
         added = [f"ippon's MCP server in ~/{kind.config.path}"]
     else:
@@ -337,8 +346,8 @@ def add_everywhere(agent: Agent, model: str, options: Sequence[str]) -> list[str
         _run(kind.commands.add(mcp), must=True, answer=kind.commands.answer)
         added = [f"ippon's MCP server ({agent} mcp list)"]
     if kind.skills is not None:
-        _link(Path.home() / kind.skills / "ippon", _skill_folder())
-        added.append(f"ippon's skill in ~/{kind.skills}")
+        _link(kind.home() / kind.skills / "ippon", _skill_folder())
+        added.append(f"ippon's skill in {_shown(kind.home() / kind.skills)}")
     if kind.extensions is not None:
         _link(Path.home() / kind.extensions / "ippon.ts", _pi_extension())
         added.append(f"ippon's extension in ~/{kind.extensions}")
@@ -355,7 +364,7 @@ def remove_everywhere(agent: Agent) -> str | None:
         server = kind.config is not None and _remove_from_config(kind.config)
     else:  # an agent's `mcp remove` succeeds for a server it doesn't have (Codex 0.154, Hermes): only one it has goes
         server = commands.present() and _run(commands.remove, answer=commands.answer)
-    skill = kind.skills is not None and _unlink(Path.home() / kind.skills / "ippon", _skill_folder())
+    skill = kind.skills is not None and _unlink(kind.home() / kind.skills / "ippon", _skill_folder())
     extension = kind.extensions is not None and _unlink(Path.home() / kind.extensions / "ippon.ts", _pi_extension())
     parts = [part for part, done in (("MCP server", server), ("skill", skill), ("extension", extension)) if done]
     gone = " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 2 else parts)
@@ -372,7 +381,7 @@ def ensure_everywhere(agent: Agent, model: str, options: Sequence[str]) -> list[
     kind = KINDS[agent]
     if kind.current is None:
         return []
-    skill = kind.skills is None or (Path.home() / kind.skills / "ippon").exists()
+    skill = kind.skills is None or (kind.home() / kind.skills / "ippon").exists()
     if skill and kind.current() == mcp_command(model, options):
         return []
     return add_everywhere(agent, model, options)
@@ -384,7 +393,8 @@ def _remove_from_config(config: Config) -> bool:
     if not path.exists():
         return False
     data = _read_json(path)
-    if data.get(config.key, {}).pop("ippon", None) is None:
+    servers = data.get(config.key)
+    if not isinstance(servers, dict) or servers.pop("ippon", None) is None:
         return False
     _write_json(path, data)
     return True
@@ -424,11 +434,17 @@ def _link(link: Path, target: Path) -> None:
 
 
 def _unlink(link: Path, target: Path) -> bool:
-    """Whether `link` pointed at ippon's `target` (and is now gone); a file of the user's own is left alone."""
-    if link.is_symlink() and Path(os.readlink(link)) == target:
+    """Whether `link` pointed at ippon's `target`, of this installation or another (its last three parts: an
+    upgrade's new environment, or one since removed), and is now gone; a file of the user's own is left alone."""
+    if link.is_symlink() and Path(os.readlink(link)).parts[-3:] == target.parts[-3:]:
         link.unlink()
         return True
     return False
+
+
+def _shown(path: Path) -> str:
+    """`path` as a person writes it: under HOME as ~/..."""
+    return f"~/{path.relative_to(Path.home())}" if path.is_relative_to(Path.home()) else str(path)
 
 
 # how long an agent's own command (`claude mcp add`, `hermes mcp remove` ...) may take: one asking a question no one
