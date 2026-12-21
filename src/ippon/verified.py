@@ -685,6 +685,7 @@ MODELS = (
                 ),
                 name="nemotron:nvfp4",
                 reference="nemotron/decision-8b.json.gz",
+                layouts=(("state_sees_no_questions", "nemotron/decision-8b-throughput.json.gz"),),
                 distance=0.192,
             ),
         ),
