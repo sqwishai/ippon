@@ -53,8 +53,9 @@ class Acme(AdapterBase):                      # the defaults of the optional mem
   merge. `adapters/kev.py` does all of this.
 - For the files, the Hub download patterns are restricted to `.safetensors`, `.json`, `.txt`, `.model`, `.jinja` and
   `.md` assets and `LICENSE` (`hub.ALLOWED`). ippon never imports Python files from the model repository. If the adapter
-  needs a pickle, it names the pickle exactly in its `read_safely`, and `ptfile` reads it without running anything from
-  it (`adapters/kev.py`).
+  needs another file, it names the file exactly in its `read_safely` and reads it without running anything from it.
+  `ptfile` reads a pickle this way (`adapters/kev.py`), and NumPy without pickles reads an `.npz` file
+  (`adapters/h2o.py`).
 - If the model has GGUF builds for llama.cpp, the adapter declares in `gguf_rules` how their tensors map to the
   creator's names. These rules are `gguf.names.Reads`, built from the architecture tables in `gguf/names.py`. The
   adapter also checks the metadata of each build against the creator's configuration in `gguf_check`

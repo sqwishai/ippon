@@ -469,10 +469,10 @@ MODELS = (
         place=9,
         builds=(
             Build(
-                "h2oai/h2o-lightning-4b@4ab7b8d60408495cb2a8c14a9454a1ac30d8c12f",
+                "h2oai/h2o-lightning-4b@16910602afefc1ac381cc2a2e6f4fd51856b8ac4",
                 Size(9.3, "bf16"),
                 "verified",
-                "0.0030, bound 0.019. Images 0.0097, bound 0.079 (one way 0.0035, bound 0.030)",
+                "0.0022, bound 0.014. Images 0.0049, bound 0.038. Mode jevbench 0.0032, bound 0.019",
                 name="h2o:bf16",
                 reference="h2o/h2o-lightning-4b.json.gz",
                 media=(("images", "verified"),),

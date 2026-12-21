@@ -144,7 +144,7 @@ class ModernBert(Encoder):
         next norm (`ops.add_norm`)."""
         eps = self.config.eps
         x = self.ops.norm(rows(self.embed, ids), self.embed_norm, eps, "layer")
-        x, pending, _ = self._layers(x, None, r, keep, (eps,))
+        x, pending, _, _ = self._layers(x, None, r, keep, (eps,))
         if pending is None:  # the last layer read no row
             return x
         return self.ops.add_norm(x, pending, self.final_norm, eps, "layer")[1]

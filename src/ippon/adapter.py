@@ -31,8 +31,9 @@ Optional members, for what only some models have, each with its default on `Adap
 built-in adapters do, so a new member never breaks an adapter written before it):
 
 - `generic` (True for a fallback that matches whole families, tried after the specific adapters);
-- `read_safely` (pickles it names exactly among its `files`, which only ptfile reads: fetched with the first, small
-  download, so `matches` can read them; every other pickle is never downloaded);
+- `read_safely` (files past safetensors, JSON and text it names exactly among its `files`, each read without running
+  anything from it: a pickle by ptfile, an .npz by NumPy without pickles; fetched with the first, small download, so
+  `matches` can read them; every other such file is never downloaded);
 - `validate(model)` (refuses a model it matched but can't run, before anything else is downloaded);
 - `base(model)` (a LoRA adapter's base model, (repo, revision): ippon downloads its BASE_FILES at that revision
   before checking the model fits, so the base's size counts, and hands it to `load` as `ctx.base`, where
@@ -121,10 +122,13 @@ class LoadContext:
             **options,
         )
 
-    def tokenizer(self, model: ModelDir, file: str = "tokenizer.json") -> Tokenizer:
-        """The model's tokenizer.json as transformers loads it with its tokenizer_config.json; for a BERT-family
-        checkpoint with only a WordPiece vocab.txt, the fast tokenizer transformers converts it to."""
-        config = model.json("tokenizer_config.json") if model.has("tokenizer_config.json") else {}
+    def tokenizer(
+        self, model: ModelDir, file: str = "tokenizer.json", settings: str = "tokenizer_config.json"
+    ) -> Tokenizer:
+        """The model's tokenizer.json as transformers loads it with its tokenizer_config.json (`file` and `settings`
+        for a checkpoint that serves another, H2O-Lightning's tokenizer/); for a BERT-family checkpoint with only a
+        WordPiece vocab.txt, the fast tokenizer transformers converts it to."""
+        config = model.json(settings) if model.has(settings) else {}
         if not model.has(file) and file == "tokenizer.json" and model.has("vocab.txt"):
             return Tokenizer.from_wordpiece(model.file("vocab.txt"), config)
         return Tokenizer.from_file(model.file(file), config)
@@ -241,6 +245,15 @@ class Format(Protocol):
         creator's server returns."""
         ...
 
+    def again(self, rendering: Rendering, read: Mapping[str, Sequence[float]]) -> Request | None:
+        """A request to read before this one's answers are final, from each question's scores as `answer` takes
+        them: its questions asked again under `rounds.again_id`. None for none."""
+        ...
+
+    def merge(self, question: Question, first: Sequence[float], second: Sequence[float]) -> Sequence[float]:
+        """A question's scores from its first read and the one `again` asked for, as `answer` takes them."""
+        ...
+
     def typed_answer(self, rendering: Rendering, question: Question, scores: mx.array) -> dict[str, Any]:
         """A typed question's answer in its creator's shape (`FormatBase.typed_answer`)."""
         ...
@@ -320,6 +333,13 @@ class FormatBase:
     def answer(self, question: Question, scores: Any) -> tuple[tuple[float, ...], dict[str, Any]]:
         probabilities = tuple(float(p) for p in scores)
         return probabilities, Answer(question, probabilities).to_systemone()
+
+    def again(self, rendering: Rendering, read: Mapping[str, Sequence[float]]) -> Request | None:
+        """None: by default every question is read once."""
+        return None
+
+    def merge(self, question: Question, first: Sequence[float], second: Sequence[float]) -> Sequence[float]:
+        raise NotImplementedError(f"{type(self).__name__} reads no question again")
 
     def typed_answer(self, rendering: Rendering, question: Question, scores: mx.array) -> dict[str, Any]:
         """A typed question's answer in its creator's shape, from what `scores` gave for it, with its rendering (a

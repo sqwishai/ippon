@@ -1,6 +1,7 @@
 """H2O-Lightning-4B (H2O.ai, Apache-2.0): a Qwen3.5-4B decision model answering each question with the label of an
 option, read as the checkpoint's own server reads it (h2o_lightning_shim.py with serve_config.json), checked token for
-token against it:
+token against it. A build from v2.0 on (serve_config.json's prompt.contract "cygnet") is read by
+adapters/h2o_cygnet.py; the builds before it, the GGUF build among them, as follows:
 
 - every question is its own prompt: Qwen's chat template around serve_config.json's system prompt and the user turn
   "record: <state>\\nquestion: <instructions>\\noptions:\\nA) <key>: <text>\\n...", the assistant's turn opened with
@@ -60,6 +61,8 @@ from ..readout import answer_tokens, last_label_probabilities
 from ..schema import Question, QuestionType, Request, as_text, systemone_answer
 from ..tokenizer import Tokenizer
 from . import h2o_select
+from .h2o_cygnet import MODES, H2OCygnet
+from .h2o_head import LAYERS, Head
 from .qwen import MIN_PIXELS, VISION, QwenImageFormat, chat
 
 MODEL = "h2oai/h2o-lightning-4b"
@@ -331,11 +334,16 @@ class H2OLightning(AdapterBase):
     api = API_VERSION
     name = "h2oai/h2o-lightning"
     gguf_rules = Reads(gguf_tensors, qwen3vl_media_rules)
+    read_safely = ("calhead_4b_yfr.npz",)  # the calibration head's weights, which NumPy reads without pickles
     files = (
         "config.json",
         "serve_config.json",
         "tokenizer.json",
         "tokenizer_config.json",
+        "tokenizer/tokenizer.json",
+        "tokenizer/tokenizer_config.json",
+        "calhead_4b_yfr.json",
+        "calhead_4b_yfr.npz",
         "preprocessor_config.json",
         "model*.safetensors",
         "model.safetensors.index.json",
@@ -364,6 +372,8 @@ class H2OLightning(AdapterBase):
     def load(self, model: ModelDir, ctx: LoadContext) -> Loaded:
         config = model.json("serve_config.json")
         prompt = config["prompt"]
+        if prompt.get("contract") == "cygnet":
+            return self.load_cygnet(model, ctx, config)
         if (prompt.get("layout"), prompt.get("chat_template"), prompt.get("enable_thinking")) != ("plain", True, False):
             raise UnsupportedModel(f"{model.path}: expected the plain layout in the chat template, thinking off")
         # a GGUF build one-way, as its card says llama.cpp reads it and its metadata declares (`gguf_check`)
@@ -417,6 +427,77 @@ class H2OLightning(AdapterBase):
                 "temperature": fmt.temperatures,
                 "noul_floor": fmt.noul_floor,
                 "labels": len(labels),
+                "images": fmt.images_detail(),
+            },
+        )
+
+    def load_cygnet(self, model: ModelDir, ctx: LoadContext, config: dict[str, Any]) -> Loaded:
+        """A build of v2.0 or later (adapters/h2o_cygnet.py), read two ways in ippon.json's `mode`."""
+        prompt = config["prompt"]
+        if (prompt.get("chat_template"), prompt.get("enable_thinking"), prompt.get("prefill"), prompt.get("trim")) != (
+            True,
+            False,
+            "",
+            True,
+        ):
+            raise UnsupportedModel(f"{model.path}: expected the trimmed chat template, thinking off, no prefill")
+        if model.source.kind == "gguf" or config.get("attention_mode") != "bidirectional":
+            raise UnsupportedModel(f"{model.path}: this cygnet build is read one way, which ippon reads two ways only")
+        name = MODES.get(str(model.settings().get("mode", "aa")))
+        if name is None:
+            raise UnsupportedModel(f"{model.path}: mode is one of {', '.join(MODES)}")
+        weights = ctx.weights(model)
+        backbone = ctx.backbone(qwen35, model, weights=weights, causal=False)
+        tokenizer = ctx.tokenizer(model, "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json")
+        head = None
+        which = (config.get("calibrator") or {}).get(name)
+        if which is not None:
+            pin = (config.get("calibrators") or {}).get(which) or {}
+            if which != "residual" or "file" not in pin:
+                raise UnsupportedModel(f"{model.path}: calibrator {which!r}, where ippon reads the residual head")
+            head = Head.load(model.file(pin["file"]), pin.get("md5"))
+            if head.width != len(LAYERS) * backbone.hidden_size:
+                raise UnsupportedModel(f"{model.path}: a calibration head {head.width} values wide")
+            backbone.taps = LAYERS
+        image = config.get("image") or {}
+        images = again = None
+        if image:  # the server reads images only when serve_config.json has an image block
+            images = QwenImages.attach(
+                vision_named(model),
+                ctx,
+                backbone,
+                weights,
+                tokenizer,
+                exif=True,
+                pixels=(MIN_PIXELS, int(image["max_pixels"])),
+                matte=WHITE,
+            )
+            budget = int(image.get("reread_budget") or 0)
+            if images is not None and budget:
+                again = replace(images, config=images.config.pixels(MIN_PIXELS, budget))
+        try:
+            fmt = H2OCygnet.of(
+                tokenizer,
+                model.json("tokenizer/tokenizer_config.json"),
+                config,
+                name,
+                backbone.hidden_size,
+                output=backbone.output_matrix,
+                head=head,
+                images=images,
+                again_images=again,
+            )
+        except UnsupportedModel as e:
+            raise UnsupportedModel(f"{model.path}: {e}") from e
+        return Loaded(
+            backbone,
+            fmt,
+            {
+                "mode": name,
+                "attention_mode": "bidirectional",
+                "calibration": "Y_FR head" if head is not None else "temperature",
+                "noul_floor": fmt.mode.noul_floor,
+                "labels": len(fmt.labels),
                 "images": fmt.images_detail(),
             },
         )

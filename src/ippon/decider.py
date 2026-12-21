@@ -25,7 +25,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import mlx.core as mx
 
@@ -70,7 +70,7 @@ from .quantization import NAMES, PRECISIONS, listing
 from .quantization import get as get_precision
 from .questions import Builder, request_body, with_media
 from .residency import KeepAwake, pin
-from .rounds import SEPARATOR, answered, first_round
+from .rounds import SEPARATOR, answered, first_round, read_again
 from .runtime import phase, read_requests
 from .schema import MEDIA_FIELDS, Answer, Request, Result, as_text, check_anchors, parse_request
 from .tokenizer import Tokenizer, literal, placeholder
@@ -715,8 +715,16 @@ class Decider:
 
     def _answer_rounds(self, renderings: Sequence[Rendering]) -> list[Result]:
         """The answers, a request whose wide choices were asked in groups finished with their final rounds
-        (rounds.answered)."""
-        return answered(renderings, self._read, self.render, self.format.wide, self.format.answer)
+        (rounds.answered), and one whose format reads some questions again finished with that second read, all
+        such requests' second reads read together (`Format.again`, rounds.read_again)."""
+        results = answered(renderings, self._read, self.render, self.format.wide, self.format.answer)
+        asked = [self.format.again(r, done.read) for r, done in zip(renderings, results, strict=True)]
+        waiting = [i for i, a in enumerate(asked) if a is not None]
+        seconds = self._read([self.render(again) for again in asked if again is not None]) if waiting else []
+        for i, second in zip(waiting, seconds, strict=True):
+            request = renderings[i].request
+            results[i] = read_again(request, results[i], second, self.format.merge, self.format.answer)
+        return [replace(r, read={}) for r in results]  # the scores served their rounds: a kept answer holds none
 
     def _read(self, renderings: Sequence[Rendering]) -> list[Result]:
         """The answers to `renderings`, read with their media (`Format.encode_media`) as runtime.read_requests reads
@@ -746,6 +754,7 @@ class Decider:
         request = rendering.request
         answers: dict[str, Answer] = {}
         shaped: dict[str, dict[str, Any]] = {}
+        read: dict[str, tuple[float, ...]] = {}
         for question in request.questions:
             if question.id not in scores:
                 raise RuntimeError(f"{self.adapter}: no scores for question {question.id!r}")
@@ -753,9 +762,8 @@ class Decider:
                 shaped[question.id] = self.format.typed_answer(rendering, question, scores[question.id])
                 answers[question.id] = Answer(question, (), shaped[question.id])
                 continue
-            probabilities, shaped[question.id] = self.format.answer(
-                question, scores[question.id].astype(mx.float32).tolist()
-            )
+            read[question.id] = tuple(cast(list[float], scores[question.id].astype(mx.float32).tolist()))
+            probabilities, shaped[question.id] = self.format.answer(question, read[question.id])
             answers[question.id] = Answer(question, probabilities)  # checked: one per option, finite, summing to 1
         response: dict[str, Any] = {
             "model": request.model or self.name or None,
@@ -779,7 +787,7 @@ class Decider:
                     )
         if notes:
             response["warnings"] = notes
-        result = Result(answers, response, build=self.details.get("build"))
+        result = Result(answers, response, build=self.details.get("build"), read=read)
         if request.unsure_below is not None:  # asked for: the questions to send on
             response["unsure"] = result.unsure(request.unsure_below)
         phase("answer")

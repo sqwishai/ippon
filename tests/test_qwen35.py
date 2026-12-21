@@ -43,6 +43,34 @@ def test_handing_layers_over_early_changes_nothing(tmp_path: Path, device: str, 
 
 
 @pytest.mark.metal
+@pytest.mark.parametrize("device", ["cpu", pytest.param("gpu", marks=pytest.mark.metal)])
+def test_taps_give_the_residual_entering_their_layers_after_each_read_row(
+    tmp_path: Path, device: str, request: pytest.FixtureRequest
+) -> None:
+    """A backbone's `taps` add to each read row the residual stream entering those layers (what H2O-Lightning's
+    calibration head reads), the final hidden state first and unchanged: against the numpy model's on the CPU; on the
+    GPU the compiled layers' against the eager ones' (an M5's fp32 matmuls round about as TF32 does)."""
+    from dataclasses import replace
+
+    m, config, weights = model(tmp_path, ENDS_IN_DELTANET)
+    ids, rows, h = tokens(17, 3), [16, 4], config["hidden_size"]
+    if device == "gpu":
+        request.getfixturevalue("gpu")
+    plain = np.array(m.prefill(ids, m.new_cache(17), rows))
+    m.taps = (1, 2)
+    tapped = np.array(m.prefill(ids, m.new_cache(17), rows))
+    assert tapped.shape == (2, 3 * h)
+    np.testing.assert_array_equal(tapped[:, :h], plain)
+    if device == "gpu":
+        m.ops = replace(m.ops, compiled=False)
+        eager = np.array(m.prefill(ids, m.new_cache(17), rows))
+        np.testing.assert_allclose(tapped, eager, atol=1e-4 * float(np.abs(eager).max()), rtol=0)
+        return
+    for k, layer in enumerate(m.taps, 1):
+        want = forward(config, weights, ids, entering=layer)[rows]
+        np.testing.assert_allclose(tapped[:, k * h : (k + 1) * h], want, atol=2e-4, rtol=2e-4)
+
+
 @pytest.mark.parametrize("split", [0, 8])
 def test_rows_read_on_the_gpu_match_every_row(tmp_path: Path, split: int, request: pytest.FixtureRequest) -> None:
     """On the GPU, a suffix (MLX's causal attention, its queries aligned with the last keys), a run in the middle

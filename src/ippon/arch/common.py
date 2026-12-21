@@ -632,6 +632,9 @@ class Passes:
     layers: list[dict[str, Any]]
     media: Mapping[int, mx.array] | None = None  # the encoded media a pass's placeholders read (`embed`), while set
     recurrence: Recurrence | None = None  # blocks of layers read more than once a pass (qwen35.load's `recurrence`)
+    # layers (ascending) whose entering residual stream each read row also returns, after its final hidden state:
+    # [final | tap 1 | tap 2 ...] (H2O-Lightning's calibration head reads layers 10, 16, 21 and 26)
+    taps: tuple[int, ...] = ()
     _compiled: tuple[Ops, Compiled | None] | None = None  # the compiled layer, for the ops it was traced with
 
     @property
@@ -727,12 +730,14 @@ class Passes:
         """Final-normed hidden states [sequences, rows, hidden] of the `keep` rows from embeddings `x`, through the
         layers of a pre-norm decoder (`_layer`). Recurrent mixers add their state at the pass's marks to `kept`,
         which goes into the cache once the layers have run. `at`: what the architecture's mixers place the rows by
-        when not the pass's own positions (None: by `r`; a pass with one runs eagerly)."""
-        x, pending, kept = self._layers(x, cache, r, keep, (eps, groups, post), at)
+        when not the pass's own positions (None: by `r`; a pass with one runs eagerly). With `taps`, each read row
+        carries the residual stream entering those layers after its final hidden state."""
+        x, pending, kept, tapped = self._layers(x, cache, r, keep, (eps, groups, post), at)
         remember(cache, r, kept)
         if pending is None:  # the last layer read no row
             return x
-        return self.ops.add_norm(x, pending, final_norm, eps, groups=groups)[1]
+        out = self.ops.add_norm(x, pending, final_norm, eps, groups=groups)[1]
+        return mx.concatenate([out, *tapped], axis=-1) if tapped else out
 
     def _layers(
         self,
@@ -742,12 +747,13 @@ class Passes:
         keep: Read,
         constants: tuple[Any, ...],
         at: Any = None,
-    ) -> tuple[mx.array, mx.array | None, list[Snapshots]]:
+    ) -> tuple[mx.array, mx.array | None, list[Snapshots], list[mx.array]]:
         """Every layer's `_layer` in turn, handing the GPU the pass so far every few (`hand_over`): (the residual,
         the last MLP output not yet added to it, None when the last layer read no row; the recurrent layers' states
-        at the marks). Compiled (see above) with the ops' compile switch on the GPU, when every weight is an array
-        and the rows are placed by the pass itself (`at` None); eagerly otherwise, and for the measuring Ops. With
-        `recurrence`, its blocks of layers are read again as it says."""
+        at the marks; the read rows of the residual entering each of `taps`). Compiled (see above) with the ops'
+        compile switch on the GPU, when every weight is an array and the rows are placed by the pass itself (`at`
+        None); eagerly otherwise, and for the measuring Ops. With `recurrence`, its blocks of layers are read again as
+        it says."""
         ops, last, kinds = self.ops, len(self.layers) - 1, self.layer_kinds
         compiled = self._compiled_layer() if at is None and keep.size and not self._oversized(x, r) else None
         kept: list[Snapshots] = []
@@ -788,10 +794,13 @@ class Passes:
         starts = set(ends.values())
         pending: mx.array | None = None
         entering = x  # the residual entering the current block (`Recurrence`)
+        tapped: list[mx.array] = []
         for i in range(len(self.layers)):
             if i in starts:
                 entering, pending = (x if pending is None else x + pending), None
                 x = entering
+            if i in self.taps and keep.size:
+                tapped.append(keep.take(x if pending is None else x + pending))
             x, pending = step(i, x, pending)
             if i in ends:
                 assert recurrence is not None
@@ -803,7 +812,7 @@ class Passes:
                     entering = recurrence.step(entering, x if pending is None else x + pending)
                 x, pending = entering, None
             hand_over(ops, i, last, x, pending)
-        return x, pending, kept
+        return x, pending, kept, tapped
 
     def _traced(
         self,

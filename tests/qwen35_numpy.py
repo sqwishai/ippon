@@ -49,8 +49,10 @@ def forward(
     positions: np.ndarray | None = None,
     block: int | None = None,
     recurrence: tuple[list[tuple[int, int]], int] | None = None,
+    entering: int | None = None,
 ) -> np.ndarray:
-    """Final-normed hidden states [n, hidden] of one sequence: of `ids`, or of rows `embeds` [n, hidden] (an image's
+    """Final-normed hidden states [n, hidden] of one sequence (with `entering`, the residual stream entering that
+    layer instead): of `ids`, or of rows `embeds` [n, hidden] (an image's
     rows among text's), at positions 0.. or `positions` ([n], or [3, n] multimodal ones). With `block`, block
     attention as transformers' blockwise overlay makes it: a key is seen when it is earlier or in the query's block
     (the first `block` rows, or the rest). With `recurrence` ([(a, b), ...], P), recurrent depth as Fastino's
@@ -136,6 +138,8 @@ def forward(
     starts = dict(blocks)
     i = 0
     while i < len(c["layer_types"]):
+        if i == entering:
+            return np.asarray(x)
         if i not in starts or passes == 1:
             x = layer(i, x)
             i += 1

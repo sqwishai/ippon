@@ -59,7 +59,7 @@ that ippon has not measured counts as noticeable at 6 bits and as a lot below, b
 | `elephant` | noticeable (14.1 points, top answer changed on 0 of 27) | a lot (52.1 points, top answer changed on 2 of 27) |
 | `glide-2b` | noticeable (12.9 points, top answer changed on 0 of 20) | noticeable (20.1 points, top answer changed on 0 of 20) |
 | `glide-9b` | noticeable (10.8 points, top answer changed on 0 of 20) | noticeable (23.4 points, top answer changed on 4 of 20) |
-| `h2o` | noticeable (9.4 points, top answer changed on 1 of 27) | a lot (26.9 points, top answer changed on 3 of 27) |
+| `h2o` | noticeable (10.7 points, top answer changed on 3 of 27) | a lot (31.8 points, top answer changed on 4 of 27) |
 | `jeff` | noticeable (21.4 points, top answer changed on 1 of 18) | a lot (45.1 points, top answer changed on 4 of 18) |
 | `jeff-qwen-4b` | close (7.7 points, top answer changed on 0 of 18) | a lot (77.9 points, top answer changed on 6 of 18) |
 | `joey` | close (6.1 points, top answer changed on 0 of 27) | a lot (28.8 points, top answer changed on 3 of 27) |

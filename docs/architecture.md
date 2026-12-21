@@ -336,7 +336,9 @@ the state. Such a format records each cut in `Rendering.cuts`. The response list
 (`ippon lint request.json --model MODEL --prompt`) shows the text and tokens of each prompt.
 
 Sometimes the creator's code sets a window below what the model reads, such as a server's context or a training
-budget. This window is 40,944 tokens for H2O-Lightning (its server's 40,960-token context less 16 tokens of slack) and 16,384 for Clef-Flash and Torchcast. `window=`
+budget. This window is 131,071 tokens for H2O-Lightning-4B (its server's 131,072-token context less the token it
+reads), 40,944 for its GGUF build (that server's 40,960-token context less 16 tokens of slack) and 16,384 for
+Clef-Flash and Torchcast. `window=`
 (`--window TOKENS`) replaces it. ippon reads prompts past the creator's window whole, but they are unverified, and a
 warning and `details["window"]` say so. The decider refuses a rendered prompt past the window (`context_too_long`), as
 it refuses one past the model's positions. So a format that cuts nothing to fit does not need to check the window.
@@ -391,12 +393,12 @@ probability.
 
 ippon never imports or runs code from a model repository. `hub.py` restricts downloads to weights,
 configuration/tokenizer assets, the model card and its licence (`.safetensors`, `.json`, `.txt`, `.model`, `.jinja`,
-`.md`, `LICENSE`). It also fetches a pickle that an adapter names exactly in its `read_safely`, which only `ptfile.py`
-reads. The GGUF route downloads the files that `verified.py` pins by SHA-256.
+`.md`, `LICENSE`). It also fetches a file that an adapter names exactly in its `read_safely`, which the adapter
+reads without running anything from it (a pickle through `ptfile.py`, an `.npz` file through NumPy without pickles). The GGUF route downloads the files that `verified.py` pins by SHA-256.
 
 What one model needs stays in its adapter, which declares it. The library reads the declarations without naming a
 model. The optional members of an adapter have their defaults on `AdapterBase`, and those of a format have theirs on
-`FormatBase`. These members give the pickles the adapter reads safely (`read_safely`, fetched with the first small
+`FormatBase`. These members give the other files the adapter reads safely (`read_safely`, fetched with the first small
 download). They give how the tensors of its GGUF builds read and check (`gguf_rules`, `gguf_check`, built on the
 architecture tables in `gguf/names.py`). They also give the base of a LoRA, the questions its benchmarks ask and its
 compare arms.

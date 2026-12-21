@@ -3,8 +3,8 @@
 `Decider.load("LiquidAI/d1-2B")` downloads in two steps: the small JSON and text files first, so the adapter
 can be chosen, then the files that adapter lists, from the commit the first step read (`pinned`): a branch that moves
 in between can't mix two commits' files. Only safetensors, JSON and text files are ever downloaded: a model
-repository's code and pickles never reach the disk, but for a pickle an adapter names exactly (its `read_safely`),
-which only ptfile reads, running nothing from it. `repo@revision` pins a commit or tag; HF_HUB_OFFLINE=1 uses the
+repository's code and pickles never reach the disk, but for a file an adapter names exactly (its `read_safely`),
+read without running anything from it. `repo@revision` pins a commit or tag; HF_HUB_OFFLINE=1 uses the
 local cache only.
 
 A model downloaded before loads again without asking the Hub: each complete download is recorded (DOWNLOADS, in the
@@ -34,8 +34,8 @@ from .hashes import verified
 from .names import is_commit, split
 from .storage import cache_dir, locked, read_record, set_aside, unreadable, write_json_atomic
 
-# what ippon downloads: weights as safetensors, small text files, a model card and its licence (and a pickle only when
-# an adapter names it exactly, `registry.read_safely`, which only ptfile reads)
+# what ippon downloads: weights as safetensors, small text files, a model card and its licence (and another file only
+# when an adapter names it exactly, `registry.read_safely`, read without running anything from it)
 ALLOWED = (".safetensors", ".json", ".txt", ".model", ".jinja", ".md", "LICENSE")
 DOWNLOADS = "downloads.json"  # in the ippon cache: complete downloads (`fetch`), by repository and commit
 LOCK = DOWNLOADS + ".lock"  # beside it: held while one download's record is added (`storage.locked`)

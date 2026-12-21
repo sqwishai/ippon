@@ -80,7 +80,8 @@ requests.
 | Perplexity pplx-decider flash v1.3 (its own 16 requests, one question per sequence) | 0.0014 | 0.0139 | 0.0309 |
 | Bespoke Nimble-9B v3, which ippon does not support (27 requests, the standard ones it accepts and 7 of its own) | 0.0101 | 0.0593 | 0.6396 |
 | Torchcast Decision 4B (26 requests, the standard ones it reads in one pass and 6 of its own) | 0.0026 | 0.0157 | 0.0429 |
-| H2O-Lightning-4B, two-way (27 requests, the standard ones and 6 of its own) | 0.0030 | 0.0204 | 0.0193 |
+| H2O-Lightning-4B v2.0, mode aa (28 requests, the standard ones and 7 of its own, 32 questions read again) | 0.0022 | 0.0135 | 0.0135 |
+| H2O-Lightning-4B v2.0, mode jevbench (the same 28, none read again) | 0.0032 | 0.0135 | 0.0191 |
 | Base Labs elephant-1, block attention (27 requests, the standard ones and 6 of its own) | 0.0037 | 0.0136 | 0.0249 |
 | Base Labs joey-1, block attention (the same 27) | 0.0036 | 0.0104 | 0.0318 |
 | Liquid d1-2B (28 requests, the standard ones it accepts and 8 of its own, up to 33 questions in 3 rows) | 0.0012 | 0.0160 | 0.0162 |
@@ -107,8 +108,7 @@ requests.
 | NVIDIA Nemotron 3.5 Decision 8B, throughput mode (the same 26, in NVIDIA's `state_sees_no_questions` layout) | 0.0032 | 0.0249 | 0.0254 |
 | Base Labs elephant-1, images (19 image requests at its `<image:N>` placeholders or the state's start) | 0.0122 | 0.0479 | 0.0195 |
 | Base Labs joey-1, images (the same 19) | 0.0106 | 0.1035 (past bound on gray-and-palette) | 0.0557 |
-| H2O-Lightning-4B, two-way, images (18 image requests) | 0.0097 | 0.0750 | 0.0787 |
-| H2O-Lightning-4B, one-way, images (the same 18) | 0.0035 | 0.0277 | 0.0302 |
+| H2O-Lightning-4B v2.0, images (18 image requests, 5 questions read again at up to 3,276,800 pixels) | 0.0049 | 0.0303 | 0.0379 |
 | Torchcast Decision 4B, images (21 image requests) | 0.0080 | 0.0312 | 0.0204 |
 | Perplexity pplx-decider flash v1.3, images (the 17 image requests of media-qwen.json) | 0.0030 | 0.0226 | 0.0330 |
 

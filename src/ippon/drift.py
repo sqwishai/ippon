@@ -50,8 +50,8 @@ MEASURED: dict[str, Level] = {
     "glide-2b:q6": "noticeable",  # 12.9 points, 0 of 20
     "glide-9b:q4": "noticeable",  # 23.4 points, 4 of 20
     "glide-9b:q6": "noticeable",  # 10.8 points, 0 of 20
-    "h2o:q4": "a lot",  # 26.9 points, 3 of 27
-    "h2o:q6": "noticeable",  # 9.4 points, 1 of 27
+    "h2o:q4": "a lot",  # 31.8 points, 4 of 27
+    "h2o:q6": "noticeable",  # 10.7 points, 3 of 27
     "jeff:q4": "a lot",  # 45.1 points, 4 of 18
     "jeff:q6": "noticeable",  # 21.4 points, 1 of 18
     "jeff-qwen-4b:q4": "a lot",  # 77.9 points, 6 of 18

@@ -59,8 +59,8 @@ def adapters() -> dict[str, Adapter]:
 
 
 def read_safely() -> frozenset[str]:
-    """The pickles the adapters name exactly (their `read_safely`), which only ptfile reads: the only ones ever
-    downloaded."""
+    """The files past safetensors, JSON and text the adapters name exactly (their `read_safely`), each read without
+    running anything from it: the only ones ever downloaded."""
     return frozenset(name for adapter in adapters().values() for name in adapter.read_safely)
 
 

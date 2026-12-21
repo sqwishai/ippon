@@ -40,7 +40,7 @@ from .licences import Licence, of_metadata
 logging.getLogger("huggingface_hub.utils._http").addFilter(lambda record: "unauthenticated" not in record.getMessage())
 
 # never downloaded, whatever a pattern asks: a repository's code, pickles, and GGUF files but a pinned build's, but
-# for a pickle an adapter names exactly (`registry.read_safely`), which only ptfile reads, running nothing from it
+# for a file an adapter names exactly (`registry.read_safely`), read without running anything from it
 NEVER = ["*.py", "*.pyc", "*.bin", "*.pt", "*.pth", "*.pkl", "*.ckpt", "*.h5", "*.msgpack", "*.onnx", "*.gguf"]
 
 

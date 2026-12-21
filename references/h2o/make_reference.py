@@ -1,72 +1,60 @@
-"""H2O-Lightning-4B reference answers from the creator's own shim, with a stand-in for its vLLM backend, never inside
-ippon.
+"""H2O-Lightning-4B reference answers, from v2.0 on, from the creator's own shim with a stand-in for its vLLM engine,
+never inside ippon.
 
-    VENV=path/to/an/environment/with/vllm's/pins
-    $VENV/bin/python -I h2o_reference.py --model ~/models/h2o-lightning-4b \\
-        --requests references/requests/standard.json \\
-        --out h2o-lightning-4b.json.gz --repo h2oai/h2o-lightning-4b \\
-        --revision d7f1b05aa0b4e789b3896116f309ef842440e260 [--mode bidirectional|causal] [--media DIR] \\
-        [--tokens-only] [--bf16] [--max-model-len 40960] [--threads N]
+    VENV=path/to/an/environment/with/the/shim's/pins
+    $VENV/bin/python -I make_reference.py --model <the checkpoint at its revision, with its .py files> \\
+        --requests references/h2o/requests.json --out h2o-lightning-4b-v2.json.gz \\
+        --repo h2oai/h2o-lightning-4b --revision 16910602afefc1ac381cc2a2e6f4fd51856b8ac4 \\
+        [--mode aa|decision_index|jevbench] [--media DIR] [--tokens-only] [--bf16]
 
 Image requests (../requests/media-h2o.json) take --media ../media/images, the folder their file names are in.
 
-The pplx venv has torch 2.14.0, torchvision 0.29.0, transformers 5.17.0 and pillow 12.3.0. 5.17.0 is the transformers
-release tokenizer_contract.json was written with. The reference runs on the CPU (CUDA hidden) in fp32: about 18 GB of
-weights; --bf16 then reads again in bf16 on the Mac's GPU (--bf16-device, MPS), the output rows kept in fp32, for the
-bound.
+The environment has the shim's engine pins (h2o_lightning_shim.py ENGINE): torch 2.14.0, torchvision 0.29.0,
+transformers 5.19.0, tokenizers 0.23.3, and pillow and numpy. The reference runs on the CPU in fp32 (about 18 GB of
+weights); --bf16 then reads again in bf16 on the Mac's GPU (--bf16-device, MPS), the output rows kept in fp32, for
+the bound.
 
 What runs:
 
-- The shim itself, unmodified, loaded by path from the checkpoint (h2o_lightning_shim.py; it loads its sha256-pinned
-  siblings selector_v2.py and box.py). It is built from the shipped serve_config.json with no SHIM_* or LIGHTNING_*
-  override but --max-images (the shim's SHIM_MAX_IMAGES, recorded on the requests it answers), and every request goes
-  through `Shim.decide(body)`. So the following are all the shim's own: the prompt
-  text, the option lines, the image lifting, the long-record fit (selector v2 at --max-model-len, serve.sh's MAX_LEN
-  of 40,960), the temperatures, the yes/no floor, the confidences and the usage.
-- `Engine` stands in for the vLLM the shim talks to: the methods of h2o_lightning_shim.VLLM that the shim calls.
-  - Tokenizer: vLLM's tokenizer as serve.sh serves it, AutoTokenizer on <model>/tokenizer, which loads as
-    Qwen2Tokenizer.
-  - /tokenize and /detokenize.
-  - The label log-probabilities at the answer slot, as vLLM's `logprob_token_ids` returns them. Each comes from
-    Qwen3_5ForConditionalGeneration in fp32: the final, normed hidden state at the last prompt position, times the
-    tied output matrix in fp32 (config.json head_dtype float32), log-softmax over the whole vocabulary.
-  - A read flagged `attention_mode: bidirectional` (serve.sh's default one engine flags every two-way read) gives the
-    full-attention layers a mask that keeps every key. The Gated DeltaNet layers stay causal, as the card describes
-    the h2oai/vllm build.
-- The image path, for images given in the request:
-  - The chat messages the shim builds are rendered by the tokenizer's chat template with continue_final_message and
-    thinking off, as vLLM's chat completions renders them.
-  - Each <|image_pad|> is expanded to its image's rows.
-  - Pixels come from the checkpoint's Qwen2VLImageProcessor, built with min 65,536 pixels (preprocessor_config.json)
-    and the max the shim sends (1,048,576).
-  - The 3-D RoPE positions come from Qwen3_5Model.
-  - Each image is decoded as the h2oai/vllm build serve.sh pins (b05cc29ab813895947954c268c4ec41ca0da1306, vLLM
-    0.30's vllm/multimodal/media/image.py ImageMediaIO.load_bytes and vllm/multimodal/image.py): PIL.Image.open, turned
-    by its EXIF orientation (normalize_image), loaded, then RGB as it is, RGBA composited on white, any other mode with
-    transparency (LA, PA, a palette or grayscale with a transparent colour) converted to RGBA and composited on white,
-    and the rest converted to RGB.
+- The shim itself, unmodified, loaded by path from the checkpoint folder with its sha256-pinned siblings (the
+  calibration head among them). Each request goes through `Shim.decide(body)` of the mode's own contract, built as
+  serve.sh builds it (`mode_env`), with no other SHIM_* or LIGHTNING_* setting but the yes/no commit floor off: the
+  probabilities recorded are before the floor, as ippon compares them (the floor jumps at 0.5), and the served
+  answers are the shim's own `commit_floor_last` at the mode's floor on them, which is all the floor changes. So the
+  prompts, the state cut, the temperatures, the calibration head, the re-reads, the "I don't know" rule and the usage
+  are all the shim's own.
+- `Engine` stands in for the vLLM the shim talks to, the h2oai/vllm build serve.sh runs (the methods of
+  h2o_lightning_shim.VLLM the shim calls):
+  - its tokenizer: AutoTokenizer on <model>/tokenizer, as serve.sh passes --tokenizer (TokenizersBackend: the
+    tokenizer.json as written), for /tokenize, /detokenize and the chat;
+  - a read: Qwen3_5ForConditionalGeneration in fp32, the chat rendered by the checkpoint's template with the
+    generation prompt and thinking off, each image pad expanded to its image's rows; the logits at the last prompt
+    position are the final hidden state times the tied output matrix in fp32 (serve.sh's head_dtype float32). Under
+    the shim's letter mask the options' log-probabilities are the log-softmax over their labels, which the shim's own
+    `letter_logprobs` floors; a wide read's come from the whole vocabulary through `wide_logprobs`;
+  - a two-way read: the full-attention layers' mask keeps every key, the Gated DeltaNet layers stay causal;
+  - a read of 26 options or fewer also returns the residual stream entering layers 10, 16, 21 and 26 (each decoder
+    layer's input, by a forward pre-hook) at the last prompt position, in fp16, as the engine's VLLM_H2O_RESIDUAL_*
+    capture does;
+  - images: decoded as the h2oai/vllm build loads them (an EXIF turn, transparency composited on white), resized by
+    the checkpoint's image processor within 65,536 pixels and the read's max_pixels (1,638,400; an image re-read's
+    3,276,800).
 
-The shim checks this stand-in before its first two-way answer (Shim.check_two_way_flag). The flagged readouts of its
-three fixed probes must be within 0.05 of the release's recorded two-way answers (serve_config.json
-two_way.probe_reference). They must also differ from the unflagged readouts by at least 0.05. Before the first answer
-of any kind, it also checks that the tokenizer reproduces all 24 tokenizer_contract.json probes and that each of the
-255 labels is one token at the answer slot. A failed check stops the run.
+The shim checks this stand-in before its first answer: the chat rendering, its 255-label wide read, the two-way
+flag's separation (0.01 at least) and the residual capture. A failed check stops the run.
 
-Recorded for each request:
+Recorded for each request, in the mode's contract:
 
-- For each question: its prompt token ids as the engine read them (images expanded), the label token ids, and its
-  probabilities before the yes/no floor: softmax(logprob / T) in the request's option order (a noul as true, false;
-  a choice in the request's order; a score in level order). The floor jumps at 0.5, so a near tie's floored answer
-  would part fp32 from bf16 by 0.6; the shim's floored answers are recorded beside them.
-- The shim's response: its answers (after the floor), its usage (input_tokens counts the shared head once), its
-  attention_mode, and the state selection, if any.
+- its first read's prompt token ids per question (images expanded), and the re-reads' (`reread_prompts`);
+- each question's probabilities in the request's option order (a noul as true, false; a choice in the request's
+  order; a score in level order), before the yes/no floor: the shim's final answer otherwise (the head, the
+  re-reads and the "I don't know" rule applied);
+- the shim's served answers, its usage (input_tokens counts the shared head once) and its effort report.
 
 A choice given as a list of labels, which the shim refuses (it takes a map), is asked as the map of those labels
 without descriptions, as ippon reads it. A request the shim refuses is recorded with its status (400 or 422) and
-detail. A request with a `box` question is
-left out: neither ippon nor llama.cpp has that type. --tokens-only loads no weights and records only the prompts. The
-prompts do not depend on the attention mode, so it reads them one-way and skips the two-way probe check.
-
+detail. --tokens-only loads no weights and records only the prompts and token counts: every label alike, so every
+question the mode reads again when unsure is read again, and its re-read prompt recorded too.
 """
 
 from __future__ import annotations
@@ -90,7 +78,8 @@ from typing import Any
 
 # Load just the stdlib serializer without importing ippon or changing runtime module discovery.
 dumps = run_path(str(Path(__file__).resolve().parents[2] / "src/ippon/_portable.py"))["dumps"]
-DEFAULT_MAX_PIXELS = 1_048_576  # serve.sh's --mm-processor-kwargs and serve_config.json image.max_pixels
+MAX_MODEL_LEN = 131072  # serve.sh's MAX_LEN
+LAYERS = (10, 16, 21, 26)  # the engine's residual capture (serve.sh: VLLM_H2O_RESIDUAL_LAYERS)
 MIN_BOUND = 0.01
 
 
@@ -103,12 +92,10 @@ def sha256_file(path: Path) -> str:
 
 
 def clean_environment() -> None:
-    """The shim reads SHIM_* and LIGHTNING_* settings from the environment, some of them at import: none may leak
-    in. Then set serve.sh's default deployment: one engine, each two-way read flagged."""
+    """The shim reads SHIM_* and LIGHTNING_* settings from the environment, some at import: none may leak in."""
     for key in [k for k in os.environ if k.startswith(("SHIM_", "LIGHTNING_"))]:
         del os.environ[key]
-    os.environ["SHIM_TWO_WAY_FLAG"] = "1"  # serve.sh, ONE_ENGINE=1 (h2o_lightning_shim.py:1379)
-    os.environ["SHIM_QUESTION_THREADS"] = "1"  # one model behind the stand-in: questions are read one at a time
+    os.environ["SHIM_QUESTION_THREADS"] = "1"  # one model behind the stand-in: reads one at a time, in order
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
@@ -140,20 +127,20 @@ def two_way_mask(module: Any, args: tuple[Any, ...], kwargs: dict[str, Any]) -> 
 
 class Engine:
     """The vLLM 0.30 server serve.sh starts, as the shim calls it (the methods of h2o_lightning_shim.VLLM it uses),
-    on transformers in fp32 on the CPU."""
+    on transformers in fp32 on the CPU. Every read is recorded in `reads`."""
 
-    def __init__(self, shim: Any, root: Path, served: str, max_model_len: int, weights: bool):
+    def __init__(self, shim: Any, root: Path, served: str, weights: bool):
         import torch
         from transformers import AutoTokenizer
 
         self.maker, self.torch = shim, torch
-        self.base = "transformers stand-in"  # VLLM.base, quoted in the shim's messages
-        self.root, self.served, self.max_model_len = root, served, max_model_len
-        self.tok = AutoTokenizer.from_pretrained(
-            str(root / "tokenizer")
-        )  # serve.sh: vllm --tokenizer <model>/tokenizer
-        if type(self.tok).__name__ != "Qwen2Tokenizer":
-            raise SystemExit(f"<model>/tokenizer loads as {type(self.tok).__name__}, not serve.sh's Qwen2Tokenizer")
+        self.base, self.model_name = "transformers stand-in", served  # VLLM.base, quoted in the shim's messages
+        self.root, self.served = root, served
+        # serve.sh: vllm --tokenizer <model>/tokenizer
+        self.tok = AutoTokenizer.from_pretrained(str(root / "tokenizer"))
+        self.letters = [self.tokenize(letter) for letter in shim.LETTERS]  # the letter mask's tokens, one each
+        if any(len(ids) != 1 for ids in self.letters):
+            raise SystemExit("an option letter is not one token")
         config = json.loads((root / "config.json").read_text())
         self.image_token = int(config["image_token_id"])
         pre = json.loads((root / "preprocessor_config.json").read_text())
@@ -164,9 +151,13 @@ class Engine:
         self.model: Any = None
         self.device = torch.device("cpu")
         self.head: Any = None  # the output rows the logits are read with, fp32
-        self.vocab = len(self.tok)
+        self.reads: list[dict[str, Any]] = []
         if weights:
             self.load()
+
+    @property
+    def model_id(self) -> str:
+        return self.served
 
     def load(self) -> None:
         from transformers import Qwen3_5ForConditionalGeneration
@@ -180,7 +171,6 @@ class Engine:
         if model.lm_head.weight.data_ptr() != text.embed_tokens.weight.data_ptr():
             raise SystemExit("expected the output matrix tied to the input embedding (tie_word_embeddings)")
         self.model, self.head = model, model.lm_head.weight
-        self.vocab = int(self.head.shape[0])
 
     def bf16(self, device: str) -> None:
         """The backbone and vision tower in bf16 on `device`, the output rows kept in fp32 on the CPU: vLLM's bf16
@@ -193,83 +183,96 @@ class Engine:
     # -- the vLLM endpoints the shim calls --------------------------------------------------------------------------
     def call(self, method: str, path: str, body: Any = None) -> tuple[int, Any]:
         if method == "GET" and path == "/v1/models":
-            return 200, {"object": "list", "data": [{"id": self.served, "max_model_len": self.max_model_len}]}
+            return 200, {"object": "list", "data": [{"id": self.served, "max_model_len": MAX_MODEL_LEN}]}
+        if method == "POST" and path == "/tokenize" and isinstance(body, dict) and "messages" in body:
+            urls = image_urls(body["messages"])
+            mp = int((body.get("mm_processor_kwargs") or {}).get("max_pixels") or 0)
+            return 200, {"tokens": self.expand(self.tokenize_chat(body["messages"]), self.images(urls, mp)["rows"])}
         raise RuntimeError(f"the stand-in does not serve {method} {path}")
 
     def tokenize(self, text: str) -> list[int]:
-        """vLLM's /tokenize and its completion prompt: add_special_tokens false; special token text is still read as
-        those tokens (split_special_tokens false), as Hugging Face tokenizers do."""
+        """vLLM's /tokenize: add_special_tokens false; special-token text is still read as those tokens."""
         return list(self.tok.encode(text, add_special_tokens=False))
 
     def detokenize(self, ids: list[int]) -> str:
-        return self.tok.decode(list(ids))
+        return str(self.tok.decode(list(ids)))
 
     def chat_text(self, messages: list[dict[str, Any]]) -> str:
-        return self.tok.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=False, continue_final_message=True, enable_thinking=False
+        """The chat as vLLM renders it with the checkpoint's template, the generation prompt and thinking off."""
+        return str(
+            self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         )
 
     def tokenize_chat(self, messages: list[dict[str, Any]]) -> list[int]:
         return self.tokenize(self.chat_text(messages))
 
-    def label_logprobs(self, prompt: str, ids: list[int], attention_mode: Any = None, cache_write: Any = None):
-        tokens = self.tokenize(prompt)
-        self.fits(tokens)
-        lp = self.readout(tokens, attention_mode, None)
-        return {i: float(lp[i]) for i in ids}, {"prompt_tokens": len(tokens), "prompt_token_ids": tokens}
+    def read(self, messages, n, max_pixels=0, item_errors=(), attention_mode=None):
+        """(log P(letter) for the n option letters, usage): the shim's letter mask leaves only the n letters, so their
+        log-softmax, through the shim's own `letter_logprobs`; the usage with the residual capture."""
+        tokens, vision = self.prompt(messages, max_pixels)
+        logits, residual = self.forward(tokens, attention_mode, vision, capture=True)
+        lp = self.torch.log_softmax(logits[[ids[0] for ids in self.letters[:n]]], dim=-1).tolist()
+        out = self.maker.letter_logprobs([(self.maker.LETTERS[i], lp[i]) for i in range(n)], n)
+        usage = {"prompt_tokens": len(tokens), "residual_features": residual}
+        self.record(tokens, n, attention_mode, max_pixels, vision, out)
+        return out, usage
 
-    def label_logprobs_chat(self, messages, ids, max_pixels=0, attention_mode=None, cache_write=None):
-        urls = [
-            part["image_url"]["url"]
-            for message in messages
-            if isinstance(message.get("content"), list)
-            for part in message["content"]
-            if isinstance(part, dict) and part.get("type") == "image_url"
-        ]
-        vision = self.images(urls, max_pixels)
-        tokens = self.expand(self.tokenize(self.chat_text(messages)), vision["rows"])
-        self.fits(tokens)
-        lp = self.readout(tokens, attention_mode, vision)
-        usage = {
-            "prompt_tokens": len(tokens),
-            "prompt_token_ids": tokens,
-            "image_grids": vision["grids"],
-            "pixel_values_sha256": vision["pixels"],
-        }
-        return {i: float(lp[i]) for i in ids}, usage
+    def read_wide(self, messages, groups, max_pixels=0, item_errors=(), attention_mode=None):
+        """(log P(label) for each label group, usage): every label's ids read from the whole vocabulary's
+        log-softmax, as vLLM's `logprob_token_ids` returns them, through the shim's own `wide_logprobs`."""
+        tokens, vision = self.prompt(messages, max_pixels)
+        logits, _ = self.forward(tokens, attention_mode, vision, capture=False)
+        full = self.torch.log_softmax(logits, dim=-1)
+        lp = {i: float(full[i]) for _, ids in groups for i in ids}
+        out = self.maker.wide_logprobs(lp, groups)
+        self.record(tokens, len(groups), attention_mode, max_pixels, vision, out)
+        return out, {"prompt_tokens": len(tokens)}
+
+    def record(self, tokens: list[int], n: int, flag: Any, max_pixels: int, vision: Any, lp: list[float]) -> None:
+        self.reads.append(
+            {
+                "prompt": tokens,
+                "n": n,
+                "attention_mode": flag,
+                "max_pixels": max_pixels,
+                "image_grids": vision["grids"] if vision else None,
+                "pixel_values_sha256": vision["pixels"] if vision else None,
+                "logprobs": lp,
+            }
+        )
 
     # -- the model --------------------------------------------------------------------------------------------------
-    def fits(self, tokens: list[int]) -> None:
-        """vLLM refuses a prompt over --max-model-len (the two-way build: over --max-num-batched-tokens, which serve.sh
-        sets to the same value); the shim reads that refusal as a 422."""
-        if len(tokens) > self.max_model_len:
-            raise self.maker.Unprocessable(f"over the server's context limit: {len(tokens)} > {self.max_model_len}")
+    def prompt(self, messages: list[dict[str, Any]], max_pixels: int) -> tuple[list[int], Any]:
+        urls = image_urls(messages)
+        vision = self.images(urls, max_pixels) if urls else None
+        tokens = self.tokenize_chat(messages)
+        if vision is not None:
+            tokens = self.expand(tokens, vision["rows"])
+        if len(tokens) > MAX_MODEL_LEN - 1:  # vLLM: the prompt and the one token asked for within --max-model-len
+            raise self.maker.Unprocessable(f"over the server's context limit: {len(tokens)} > {MAX_MODEL_LEN - 1}")
+        return tokens, vision
 
     def processor(self, max_pixels: int) -> Any:
         from transformers import AutoImageProcessor
 
-        mp = int(max_pixels) or DEFAULT_MAX_PIXELS
-        if mp not in self.processors:  # given at construction: Qwen2VLImageProcessor.__init__ honours max_pixels alone
+        mp = int(max_pixels)
+        if mp not in self.processors:
             self.processors[mp] = AutoImageProcessor.from_pretrained(
                 str(self.root), min_pixels=self.min_pixels, max_pixels=mp
             )
         return self.processors[mp]
 
     def images(self, urls: list[str], max_pixels: int) -> dict[str, Any]:
-        pictures, digests = [], []
-        for url in urls:
-            raw = base64.b64decode(url.partition(",")[2])
-            digests.append(hashlib.sha256(raw).hexdigest())
-            pictures.append(vllm_image(raw))
+        if not max_pixels:
+            raise RuntimeError("the shim sends a pixel budget with every image read")
+        pictures = [vllm_image(base64.b64decode(url.partition(",")[2])) for url in urls]
         out = self.processor(max_pixels)(images=pictures, return_tensors="pt")
         grids = [[int(x) for x in g] for g in out["image_grid_thw"].tolist()]
-        rows = [t * h * w // (self.merge * self.merge) for t, h, w in grids]
         return {
             "pixel_values": out["pixel_values"],
             "grid": out["image_grid_thw"],
             "grids": grids,
-            "rows": rows,
-            "sha256": digests,
+            "rows": [t * h * w // (self.merge * self.merge) for t, h, w in grids],
             "pixels": hashlib.sha256(out["pixel_values"].float().numpy().astype("<f4").tobytes()).hexdigest(),
         }
 
@@ -284,11 +287,15 @@ class Engine:
             last = i + 1
         return out + tokens[last:]
 
-    def readout(self, tokens: list[int], attention_mode: Any, vision: dict[str, Any] | None) -> Any:
-        """log-softmax over the whole vocabulary of the logits at the last prompt position, fp32 (vLLM's logprobs)."""
+    def forward(self, tokens: list[int], attention_mode: Any, vision: Any, capture: bool) -> tuple[Any, Any]:
+        """The logits at the last prompt position, fp32, and with `capture` the residual entering LAYERS there."""
         torch = self.torch
-        if self.model is None:  # --tokens-only: every label alike
-            return torch.zeros(self.vocab)
+        if self.model is None:  # --tokens-only: every label alike, no residual worth reading
+            res = {"layers": list(LAYERS), "pooling": ["last"], "dtype": "float16", "dim": 2560}
+            zeros = base64.b64encode(bytes(2 * 2560 * len(LAYERS))).decode()
+            return torch.zeros(len(self.tok)), dict(res, data=zeros) if capture else None
+        taken: dict[int, Any] = {}
+        hooks = []
         with self.lock, torch.inference_mode():
             ids = torch.tensor([tokens], dtype=torch.long, device=self.device)
             kwargs: dict[str, Any] = {"input_ids": ids, "use_cache": False}
@@ -296,16 +303,44 @@ class Engine:
                 kwargs["pixel_values"] = vision["pixel_values"].to(self.device, self.model.dtype)
                 kwargs["image_grid_thw"] = vision["grid"].to(self.device)
                 kwargs["mm_token_type_ids"] = (ids == self.image_token).to(torch.int32)  # 1 = image, 0 = text
-            hook = None
+            text = self.model.model.language_model
             if attention_mode == "bidirectional":
-                hook = self.model.model.language_model.register_forward_pre_hook(two_way_mask, with_kwargs=True)
+                hooks.append(text.register_forward_pre_hook(two_way_mask, with_kwargs=True))
+            if capture:
+                for layer in LAYERS:
+
+                    def take(module: Any, args: Any, kw: Any, layer: int = layer) -> None:
+                        x = args[0] if args else kw["hidden_states"]
+                        taken[layer] = x[0, -1].detach().float().cpu()
+
+                    hooks.append(text.layers[layer].register_forward_pre_hook(take, with_kwargs=True))
             try:
                 hidden = self.model.model(**kwargs).last_hidden_state[0, -1]  # after the final norm
             finally:
-                if hook is not None:
+                for hook in hooks:
                     hook.remove()
-            logits = self.head @ hidden.float().cpu()
-            return torch.log_softmax(logits, dim=-1)
+            logits = self.head.float() @ hidden.float().cpu()
+        residual = None
+        if capture:
+            stacked = torch.stack([taken[layer] for layer in LAYERS]).to(torch.float16).numpy().astype("<f2")
+            residual = {
+                "layers": list(LAYERS),
+                "pooling": ["last"],
+                "dtype": "float16",
+                "dim": int(stacked.shape[1]),
+                "data": base64.b64encode(stacked.tobytes()).decode(),
+            }
+        return logits, residual
+
+
+def image_urls(messages: list[dict[str, Any]]) -> list[str]:
+    return [
+        part["image_url"]["url"]
+        for message in messages
+        if isinstance(message.get("content"), list)
+        for part in message["content"]
+        if isinstance(part, dict) and part.get("type") == "image_url"
+    ]
 
 
 def vllm_image(raw: bytes) -> Any:
@@ -328,19 +363,6 @@ def vllm_image(raw: bytes) -> Any:
     flat = Image.new("RGB", image.size, (255, 255, 255))
     flat.paste(image, mask=image.split()[3])
     return flat
-
-
-def capture_responds(maker: Any) -> list[tuple[Any, Any, Any]]:
-    """Shim.respond's inputs (each question's work item and read, and the temperatures), recorded per call."""
-    seen: list[tuple[Any, Any, Any]] = []
-    original = maker.Shim.respond
-
-    def respond(self, work, reads, shared, asked, t0, temperature, *args, **kwargs):
-        seen.append((work, reads, temperature))
-        return original(self, work, reads, shared, asked, t0, temperature, *args, **kwargs)
-
-    maker.Shim.respond = respond
-    return seen
 
 
 def as_maps(request: dict[str, Any]) -> dict[str, Any]:
@@ -378,37 +400,59 @@ def with_media(case: dict[str, Any], media: Path | None, maker: Any) -> dict[str
     return request
 
 
-def ask(maker: Any, shim: Any, seen: list[Any], request: dict[str, Any], mode: str) -> dict[str, Any]:
-    body = copy.deepcopy(request)
-    body["attention_mode"] = mode
-    seen.clear()
+def options(question: dict[str, Any]) -> list[str]:
+    """A question's options in ippon's order (Question.options): a noul's true and false, a choice's names, a
+    score's levels."""
+    kind = question.get("type", "choice")
+    if kind == "noul":
+        return ["true", "false"]
+    if kind == "score":
+        return [str(i) for i in range(len(question["criteria"]))]
+    return [str(k) for k in question["criteria"]]
+
+
+def ask(maker: Any, shim: Any, engine: Engine, request: dict[str, Any], floor: float) -> dict[str, Any]:
+    """The request through the mode's shim (the floor off), with the handler's tail: what ippon compares (before
+    the floor) and what the server returns (the floor on)."""
+    engine.reads.clear()
     try:
-        response = shim.decide(body)
+        out = shim.decide(copy.deepcopy(request))
     except maker.BadRequest as e:
         return {"error": {"status": 400, "detail": str(e)}}
     except maker.Unprocessable as e:
         return {"error": {"status": 422, "detail": str(e)}}
-    work, reads, temperature = seen[-1]
-    by_type = temperature[0] if isinstance(temperature, tuple) else temperature
-    questions = []
-    for (qid, typ, names, _descs, _text, labels, _threshold), (lp, usage) in zip(work, reads, strict=True):
-        t = by_type[typ] if isinstance(by_type, dict) else by_type
-        p = [float(x) for x in maker.probabilities(lp, t)]  # the model's, before the yes/no floor
-        questions.append(
-            {
-                "id": qid,
-                "type": typ,
-                "options": list(names),
-                "labels": list(labels),
-                "prompt": list(usage["prompt_token_ids"]),
-                "image_grids": usage.get("image_grids"),
-                "pixel_values_sha256": usage.get("pixel_values_sha256"),
-                "temperature": float(t),
-                "probabilities": p,
-            }
-        )
-    response["usage"].pop("latency_ms", None)
-    return {"questions": questions, "response": response}
+    out["effort_used"].pop("residual_features", None)
+    maker.strip_internal(out)
+    out["usage"].pop("latency_ms", None)
+    served = maker.commit_floor_last(copy.deepcopy(out), floor)
+    keys = list(request["questions"])
+    first, again = engine.reads[: len(keys)], engine.reads[len(keys) :]
+    for q, r in zip(keys, first, strict=True):
+        shown = len(shim.c.options(request["questions"][q])[0])
+        assert r["n"] == shown, (q, r["n"], shown)
+    marked = [q for q in keys if {"reread", "image_reread"} & set(out["answers"][q])]
+    assert len(marked) == len(again), (marked, len(again))
+    probabilities = {}
+    for q in keys:
+        a, question = out["answers"][q], request["questions"][q]
+        if a["type"] == "noul":
+            probabilities[q] = [float(a["noul"]), 1.0 - float(a["noul"])]
+        else:
+            probabilities[q] = [float(a["probabilities"][name]) for name in options(question)]
+    return {
+        "keys": keys,
+        "prompts": [r["prompt"] for r in first],
+        "reread_prompts": {q: r["prompt"] for q, r in zip(marked, again, strict=True)},
+        "image_grids": {q: r["image_grids"] for q, r in zip(keys, first, strict=True) if r["image_grids"]},
+        "pixel_values_sha256": {
+            q: r["pixel_values_sha256"] for q, r in zip(keys, first, strict=True) if r["pixel_values_sha256"]
+        },
+        "reread_image_grids": {q: r["image_grids"] for q, r in zip(marked, again, strict=True) if r["image_grids"]},
+        "probabilities": probabilities,
+        "answers": served["answers"],
+        "usage": out["usage"],
+        "effort_used": out["effort_used"],
+    }
 
 
 def main() -> None:
@@ -419,42 +463,32 @@ def main() -> None:
     p.add_argument("--repo", required=True)
     p.add_argument("--revision", required=True)
     p.add_argument("--media", type=Path, help="the folder of the media files the requests name")
-    p.add_argument(
-        "--mode",
-        choices=("bidirectional", "causal"),
-        default="bidirectional",
-        help="the attention mode every request is read in (serve.sh's default: bidirectional)",
-    )
-    p.add_argument("--max-model-len", type=int, default=40960, help="vLLM's --max-model-len (serve.sh's MAX_LEN)")
+    p.add_argument("--mode", choices=("aa", "decision_index", "jevbench"), default="aa", help="serve.sh's default: aa")
     p.add_argument("--tokens-only", action="store_true")
     p.add_argument("--bf16", action="store_true", help="read again in bf16, for the bound")
     p.add_argument("--bf16-device", default="mps", help="where the bf16 reading runs (the CPU's bf16 is far slower)")
     p.add_argument("--bound", type=float, default=MIN_BOUND, help="the bound without --bf16")
     p.add_argument("--threads", type=int)
     p.add_argument("--only", nargs="*", help="request names to run")
-    p.add_argument(
-        "--max-images",
-        type=int,
-        help="the shim's own SHIM_MAX_IMAGES override (its shipped 4 is the deployment's cap, not the model's), "
-        "recorded on each request it answers",
-    )
     a = p.parse_args()
 
     root = a.model.expanduser().resolve()
     clean_environment()
     maker = load_shim(root)
-    seen = capture_responds(maker)
     import torch
     import transformers
 
     if a.threads:
         torch.set_num_threads(a.threads)
     cfg = json.loads((root / "serve_config.json").read_text())
-    engine = Engine(maker, root, cfg["model"], a.max_model_len, not a.tokens_only)
-    overrides = {} if a.max_images is None else {"SHIM_MAX_IMAGES": str(a.max_images)}
-    contract = maker.Contract(dict(cfg, _config_dir=str(root)), env=overrides)  # the shipped configuration
-    shim = maker.Shim(contract, engine, 4096, None, None)
-    mode = "causal" if a.tokens_only else a.mode
+    engine = Engine(maker, root, cfg["model"], not a.tokens_only)
+    served = maker.Contract(cfg, maker.mode_env(a.mode, {}, "image" in cfg))  # the mode as serve.sh builds it
+    floorless = maker.Contract(cfg, maker.mode_env(a.mode, {"SHIM_NOUL_FLOOR": "0"}, "image" in cfg))
+    shim = maker.Shim(floorless, engine, 4096)
+    if not a.tokens_only:
+        shim.check_backend()
+    else:  # the startup checks read the model: without it, the context it would report
+        shim.max_model_len, shim.ready = MAX_MODEL_LEN, True
 
     cases = json.loads(a.requests.read_text())
     if a.only:
@@ -465,38 +499,21 @@ def main() -> None:
     out: list[dict[str, Any]] = []
     for case in cases:
         request = with_media(case, a.media, maker)
-        if any(isinstance(q, dict) and q.get("type") == "box" for q in (request.get("questions") or {}).values()):
-            out.append({"name": case["name"], "request": case["request"], "left_out": "a box question"})
-            continue
         t0 = time.time()
-        found = ask(maker, shim, seen, request, mode)
-        entry: dict[str, Any] = {"name": case["name"], "request": case["request"], "mode": mode}
+        found = ask(maker, shim, engine, request, served.noul_floor)
+        entry: dict[str, Any] = {"name": case["name"], "request": case["request"], "mode": a.mode}
         if case.get("media"):
             entry["media"] = case["media"]
-        if overrides:
-            entry["shim_env"] = overrides
         if "error" in found:
             entry["error"] = found["error"]
             print(f"{case['name']}: refused {found['error']['status']} ({found['error']['detail'][:120]})", flush=True)
         else:
-            qs, response = found["questions"], found["response"]
-            entry.update(
-                {
-                    "keys": [q["id"] for q in qs],
-                    "prompts": [q["prompt"] for q in qs],
-                    "labels": {q["id"]: q["labels"] for q in qs},
-                    "image_grids": {q["id"]: q["image_grids"] for q in qs if q["image_grids"]},
-                    "pixel_values_sha256": {q["id"]: q["pixel_values_sha256"] for q in qs if q["pixel_values_sha256"]},
-                    "temperatures": {q["id"]: q["temperature"] for q in qs},
-                    "input_tokens": response["usage"]["input_tokens"],
-                    "usage": response["usage"],
-                    "attention_mode": response["attention_mode"],
-                    "state_selection": response["effort_used"].get("state_selection"),
-                }
-            )
+            entry.update({k: v for k, v in found.items() if k not in ("probabilities", "answers", "effort_used")})
+            entry["input_tokens"] = found["usage"]["input_tokens"]
             if not a.tokens_only:
-                entry["probabilities"] = {q["id"]: q["probabilities"] for q in qs}
-                entry["answers"] = response["answers"]
+                entry["probabilities"] = found["probabilities"]
+                entry["answers"] = found["answers"]
+                entry["effort_used"] = found["effort_used"]
             print(f"{case['name']}: {entry['input_tokens']} tokens, {time.time() - t0:.1f} s", flush=True)
         out.append(entry)
 
@@ -506,19 +523,22 @@ def main() -> None:
             "adapter": "h2oai/h2o-lightning",
             "model": {"repo": a.repo, "revision": a.revision},
             "maker": {
-                "code": "h2o_lightning_shim.py (Contract, Shim.decide) with a transformers stand-in for vLLM",
+                "code": "h2o_lightning_shim.py (Contract by mode_env, Shim.decide, the handler's tail) with a "
+                "transformers stand-in for vLLM",
                 "shim_sha256": sha256_file(root / "h2o_lightning_shim.py"),
                 "serve_config_sha256": sha256_file(root / "serve_config.json"),
-                "tokenizer": "AutoTokenizer(<model>/tokenizer): Qwen2Tokenizer",
+                "calhead_sha256": sha256_file(root / "calhead_4b_yfr.npz"),
+                "mode": a.mode,
+                "noul_floor": served.noul_floor,
+                "tokenizer": f"AutoTokenizer(<model>/tokenizer): {type(engine.tok).__name__}",
                 "transformers": transformers.__version__,
                 "torch": torch.__version__,
                 "device": "cpu",
                 "dtype": "float32",
-                "attention_mode": mode,
-                "max_model_len": a.max_model_len,
+                "attention_mode": served.attention_mode,
+                "max_model_len": MAX_MODEL_LEN,
                 "image_decode": "vLLM b05cc29 ImageMediaIO.load_bytes: EXIF turn, transparency composited on white",
-                "image_pixels": {"min": engine.min_pixels, "max": shim.c.max_pixels or DEFAULT_MAX_PIXELS},
-                "two_way_probe_distance": shim.two_way_anchor,
+                "image_pixels": {"min": engine.min_pixels, "max": served.max_pixels},
                 "two_way_separation": shim.two_way_separation,
                 "bf16_distance": worst,
                 "bf16_device": a.bf16_device if a.bf16 else None,
@@ -539,7 +559,7 @@ def main() -> None:
             }
         data = dumps(reference, ensure_ascii=False, allow_nan=False).encode()
         a.out.write_bytes(gzip.compress(data) if a.out.suffix == ".gz" else data)
-        print(f"{len(out)} requests -> {a.out} (mode {mode}, bound {bound})")
+        print(f"{len(out)} requests -> {a.out} (mode {a.mode}, bound {bound})")
 
     write(a.bound, None)  # fp32 first: a failed bf16 run keeps it
     bound, worst = a.bound, None
@@ -548,14 +568,9 @@ def main() -> None:
         for entry in out:
             if "probabilities" not in entry:
                 continue
-            found = ask(
-                maker,
-                shim,
-                seen,
-                with_media(next(c for c in cases if c["name"] == entry["name"]), a.media, maker),
-                mode,
-            )
-            entry["probabilities_bf16"] = {q["id"]: q["probabilities"] for q in found["questions"]}
+            case = next(c for c in cases if c["name"] == entry["name"])
+            found = ask(maker, shim, engine, with_media(case, a.media, maker), served.noul_floor)
+            entry["probabilities_bf16"] = found["probabilities"]
             print(f"bf16 {entry['name']}", flush=True)
         worst = max(
             (
@@ -570,7 +585,6 @@ def main() -> None:
         bound = round(max(MIN_BOUND, worst + 5e-4), 4)
     if not math.isfinite(bound):
         raise SystemExit("non-finite probabilities")
-
     write(bound, worst)
 
 

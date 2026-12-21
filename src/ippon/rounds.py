@@ -9,6 +9,10 @@ passes its own functions.
 A format that answers this way names its `Wide` (`FormatBase.wide`); the decider renders the first round with the
 request's other questions (`first_round`), and `answered` reads it, then the final round as a request of its own, and
 puts the caller's answers together from both.
+
+A creator that reads some questions again once it has their first answers (H2O-Lightning's re-reads of an unsure
+answer) names that second request (`Format.again`, each question asked under `again_id`); the decider reads it and
+each question's answer is shaped again from its two reads' scores (`read_again`, `Format.merge`).
 """
 
 from __future__ import annotations
@@ -25,6 +29,11 @@ SEPARATOR = "\x1f"  # between a wide question's id and its group's number: no ca
 def group_id(qid: str, group: int) -> str:
     """The id a wide question's group is asked under in the first round."""
     return f"{qid}{SEPARATOR}{group}"
+
+
+def again_id(qid: str) -> str:
+    """The id a question is asked under when it is read again (`Format.again`)."""
+    return f"{qid}{SEPARATOR}again"
 
 
 def near_equal(options: Sequence[str], group: int) -> tuple[tuple[str, ...], ...]:
@@ -129,6 +138,7 @@ class Rendered(Protocol):
 
 R = TypeVar("R", bound=Rendered)
 Shape = Callable[[Question, Sequence[float]], tuple[tuple[float, ...], dict[str, Any]]]  # Format.answer
+Merge = Callable[[Question, Sequence[float], Sequence[float]], Sequence[float]]  # Format.merge
 
 
 def answered(
@@ -159,6 +169,25 @@ def answered(
         assert round_ is not None
         results[i] = finished(round_, results[i], final, wide, shape)
     return results
+
+
+def read_again(request: Request, first: Result, second: Result, merge: Merge, shape: Shape) -> Result:
+    """`request` answered from its first read and the second its format asked for: each question read again
+    (`again_id`) shaped from both reads' scores (`merge`), the others as they were; the first read's usage, as the
+    creator bills a request."""
+    answers, shaped, read = dict(first.answers), dict(first.response["answers"]), dict(first.read)
+    for q in request.questions:
+        again = second.read.get(again_id(q.id))
+        if again is None:
+            continue
+        read[q.id] = merged = tuple(merge(q, first.read[q.id], again))
+        probabilities, shaped[q.id] = shape(q, merged)
+        answers[q.id] = Answer(q, probabilities)
+    response = {**first.response, "answers": shaped}
+    result = replace(first, answers=answers, response=response, read=read)
+    if request.unsure_below is not None:
+        response["unsure"] = result.unsure(request.unsure_below)
+    return result
 
 
 def finished(round_: Round, first: Result, final: Result, wide: Wide, shape: Shape) -> Result:

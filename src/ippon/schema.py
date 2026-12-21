@@ -735,6 +735,9 @@ class Result:
     fallback: str | None = None  # why another path than the first answered it, if one did
     build: Mapping[str, Any] | None = None  # the artifact the model was loaded from (provenance.py)
     kept_tokens: int = 0  # how many of its input tokens were taken from an earlier request's reading (prefixes.py)
+    # each question's scores as its format read them, before `Format.answer` shaped them: what a second read of some
+    # of its questions is merged with (`Format.again`, rounds.read_again)
+    read: Mapping[str, tuple[float, ...]] = field(default_factory=dict, compare=False, repr=False)
     repeat: bool = False  # the same request as one answered before: that answer given again, nothing read (answers.py)
     # the milliseconds its rendering took and the pass that scored it ("render", "score"), when the caller timed
     # them (`timed`), as the decide API's response gives them
