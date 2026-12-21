@@ -95,7 +95,7 @@ https://github.com/sqwishai/ippon.
 - When a model gets your cases wrong, you can fine-tune a Kettei decision model on your own labelled examples at
   [console.sqwish.ai](https://console.sqwish.ai) ([fine-tuning](#fine-tune-kettei-on-your-own-data)).
 - Plugs in to the [Sqwish Labs SDK](https://docs.sqwish.ai/guides/sdks), the decision APIs of TypeSafe, Perplexity and
-  SGLang, Claude Code, Codex, Cursor, Hermes, OpenCode, Pi and MCP.
+  SGLang, OpenAI's structured outputs, Claude Code, Codex, Cursor, Hermes, OpenCode, Pi and MCP.
 - Private and light, because nothing you send leaves your Mac and ippon uses less memory than Ollama and oMLX
   ([memory](#memory)).
 
@@ -189,9 +189,10 @@ To use the same questions again, save them in a `request.json` file and run `ipp
 </p>
 
 A `noul` question asks yes or no, and its answer is the probability of yes. A `choice` answer gives each option's
-probability, and a `score` answer places the message on your scale. Liquid's d1 models also read values such as
-names, amounts and dates from the state and find things in an image ([typed
-questions](src/ippon/skills/ippon/references/requests.md#typed-questions)). Add `--json` to get the whole response.
+probability, and a `score` answer places the message on your scale. Liquid's d1-2B and d1-Omni-2B also answer
+[typed questions](src/ippon/skills/ippon/references/requests.md#typed-questions), which read a name, an amount or a
+date from the state and give where it is, estimate a number with an 80% interval, pick each option that applies, and
+find things in an image. Add `--json` to get the whole response.
 Add `:q8` after a model's name to run it at 8-bit in about half the memory.
 
 To ask from Python, in your own process, load the model with `ippon.Decider`:
@@ -289,10 +290,11 @@ and other MCP hosts.
 Add an image, an audio clip or a video to a request and ask about it as you would about text. ippon
 prepares each input just as the model's own code does. [examples/multimodal.py](examples/multimodal.py) asks
 Liquid's d1-2B about a photo, a document image and a short video by file path. Most models read media ahead of the text,
-as their creators' code does, and elephant-1, joey-1 and Torchcast read each where its `<image:N>` tag sits. From the command
-line, `ippon decide MODEL request.json --image photo.jpg` (or `--video`, `--audio`) adds files to a request; MCP tools
-accept local file paths directly too. A request to `ippon serve` carries them in its own `images`, `audio` and
-`videos` fields, each a list of base64 strings or data: URIs, beside the `state` and not inside it.
+as their creators' code does. elephant-1 and joey-1 read each image where its `<image:N>` tag sits, and Torchcast reads
+each where an `<image>` mark sits. From the command line, `ippon decide MODEL request.json --image photo.jpg` (or
+`--video`, `--audio`) adds files to a request, and MCP tools accept local file paths directly too. A request to
+`ippon serve` carries them in its own `images`, `audio` and `videos` fields, each a list of base64 strings or data:
+URIs, beside the `state` and not inside it.
 
 ```python
 from ippon import Choice, Decider
@@ -361,6 +363,9 @@ per gigabyte of memory (highest value per GB first; models without a public boar
 downloads the build that `ippon pull --list` marks with a star. Add `:q8` after any name to run it at 8-bit
 (`kettei-core:q8`). If the creator publishes a verified 8-bit build, `:q8` takes that build (`d1-2b:q8` is Liquid's
 own Q8_0 file). If you already have a model, give its folder, its GGUF file or `ollama://TAG` in place of the name.
+Every model answers yes or no, choice and score questions. d1-2B and d1-Omni-2B also answer
+[typed questions](src/ippon/skills/ippon/references/requests.md#typed-questions), such as a date read from the state
+or a box around a thing in an image.
 
 **Text**
 
