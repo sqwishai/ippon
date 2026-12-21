@@ -164,7 +164,7 @@ MODELS = (
                 "and its head on a random instance",
                 name="clef-flash:bf16",
                 reference="clef/clef-flash.tokens.json.gz",
-                media=(("images", "prompts"),),
+                media=(("images", "prompts"), ("videos", "prompts")),
             ),
             Build(
                 "mlx-community/clef-flash-8bit@5a195dc147926b63b1d139691ed4480ca9f92c0e",
@@ -173,7 +173,7 @@ MODELS = (
                 "within the bound of the build's own code",
                 name="clef-flash:8bit",
                 reference="clef/clef-flash.tokens.json.gz",
-                media=(("images", "prompts"),),
+                media=(("images", "prompts"), ("videos", "prompts")),
             ),
             Build(
                 "ggml-org/Clef-Flash-GGUF:Q8_0",

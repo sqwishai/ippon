@@ -16,6 +16,12 @@ against it:
   without an EXIF turn: Clef's code hands the record's images to the processor as they are, and the processor turns
   neither a PIL image (the card's `Image.open`) nor a path (transformers 5.10.2, the card's, and 5.17.0 alike: an
   EXIF-rotated 640 x 480 JPEG stays 40 patches wide);
+- a request's videos (`Request.videos`) after its images, in the same piece: each video's file as the processor
+  (Qwen3VLProcessor) reads it, decoded with torchcodec (media/lfm3_video.load_frames, which copies that decoder),
+  2 frames a second and 4 to 768 frames spread over the clip (processor_config.json's video_processor), resized to
+  its pixel budget for the whole clip, every frame pair after its time in seconds (media/qwen.QwenVideos), all
+  inside the placeholder's own vision start and end (the processor replaces only its video token); their rows count
+  toward the window as the images' do;
 - the backbone's final hidden states over the whole prompt go to the head: span means of each question's
   instruction and each option, the option tokens' mean output embedding, two evidence-routing layers (options
   attending to the sequence), field vectors through PyTorch decoder layers, and a logit per option from a
@@ -39,12 +45,16 @@ import numpy as np
 
 from ..adapter import AdapterBase, Cut, Hidden, LoadContext, Loaded, Rendering
 from ..arch import qwen35
+from ..arch.common import expand
 from ..arch.ops import activation
 from ..errors import ContextTooLong, InvalidRequest, UnsupportedModel
 from ..gguf.header import Header
 from ..gguf.names import Reads, Rule, qwen35_rules, row
 from ..gguf.source import qwen35_differences
-from ..media.qwen import QwenImages
+from ..media.lfm3_video import load_frames
+from ..media.paths import Sampling, config_token
+from ..media.qwen import VIDEO_TOKEN, QwenImages, QwenVideos, VideoConfig
+from ..media.video import Clip
 from ..model_dir import API_VERSION, ModelDir
 from ..plan import Prompt, Readout, one_mark, state_end_marks
 from ..quant import Table, rows
@@ -63,6 +73,7 @@ NOUL_DEFAULTS = {
     "false": "The proposition is false or the answer is no.",
 }
 MAX_LENGTH = 16384
+VIDEO = f"<|vision_start|>{VIDEO_TOKEN}<|vision_end|>"  # Clef's VIDEO_PLACEHOLDER: the processor fills its token only
 F32 = mx.float32
 HEAD_ROOTS = (
     "evidence_layers",
@@ -246,6 +257,15 @@ class ClefFormat(QwenImageFormat):
     output: Table  # the backbone's output embedding [vocabulary, hidden], maybe quantized
     window: int = MAX_LENGTH  # the creator's window: a prompt's tokens at most (Decider.load's `window` replaces it)
     images: QwenImages | None = None  # None: a build without the vision tower, text only
+    videos: QwenVideos | None = None  # None: a build without the vision tower or a video processor
+
+    @property
+    def media(self) -> frozenset[str]:
+        return super().media | (frozenset({"videos"}) if self.videos is not None else frozenset())
+
+    def encode_media(self, renderings: Sequence[Rendering]) -> dict[int, mx.array]:
+        """Every image's and every video frame pair's rows through the checkpoint's vision tower, by digest."""
+        return super().encode_media(renderings) | (self.videos.encode(renderings) if self.videos is not None else {})
 
     def render(self, request: Request) -> Rendering:
         pieces: list[str] = ["\n\nSCHEMA FIELDS:\n"]
@@ -270,17 +290,37 @@ class ClefFormat(QwenImageFormat):
         head = chat_head(SYSTEM_PROMPT) + "STATE:\n"
         tail = "\n" + ANSWER_TURN + "JOINT SCHEMA DECISIONS:"
         state_text = render(request.state)
-        media = [VISION * len(request.images) + "\n"] if request.images else []
+        rows, pixels = self.place(request)
+        pairs: list[tuple[int, ...]] = []
+        filled: list[str] = []
+        clips: dict[str, Clip] = {}
+        video_info: tuple[dict[str, Any], ...] = ()
+        if request.videos:
+            assert self.videos is not None, "the decider refuses media a format does not take"
+            seen, clips = self.videos.seen(request.videos)
+            video_info = self.videos.summary(seen)
+            for video, found in zip(request.videos, seen, strict=True):
+                filled.append(self.videos.text(found))
+                pairs += self.videos.rows(video, found)
+        given = request.images or request.videos
+        media = [VISION * len(request.images) + "".join(VIDEO.replace(VIDEO_TOKEN, f) for f in filled) + "\n"]
+        media = media if given else []
         encoded = self.tokenizer.encode_batch([head, tail, *pieces, *media])
         prefix, suffix, schema = encoded[0], encoded[1], encoded[2 : 2 + len(pieces)]
-        rows, pixels = self.place(request)
-        if rows:  # the state is tokenized on its own, so no text but the images' holds the image token
-            assert self.images is not None
-            prefix = prefix + self.images.expand(encoded[-1], rows)
+        if given:  # the state is tokenized on its own, so no text but the media's holds the image or video token
+            placed = encoded[-1]
+            if rows:
+                assert self.images is not None
+                placed = self.images.expand(placed, rows)
+            if pairs:
+                assert self.videos is not None
+                placed = expand(placed, self.videos.token, pairs)
+            prefix = prefix + placed
         ((state, state_offsets),) = self.tokenizer.encode_offsets([state_text])
         fixed = len(prefix) + sum(len(p) for p in schema) + len(suffix)
         if fixed > self.window:
-            what = "the images and the schema need" if request.images else "the schema needs"
+            kinds = " and ".join(k for k, asked in (("images", request.images), ("videos", request.videos)) if asked)
+            what = f"the {kinds} and the schema need" if kinds else "the schema needs"
             raise ContextTooLong(f"{what} {fixed} tokens before the state; the window is {self.window}")
         room = self.window - fixed
         cuts = (Cut("", "state", len(state) - room, room),) if len(state) > room else ()  # its end, as Clef's code
@@ -312,7 +352,7 @@ class ClefFormat(QwenImageFormat):
             tuple(Readout(first, i) for i in range(len(ids))),
             tuple(m for m in marks if m > 0),
         )
-        return Rendering(request, (prompt,), {"spans": result}, cuts, pixels=pixels)
+        return Rendering(request, (prompt,), {"spans": result}, cuts, pixels=pixels, clips=clips, videos=video_info)
 
     def scores(self, rendering: Rendering, hidden: Hidden) -> dict[str, mx.array]:
         request = rendering.request
@@ -453,6 +493,23 @@ class Clef(AdapterBase):
             if model.source.kind == "ollama"
             else QwenImages.attach(model, ctx, backbone, weights, tokenizer, exif=False)
         )
-        fmt = ClefFormat(tokenizer, head, backbone.output_matrix, images=images)
-        shown = {"images": "up to the window" if images is not None else "none (text only)"}
+        videos = load_videos(model, images, tokenizer)
+        fmt = ClefFormat(tokenizer, head, backbone.output_matrix, images=images, videos=videos)
+        shown = {
+            "images": "up to the window" if images is not None else "none (text only)",
+            "videos": "2 frames a second, 4 to 768 frames, up to the window" if videos is not None else "none",
+        }
         return Loaded(backbone, fmt, {"architecture": "qwen3.5", "head": "joint schema", **shown})
+
+
+def load_videos(model: ModelDir, images: QwenImages | None, tokenizer: Tokenizer) -> QwenVideos | None:
+    """The checkpoint's video path, as its processor_config.json's Qwen3VLVideoProcessor reads a video file, or None
+    for a build without a vision tower or a video processor."""
+    found = (model.json("processor_config.json") or {}).get("video_processor")
+    if images is None or not isinstance(found, dict):
+        return None
+    if found.get("video_processor_type") != "Qwen3VLVideoProcessor" or not found.get("do_sample_frames", True):
+        raise UnsupportedModel(f"{model.path}: Clef's video processor must be Qwen3VLVideoProcessor sampling frames")
+    token = config_token(model, tokenizer, VIDEO_TOKEN, "video_token_id")
+    sampling = Sampling(float(found.get("fps", 2)), int(found.get("min_frames", 4)), int(found.get("max_frames", 768)))
+    return QwenVideos(VideoConfig.from_hf(found), sampling, token, images, decoder=load_frames)

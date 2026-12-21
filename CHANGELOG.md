@@ -11,6 +11,8 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **Videos on Clef-Flash** - Clef-Flash now reads videos, after the request's images, as Cloudflare's own code
+  reads a video file (2 frames a second, 4 to 768 frames). Prompts match Cloudflare's code token for token.
 - **d1's answer options** - d1-2B and d1-Omni-2B take the three answer options of Liquid's API in `ippon.json`.
   `score_readout` gives a score as its median (the default), expected (`mean`) or most likely (`argmax`) level.
   `abstain_below` lets a choice pick its "I don't know" option when the model is unsure. `set_size` sets how many
