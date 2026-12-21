@@ -77,12 +77,12 @@ requests.
 
 | Model | fp16 | bf16 | Recorded bound |
 |---|---|---|---|
-| Perplexity pplx-decider flash v1.3 (its own 15 requests, one question per sequence) | 0.0023 | 0.0111 | 0.0169 |
+| Perplexity pplx-decider flash v1.3 (its own 15 requests, one question per sequence) | 0.0013 | 0.0111 | 0.0169 |
 | Bespoke Nimble-9B v3, which ippon does not support (27 requests, the standard ones it accepts and 7 of its own) | 0.0101 | 0.0593 | 0.6396 |
-| Torchcast Decision 4B (26 requests, the standard ones it reads in one pass and 6 of its own) | 0.0024 | 0.0157 | 0.0429 |
-| H2O-Lightning-4B, two-way (27 requests, the standard ones and 6 of its own) | 0.0040 | 0.0204 | 0.0193 |
-| Base Labs elephant-1, block attention (27 requests, the standard ones and 6 of its own) | 0.0024 | 0.0136 | 0.0249 |
-| Base Labs joey-1, block attention (the same 27) | 0.0028 | 0.0104 | 0.0318 |
+| Torchcast Decision 4B (26 requests, the standard ones it reads in one pass and 6 of its own) | 0.0026 | 0.0157 | 0.0429 |
+| H2O-Lightning-4B, two-way (27 requests, the standard ones and 6 of its own) | 0.0030 | 0.0204 | 0.0193 |
+| Base Labs elephant-1, block attention (27 requests, the standard ones and 6 of its own) | 0.0037 | 0.0136 | 0.0249 |
+| Base Labs joey-1, block attention (the same 27) | 0.0036 | 0.0104 | 0.0318 |
 | Liquid d1-2B (28 requests, the standard ones it accepts and 8 of its own, up to 33 questions in 3 rows) | 0.0012 | 0.0160 | 0.0162 |
 | Liquid d1-Omni-2B (the same 28) | 0.0018 | 0.0072 | 0.0172 |
 | Liquid d1-2B, images (the 17 image requests, with EXIF, odd aspects, 12 MP under d1's cap, several images) | 0.0016 | 0.0090 | 0.01 |
@@ -92,13 +92,13 @@ requests.
 | Liquid d1-Omni-2B, videos (the same 12, with no video soundtrack) | 0.002105 | 0.015616 (past bound on 2 requests) | 0.0145 |
 | Liquid d1-2B, typed questions (11 requests, values read from the state, estimates, several options, boxes) | 0.0005 | 0.0093 (one read changes on 18-questions, as in Liquid's own bf16) | 0.0231 |
 | Liquid d1-Omni-2B, typed questions (the same 11) | 0.0015 | 0.0118 | 0.0402 |
-| vllm-sr d3-mini (the 20 standard requests it accepts) | 0.0085 | 0.0219 | 0.0291 |
-| vllm-sr d3-flash (the same 20) | 0.0017 | 0.0185 | 0.0161 |
+| vllm-sr d3-mini (the 20 standard requests it accepts) | 0.0055 | 0.0219 | 0.0291 |
+| vllm-sr d3-flash (the same 20) | 0.0034 | 0.0185 | 0.0161 |
 | vllm-sr d3-mini, images (the 17 image requests of media-qwen.json) | 0.0090 | 0.0247 | 0.0185 |
 | vllm-sr d3-mini, videos (14 video requests in MP4, QuickTime, WebM and Matroska, 4 to 32 frames, images and videos together) | 0.0197 | 0.0585 | 0.0477 |
 | vllm-sr d3-flash, images (the same 17) | 0.0119 | 0.0195 | 0.0219 |
 | vllm-sr d3-flash, videos (the same 14) | 0.0022 | 0.0346 | 0.0249 |
-| vllm-sr d3.1-nano, its state block read once (the same 20 standard requests) | 0.0021 | 0.0141 | 0.0180 |
+| vllm-sr d3.1-nano, its state block read once (the same 20 standard requests) | 0.0026 | 0.0141 | 0.0180 |
 | vllm-sr d3.1-nano, images (the same 17) | 0.0514 | 0.0946 (past bound on gray-and-palette) | 0.0589 |
 | vllm-sr d3.1-nano, videos (the same 14) | 0.0156 | 0.0457 (past bound on same-video-twice) | 0.0420 |
 | Sqwish Labs' Kettei Core (22 requests, the 20 standard ones it accepts and 2 with 120 and 255 options) | 0.0109 | 0.0362 | 0.0369 |
@@ -112,11 +112,15 @@ requests.
 | Torchcast Decision 4B, images (21 image requests) | 0.0080 | 0.0312 | 0.0204 |
 | Perplexity pplx-decider flash v1.3, images (the 17 image requests of media-qwen.json) | 0.0030 | 0.0226 | 0.0330 |
 
+The fp16 values of the text rows are from ippon 0.4.0 on MLX 0.33.0, the MLX that ippon pins. So are Kettei's bf16
+values and the typed-question rows. The other values are from MLX 0.32.4, and every reference in the table still
+passes at the default precision on MLX 0.33.0.
+
 In bf16, ippon is about as far from fp32 as the creators' own bf16 runs, and closer for some. In fp16 it is several
 times closer than any of them. Nimble v3's engine (a model ippon does not support) in bf16 (its CUDA precision, here
 on the Mac's GPU through MPS) lands 0.64 from its fp32 and changes answers, where ippon's bf16 lands 0.059 and its fp16
 0.010. Torchcast's own bf16 server on the Mac's GPU lands 0.042 from its fp32, where ippon's bf16 lands 0.016 and its
-fp16 0.0024.
+fp16 0.0026.
 
 Liquid's own d1-2B and d1-Omni-2B in bf16 on the Mac's GPU (the way its card runs them on a Mac) land 0.0157 and
 0.0167 from their fp32. Base Labs' qev runtime in bf16 on the Mac's GPU lands 0.024 from its fp32 for elephant-1, and 0.031 for joey-1
@@ -177,13 +181,13 @@ creator's fp32 reference (Jeff 1.1 Medium against the creator's bf16). The
 
 | Build | Largest difference | Bound | Result |
 |---|---:|---:|---|
-| Jeff 1.1 Qwen 4B (`jeff-qwen-4b`) | 0.0033 | 0.01 | verified |
+| Jeff 1.1 Qwen 4B (`jeff-qwen-4b`) | 0.0038 | 0.01 | verified |
 | Jeff 1.1 Medium (`jeff`) | 0.0516 | 0.057 | verified against the creator's bf16 on the Mac's GPU, where the creator's own bf16 on the CPU is 0.0565 away. 16 of the 18 requests are within 0.011, and the states of about 3,000 and 6,000 tokens are 0.0516 and 0.0306 away |
-| Kev 4B (`kev-4b`) | 0.0023 | 0.010 | verified |
-| Kev 9B (`kev-9b`) | 0.0027 | 0.011 | verified |
-| GLiDE 2B (`glide-2b`) | 0.0022 | 0.016 | verified |
-| GLiDE 9B (`glide-9b`) | 0.0063 | 0.011 | verified, its recurrent depth included |
-| AutoTrust Decider Mini 9B (`autotrust-mini-9b`) | 0.0019 | 0.014 | verified |
+| Kev 4B (`kev-4b`) | 0.0029 | 0.010 | verified |
+| Kev 9B (`kev-9b`) | 0.0039 | 0.011 | verified |
+| GLiDE 2B (`glide-2b`) | 0.0051 | 0.016 | verified |
+| GLiDE 9B (`glide-9b`) | 0.0032 | 0.011 | verified, its recurrent depth included, one near tie |
+| AutoTrust Decider Mini 9B (`autotrust-mini-9b`) | 0.0010 | 0.014 | verified |
 | Clef-Flash 8-bit MLX build (`clef-flash:8bit`) | see the next section | | verified, within the bound of the build's own code |
 | Clef-Flash Q8_0 (`clef-flash:q8_0`) | | | verified on every tensor, and 0.031 from the full checkpoint |
 | Clef-Flash checkpoint (`clef-flash:bf16`) | | | prompts checked, and its head on a random instance |
@@ -296,12 +300,13 @@ width is accurate for every model. A build quantized at load is another model th
 10 points with every top answer the same, and it lists the requests past full precision's bound.
 
 This table gives Kettei at q8 (`kettei-core:q8`, `kettei-dot:q8`) on the 22 requests above, and Nemotron 3.5
-Decision 8B at q8 on its 26. Every top answer is the same.
+Decision 8B at q8 on its 26. Every top answer is the same, apart from one near tie on Kettei Dot's 40-questions request,
+where the reference's top two options are within the bound.
 
 | Model | Largest difference at q8 | Recorded bound | Past the bound |
 |---|---|---|---|
-| Kettei Core | 0.0414 | 0.0369 | the 255-option request only. The 120-option one is 0.026 |
-| Kettei Dot | 0.0498 | 0.0324 | 40-questions (0.0498) and state-3000 (0.0342) |
+| Kettei Core | 0.0413 | 0.0369 | the 255-option request only. The 120-option one is 0.026 |
+| Kettei Dot | 0.0498 | 0.0324 | 40-questions (0.0498) and state-3000 (0.0340) |
 | Nemotron 3.5 Decision 8B (`nemotron:q8`, its 26 requests) | 0.0193 | 0.0209 | none |
 
 ## Ollama's builds, on ippon and on Ollama

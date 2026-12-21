@@ -9,19 +9,19 @@ the creator's code gives on the [standard requests](../references/requests/stand
 
 | Adapter | Models | Architecture | How it runs | Status |
 |---|---|---|---|---|
-| `vllm-sr/d3` | vllm-sr/d3-mini, d3-flash and d3.1-nano (text, images, videos) | Qwen3.5, non-causal attention (d3.1-nano: the state block both ways, then each question both ways after it), with Qwen's vision tower for images and video frames | every question's prompt whole, in shared batches (d3.1-nano: the state block read once, then the questions on it), and an image's or video's rows encoded once | prompts verified (20 of 21, all three). Answers 0.0085, 0.0017 and 0.0021 from vllm-sr's fp32 (bounds 0.029, 0.016, 0.018), images 0.0090, 0.012 and 0.051 (bounds 0.019, 0.022, 0.059), videos 0.020, 0.0022 and 0.016 (bounds 0.048, 0.025, 0.042) |
+| `vllm-sr/d3` | vllm-sr/d3-mini, d3-flash and d3.1-nano (text, images, videos) | Qwen3.5, non-causal attention (d3.1-nano: the state block both ways, then each question both ways after it), with Qwen's vision tower for images and video frames | every question's prompt whole, in shared batches (d3.1-nano: the state block read once, then the questions on it), and an image's or video's rows encoded once | prompts verified (20 of 21, all three). Answers 0.0055, 0.0034 and 0.0026 from vllm-sr's fp32 (bounds 0.029, 0.016, 0.018), images 0.0090, 0.012 and 0.051 (bounds 0.019, 0.022, 0.059), videos 0.020, 0.0022 and 0.016 (bounds 0.048, 0.025, 0.042) |
 | `liquid/d1` | LiquidAI/d1-2B (text, images, videos) and d1-Omni-2B (text, images, audio clips, spoken questions, videos) | LFM3 under set attention. A gated conv and attention tower for images and timestamped video frame pairs. A log-mel front end, strided convolutions and a causal LFM2 for clips | up to 16 questions after their state in one prompt, prompts whole in shared batches, and each medium's rows encoded once | prompts verified (30 of 30, both, plus 17 of 17 with images, 18 of 18 with clips, 12 of 12 with videos). Answers 0.0012 and 0.0018 from the creator's fp32 (bound 0.016, 0.017), images 0.0016 and 0.0048 (0.01, 0.019), clips 0.0010 (0.014), videos 0.0015 and 0.0021 (0.01, 0.0145). Explicit Omni video bf16 0.0156, past bound |
-| `torchcast/decision` | torchcast-ai/torchcast-decision-4b (Qwen3.5-4B, v1.3.1) | Qwen3.5, full attention both ways, letter labels at the last token | every question's prompt whole, in shared batches, and a state past 16,384 tokens cut around its middle as the package cuts it | prompts verified (26 of 26 it reads in one pass, against its serving package). Answers 0.0024 from its fp32 (bound 0.043, its own bf16 server's distance). With images at `<image>` marks (else ahead of the state), prompts verified (21) and 0.0080 (bound 0.020) |
-| `h2oai/h2o-lightning` | h2oai/h2o-lightning-4b (Qwen3.5-4B), and its Q8_0 GGUF build | Qwen3.5, full attention both ways (its GGUF one way), 255 option labels at the last token | every question's prompt whole, in shared batches, and the GGUF build's questions share the record's reading | prompts verified (26 of 27, as the server takes a choice's criteria as a map only). Answers 0.0040 from its fp32 (bound 0.019), and the Q8_0 file 0.0043 from llama.cpp b11960's. With images ahead of the record, prompts verified (18) and 0.0097 from the server's fp32 (bound 0.079) |
-| `baselabs/elephant` | baselabs/elephant-1 (Qwen3.5-9B) and joey-1 (Qwen3.5-2B) | Qwen3.5, block attention, slot labels at the last token | every question its own prompt after one block (system turn and state), the block read once and both ways, each question both ways within itself | prompts verified (27 of 27, against OneJev's qev with the checkpoint's serve.patch). Answers 0.0024 and 0.0028 (joey-1) from their fp32 (bounds 0.025 and 0.032, each its own bf16 distance). With images at the state's `<image:N>` (else its start), prompts verified (19) and 0.012 and 0.011 from their training path's fp32 (bounds 0.020 and 0.056) |
+| `torchcast/decision` | torchcast-ai/torchcast-decision-4b (Qwen3.5-4B, v1.3.1) | Qwen3.5, full attention both ways, letter labels at the last token | every question's prompt whole, in shared batches, and a state past 16,384 tokens cut around its middle as the package cuts it | prompts verified (26 of 26 it reads in one pass, against its serving package). Answers 0.0026 from its fp32 (bound 0.043, its own bf16 server's distance). With images at `<image>` marks (else ahead of the state), prompts verified (21) and 0.0080 (bound 0.020) |
+| `h2oai/h2o-lightning` | h2oai/h2o-lightning-4b (Qwen3.5-4B), and its Q8_0 GGUF build | Qwen3.5, full attention both ways (its GGUF one way), 255 option labels at the last token | every question's prompt whole, in shared batches, and the GGUF build's questions share the record's reading | prompts verified (26 of 27, as the server takes a choice's criteria as a map only). Answers 0.0030 from its fp32 (bound 0.019), and the Q8_0 file 0.0043 from llama.cpp b11960's. With images ahead of the record, prompts verified (18) and 0.0097 from the server's fp32 (bound 0.079) |
+| `baselabs/elephant` | baselabs/elephant-1 (Qwen3.5-9B) and joey-1 (Qwen3.5-2B) | Qwen3.5, block attention, slot labels at the last token | every question its own prompt after one block (system turn and state), the block read once and both ways, each question both ways within itself | prompts verified (27 of 27, against OneJev's qev with the checkpoint's serve.patch). Answers 0.0037 and 0.0036 (joey-1) from their fp32 (bounds 0.025 and 0.032, each its own bf16 distance). With images at the state's `<image:N>` (else its start), prompts verified (19) and 0.012 and 0.011 from their training path's fp32 (bounds 0.020 and 0.056) |
 | `cloudflare/clef` | Cloudflare/clef-flash (text, images) | Qwen3.5, joint schema head | one prompt for every question, and the head reads every position | prompts verified (20 of 21), head equal to the creator's on a random instance. With images after "STATE:", prompts verified |
-| `perplexity/pplx-decider` | perplexity-ai/pplx-decider-flash-v1.3 (text, images) | Qwen3.5, non-causal full attention, 255-code readout | every question its own sequence after the request's context (system turn, images, state), a readout marker after it, in shared batches | prompts verified (15 of 15 of its own requests, against the creator's `pplx_decider` encoder). Answers 0.0023 from the creator's fp32 (bound 0.0169). With images ahead of the state, prompts verified (17) and 0.0030 (bound 0.033) |
+| `perplexity/pplx-decider` | perplexity-ai/pplx-decider-flash-v1.3 (text, images) | Qwen3.5, non-causal full attention, 255-code readout | every question its own sequence after the request's context (system turn, images, state), a readout marker after it, in shared batches | prompts verified (15 of 15 of its own requests, against the creator's `pplx_decider` encoder). Answers 0.0013 from the creator's fp32 (bound 0.0169). With images ahead of the state, prompts verified (17) and 0.0030 (bound 0.033) |
 | `nvidia/nemotron-decision` | nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 (text) | Ministral 3, full attention both ways, 256 option codes at a readout token | every question its own prompt after the system turn and state (the creator's default layout), in shared batches, or the state once and kept, each question after it (the creator's throughput mode, by `ippon.json`) | prompts verified (26 of 26, 1 refusal included, against the checkpoint's own code, with control-token text in the state, options and instructions). Answers 0.0055 from its fp32 (bound 0.021, its own bf16 distance), and q8 0.0193. Throughput mode 0.0032 from its fp32 in that layout (bound 0.025) |
-| `autotrust/decider` | autotrust/AutoTrust-Decider-Mini-9B (text) | Qwen3.5, causal, its LoRA merged at load, a 24-slot fp32 head at the last token | every question its own prompt, the state after the question's kind | prompts verified (32 of 32, 14 refusals included, against the model card's System 1 code). Answers 0.0019 from its fp32 (bound 0.014). Scores take 6 levels and choices 2 to 16 options, as the card's code does |
-| `fastino/glide` | fastino/GLiDE-2B and GLiDE-9B (text) | Qwen3.5 with non-causal full attention (the 9B reading 2 blocks of middle layers twice), 255-code readout | every question's prompt whole, in shared batches | prompts verified (20 of 21, as the creator's code takes a choice's criteria as a map only, against Fastino's `glide` package). Answers 0.0022 and 0.0063 from its fp32 (bounds 0.016, 0.011) |
-| `jgeuter/jeff` | jgeuter/Jeff-1.1-Medium (Gemma 4 12B) and Jeff-1.1-Qwen-4B (Qwen3.5 4B), text | the base with a merged LoRA and a decision head, its full-attention layers reading the prompt both ways | every question its own prompt | Medium: answers 0.0516 from the creator's bf16 (bound 0.057), no fp32 reference. Qwen-4B: answers 0.0033 from its fp32 (bound 0.01) |
+| `autotrust/decider` | autotrust/AutoTrust-Decider-Mini-9B (text) | Qwen3.5, causal, its LoRA merged at load, a 24-slot fp32 head at the last token | every question its own prompt, the state after the question's kind | prompts verified (32 of 32, 14 refusals included, against the model card's System 1 code). Answers 0.0010 from its fp32 (bound 0.014). Scores take 6 levels and choices 2 to 16 options, as the card's code does |
+| `fastino/glide` | fastino/GLiDE-2B and GLiDE-9B (text) | Qwen3.5 with non-causal full attention (the 9B reading 2 blocks of middle layers twice), 255-code readout | every question's prompt whole, in shared batches | prompts verified (20 of 21, as the creator's code takes a choice's criteria as a map only, against Fastino's `glide` package). Answers 0.0051 and 0.0032 from its fp32 (bounds 0.016, 0.011) |
+| `jgeuter/jeff` | jgeuter/Jeff-1.1-Medium (Gemma 4 12B) and Jeff-1.1-Qwen-4B (Qwen3.5 4B), text | the base with a merged LoRA and a decision head, its full-attention layers reading the prompt both ways | every question its own prompt | Medium: answers 0.0516 from the creator's bf16 (bound 0.057), no fp32 reference. Qwen-4B: answers 0.0038 from its fp32 (bound 0.01) |
 | `strands/decider` | StrandsAgents/strands-decider-{E2B,E4B,12B}-gemma4-v2-2611 (text) | Gemma 4 (E2B/E4B per-layer embeddings and KV-shared layers; 12B dense), every layer in prefix-bidirectional mode with no sliding window, 255-code readout (`readout.safetensors`) | the state read once both ways, then each question over the state and both ways within itself; E2B/E4B keep their per-layer embedding tables on host | prompts verified (430 of 430 text golden requests on E2B, E4B and 12B). Answers against the creator's bf16 golden vectors: E2B 0.0031 mean TV (max 0.025, 180/180 top-1), E4B 0.0037 mean TV (max 0.024, 90/90 top-1), 12B 0.0039 mean TV (max 0.034, 89/90 top-1 up to 32.7K tokens) |
-| `jaredpalmer/kev` | jaredpalmer/kev-4b and kev-9b (Qwen3.5 bases), text | Qwen3.5 with a LoRA adapter and a pointer head | the state read once, every question its own causal row after it | answers 0.0023 and 0.0027 from fp32 (bounds 0.010, 0.011) |
+| `jaredpalmer/kev` | jaredpalmer/kev-4b and kev-9b (Qwen3.5 bases), text | Qwen3.5 with a LoRA adapter and a pointer head | the state read once, every question its own causal row after it | answers 0.0029 and 0.0039 from fp32 (bounds 0.010, 0.011) |
 
 Sqwish Labs' Kettei Core and Kettei Dot run on ippon. Both have verified prompts on 20 accepted requests. Their answers
 differ from the SDK's fp32 by at most 0.0109 and 0.0048 (bounds 0.037 and 0.032).
@@ -134,7 +134,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `perplexity-ai/pplx-decider-flash-v1.3@d06fb3f2d97e0a52325a0d463c450cf0338f44fe` | 9.1 GB (bf16) | verified (0.0023, bound 0.017. Images 0.0030, bound 0.033) |
+| `perplexity-ai/pplx-decider-flash-v1.3@d06fb3f2d97e0a52325a0d463c450cf0338f44fe` | 9.1 GB (bf16) | verified (0.0013, bound 0.017. Images 0.0030, bound 0.033) |
 
 ### elephant-1
 
@@ -143,7 +143,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `baselabs/elephant-1@b3f8a93462fb1051a9de031e94a7ff380e254072` | 18.8 GB (bf16) | verified (0.0024, bound 0.025. Images 0.012, bound 0.020 (bf16 0.048, past it)) |
+| `baselabs/elephant-1@b3f8a93462fb1051a9de031e94a7ff380e254072` | 18.8 GB (bf16) | verified (0.0037, bound 0.025. Images 0.012, bound 0.020 (bf16 0.048, past it)) |
 
 ### joey-1
 
@@ -152,7 +152,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9` | 5.4 GB (bf16) | verified (0.0028, bound 0.032. Images 0.011, bound 0.056 (bf16 0.10, past it)) |
+| `baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9` | 5.4 GB (bf16) | verified (0.0036, bound 0.032. Images 0.011, bound 0.056 (bf16 0.10, past it)) |
 
 ### d3-mini
 
@@ -161,7 +161,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e` | 9.1 GB | verified (0.0085, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048) |
+| `vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e` | 9.1 GB | verified (0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048) |
 | `ollama://d3:4b-mxfp8` | 5.6 GB | past bound (0.062 from the creator's fp32, bound 0.029, and 0.0059 from the build's own weights in fp32. Ollama 0.40.13's own answers 0.050 on the requests it takes) |
 | `ollama://d3:4b-nvfp4` | 4.0 GB | experimental (0.00895 from the same weights in fp32, bound 0.01. Up to 0.018 from Ollama's own answers. Original fp32 quality unmeasured. Loads only by name, with a drift warning) |
 
@@ -181,7 +181,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d` | 16.8 GB | verified (0.0017, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025) |
+| `vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d` | 16.8 GB | verified (0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025) |
 | `ollama://d3:9b-mxfp8` | 10.1 GB | past bound (0.044, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.039 on the requests it takes) |
 
 ### Torchcast Decision 4B
@@ -191,7 +191,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `torchcast-ai/torchcast-decision-4b@492bfb19662f3c6e601cc9c4bd2911ac95609ed4` | 10.4 GB (bf16) | verified (0.0024, bound 0.043. Images 0.0080, bound 0.020 (bf16 0.031, past it)) |
+| `torchcast-ai/torchcast-decision-4b@492bfb19662f3c6e601cc9c4bd2911ac95609ed4` | 10.4 GB (bf16) | verified (0.0026, bound 0.043. Images 0.0080, bound 0.020 (bf16 0.031, past it)) |
 
 ### H2O-Lightning-4B
 
@@ -200,7 +200,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `h2oai/h2o-lightning-4b@4ab7b8d60408495cb2a8c14a9454a1ac30d8c12f` | 9.3 GB (bf16) | verified (0.0040, bound 0.019. Images 0.0097, bound 0.079 (one way 0.0035, bound 0.030)) |
+| `h2oai/h2o-lightning-4b@4ab7b8d60408495cb2a8c14a9454a1ac30d8c12f` | 9.3 GB (bf16) | verified (0.0030, bound 0.019. Images 0.0097, bound 0.079 (one way 0.0035, bound 0.030)) |
 | `h2oai/h2o-lightning-4b-gguf:Q8_0` | 4.5 GB | past bound (the build's own Q8_0, read one way, at 0.025, bound 0.0104. 0.0043 from llama.cpp's on the same file) |
 
 ### Jeff-1.1-Medium
@@ -219,7 +219,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `jgeuter/Jeff-1.1-Qwen-4B@5401940b5a8c959cba82187ebfa2dce5a21abc0a` | 9.1 GB (bf16) | verified (0.0033, bound 0.01) |
+| `jgeuter/Jeff-1.1-Qwen-4B@5401940b5a8c959cba82187ebfa2dce5a21abc0a` | 9.1 GB (bf16) | verified (0.0038, bound 0.01) |
 
 ### Kev 4B
 
@@ -228,7 +228,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `jaredpalmer/kev-4b@6cfce5c2fa4b4bd64026336ab649c5ca78857d52` | 9.5 GB (bf16, its base included) | verified (0.0023, bound 0.010) |
+| `jaredpalmer/kev-4b@6cfce5c2fa4b4bd64026336ab649c5ca78857d52` | 9.5 GB (bf16, its base included) | verified (0.0029, bound 0.010) |
 
 ### Kev 9B
 
@@ -237,7 +237,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0` | 19.5 GB (bf16, its base included) | verified (0.0027, bound 0.011) |
+| `jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0` | 19.5 GB (bf16, its base included) | verified (0.0039, bound 0.011) |
 
 ### GLiDE 2B
 
@@ -246,7 +246,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `fastino/GLiDE-2B@00f122c120cdeed82284106cb77d9bab5a50ad16` | 3.8 GB (bf16) | verified (0.0022, bound 0.016) |
+| `fastino/GLiDE-2B@00f122c120cdeed82284106cb77d9bab5a50ad16` | 3.8 GB (bf16) | verified (0.0051, bound 0.016) |
 
 ### GLiDE 9B
 
@@ -255,7 +255,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `fastino/GLiDE-9B@ab54df5acba0eebf7df45560ffdaacd64e32df3b` | 15.9 GB (bf16) | verified (0.0063, bound 0.011, its recurrent depth included) |
+| `fastino/GLiDE-9B@ab54df5acba0eebf7df45560ffdaacd64e32df3b` | 15.9 GB (bf16) | verified (0.0032, bound 0.011, its recurrent depth included, one near tie) |
 
 ### AutoTrust-Decider-Mini-9B
 
@@ -264,7 +264,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `autotrust/AutoTrust-Decider-Mini-9B@7ac669b8fb476ba926491e3d1c39f9330d68dbed` | 18.1 GB (bf16) | verified (0.0019, bound 0.014) |
+| `autotrust/AutoTrust-Decider-Mini-9B@7ac669b8fb476ba926491e3d1c39f9330d68dbed` | 18.1 GB (bf16) | verified (0.0010, bound 0.014) |
 
 ### Strands-Decider-E2B
 
@@ -310,7 +310,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `Sqwish/Kettei-Core@5a9821633c8bb15b92b677d368083ec04720d164` | 10.1 GB (bf16) | verified (0.0109, bound 0.037 (bf16 0.045, past it)) |
+| `Sqwish/Kettei-Core@5a9821633c8bb15b92b677d368083ec04720d164` | 10.1 GB (bf16) | verified (0.0109, bound 0.037) |
 
 ### Kettei Dot
 
@@ -319,7 +319,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `Sqwish/Kettei-Dot@a8ef982f8736cbac710899810f87bb53668be6d1` | 2.2 GB (bf16) | verified (0.0048, bound 0.032) |
+| `Sqwish/Kettei-Dot@a8ef982f8736cbac710899810f87bb53668be6d1` | 2.2 GB (bf16) | verified (0.0048, bound 0.032 (bf16 0.043, past it)) |
 <!-- /builds -->
 
 ```python
