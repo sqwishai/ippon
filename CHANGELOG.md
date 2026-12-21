@@ -11,6 +11,9 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **pplx-decider flash v1.3 is on Perplexity's newest revision** - it changes only tokenizer.json, whose split
+  Perplexity's own code replaces, so its prompts and answers are the same. Its reference now holds Hindi, Thai and
+  decomposed accents too, and ippon writes them token for token as Perplexity's code does.
 - **d1-2B and d1-Omni-2B are on Liquid's newest revisions** - Liquid's code at those revisions writes every prompt
   of their references the same way, and d1-Omni-2B's code now takes instructions that are other JSON, as ippon
   already did. The weights did not change.

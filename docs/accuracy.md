@@ -77,7 +77,7 @@ requests.
 
 | Model | fp16 | bf16 | Recorded bound |
 |---|---|---|---|
-| Perplexity pplx-decider flash v1.3 (its own 15 requests, one question per sequence) | 0.0013 | 0.0111 | 0.0169 |
+| Perplexity pplx-decider flash v1.3 (its own 16 requests, one question per sequence) | 0.0014 | 0.0139 | 0.0309 |
 | Bespoke Nimble-9B v3, which ippon does not support (27 requests, the standard ones it accepts and 7 of its own) | 0.0101 | 0.0593 | 0.6396 |
 | Torchcast Decision 4B (26 requests, the standard ones it reads in one pass and 6 of its own) | 0.0026 | 0.0157 | 0.0429 |
 | H2O-Lightning-4B, two-way (27 requests, the standard ones and 6 of its own) | 0.0030 | 0.0204 | 0.0193 |

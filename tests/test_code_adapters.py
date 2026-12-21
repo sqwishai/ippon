@@ -109,8 +109,8 @@ def test_recognised_by_its_protocol(tmp_path: Path) -> None:
 def real_format(file: Path = FULL) -> tuple[PerplexityFormat, dict[str, Any]]:
     reference = load_reference(file)
     files = hub_files(reference["model"], ("tokenizer.json", "tokenizer_config.json"))
-    tok = Tokenizer.from_file(Path(files["tokenizer.json"]))
     config = json.loads(Path(files["tokenizer_config.json"]).read_text())
+    tok = Tokenizer.from_file(Path(files["tokenizer.json"]), config)  # as LoadContext.tokenizer loads it
     marker, separator = tok.token_id(MARKER), tok.token_id(SEPARATOR)
     assert marker is not None
     assert separator is not None
@@ -169,8 +169,8 @@ def test_image_prompts_and_positions_match_the_makers_path() -> None:
     reference = load(FULL.with_name("pplx-decider-flash-v1.3-media.json.gz"))
     names = ("tokenizer_config.json", "processor_config.json", "config.json", "decision_config.json")
     files = hub_files(reference["model"], ("tokenizer.json", *names))
-    tok = Tokenizer.from_file(files["tokenizer.json"])
     configs = {n: json.loads(files[n].read_text()) for n in names}
+    tok = Tokenizer.from_file(files["tokenizer.json"], configs["tokenizer_config.json"])
     marker, separator = tok.token_id(MARKER), tok.token_id(SEPARATOR)
     assert marker is not None
     assert separator is not None

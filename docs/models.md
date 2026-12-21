@@ -137,7 +137,7 @@ runs, but a check that its note names is still open or past its bound.
 
 | Load | Weights | Checked |
 |---|---:|---|
-| `perplexity-ai/pplx-decider-flash-v1.3@d06fb3f2d97e0a52325a0d463c450cf0338f44fe` | 9.1 GB (bf16) | verified (0.0013, bound 0.017. Images 0.0030, bound 0.033) |
+| `perplexity-ai/pplx-decider-flash-v1.3@3df8d577c17facbdc995536bfb65785f1582a1e6` | 9.1 GB (bf16) | verified (0.0014, bound 0.031. Images 0.0030, bound 0.033) |
 
 ### elephant-1
 

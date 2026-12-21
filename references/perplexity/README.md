@@ -5,8 +5,9 @@ environment (the requirements.txt of the checkpoint). The library never imports 
 questions of a request in the creator's default mode, `separate`, with one sequence per question after the context of
 the request, as ippon does.
 
-- `pplx-decider-flash-v1.3.json.gz` holds the creator's FP32 answers on its 15 text requests
+- `pplx-decider-flash-v1.3.json.gz` holds the creator's FP32 answers on its 16 text requests
   (`pplx-decider-flash-v1.3.requests.json`), and its bound, which is the distance of bf16 from fp32 plus 0.0005.
+  One request, `combining-marks`, holds Hindi, Thai and decomposed accents.
 - `pplx-decider-flash-v1.3-media.json.gz` holds its FP32 answers on the 17 image requests of
   `../requests/media-qwen.json`, with the ids, multimodal positions and pixel hashes of every sequence. Its bound
   comes from a bf16 run of the same requests.
@@ -17,8 +18,14 @@ the request, as ippon does.
   tokens each are read as two sequences, and a 32,835-token question is refused. `overlength_requests.py` writes its
   requests.
 
+The text reference is from revision 3df8d577c17facbdc995536bfb65785f1582a1e6, the newest, which ippon pins. The other
+fixtures are from revision d06fb3f2d97e0a52325a0d463c450cf0338f44fe. Between the two revisions, only tokenizer.json
+changed. Its split now keeps combining marks with their letters. But the checkpoint's tokenizer_config.json names
+Qwen2Tokenizer, and in the creator's code (transformers 5.17) the split of that class replaces the split of
+tokenizer.json. So the creator's prompts are the same at both revisions, and `combining-marks` shows it.
+
 To regenerate the fixtures in the creator's environment, set `MODEL` to the downloaded flash v1.3 directory and
-`REV` to `d06fb3f2d97e0a52325a0d463c450cf0338f44fe`. Then run these commands.
+`REV` to the revision of the fixture. Then run these commands.
 
 ```sh
 python -I references/perplexity/make_reference.py --model "$MODEL" \
