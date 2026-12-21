@@ -11,6 +11,8 @@
   the state holds it. A `number` question with a `range` gives an estimate and its 80% interval. A `choice` with
   `"multiple": true` gives each option that applies, and `box` and `boxes` questions find things in an image. Answers
   match Liquid's own code within its bound at automatic, fp16 and fp32 precision. Other models refuse these questions.
+- **GLiDE answers as GLiDE's server does** - a score is its most likely level, with `expected_level` beside it and
+  no legend, and a yes/no answer has a `confidence`, how far P(yes) is from even.
 - **Kev answers as Kev's server does** - every number is rounded to 4 decimals, a choice's and a score's confidence
   are TypeSafe's, as Kev returns them, and a score's legend gives its levels as text. A text item of a list is now
   written as it is, with its leading spaces, as Kev's code writes it since its version of 24 November.

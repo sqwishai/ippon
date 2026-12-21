@@ -21,7 +21,7 @@ A request holds one state and every question about it, each keyed by an id you c
 |---|---|---|---|
 | `noul` | yes or no | optional `{"true": "...", "false": "..."}` | `noul`, which is P(yes) |
 | `choice` | one of its options | labels, or labels to descriptions | `choice`, `confidence`, every label's `probabilities` |
-| `score` | a level on 2 or more ordered levels | levels, lowest first | the creator's `score` (the expected level, or the median level for d1), `confidence`, `legend`, `probabilities` |
+| `score` | a level on 2 or more ordered levels | levels, lowest first | the creator's `score` (the expected level, the median level for d1, the most likely level for GLiDE), `confidence`, `legend` where the creator gives one, `probabilities` |
 
 The model sets how many options or levels a question may have, as many as it has labels or codes for. That is 702
 for d1's choices and 10 for its scores, and 255 for d3's. `ippon lint request.json --model MODEL` says when a

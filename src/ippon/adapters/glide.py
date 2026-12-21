@@ -51,7 +51,7 @@ from ..errors import UnsupportedModel
 from ..model_dir import API_VERSION, ModelDir
 from ..plan import Prompt, Readout
 from ..readout import CODE_ROWS, CodeReadout
-from ..schema import Question, QuestionType, Request, as_text, systemone_answer
+from ..schema import Question, QuestionType, Request, as_text, expected_level
 from ..tokenizer import Tokenizer
 from .qwen import ANSWER_TURN
 
@@ -127,10 +127,22 @@ class GlideFormat(FormatBase):
         }
 
     def answer(self, question: Question, scores: Any) -> tuple[tuple[float, ...], dict[str, Any]]:
+        """model._answer: a noul's P(true) with |2 P(true) - 1| as its confidence; a choice's most likely key, a score's
+        most likely level (with its expected level beside it), each with the margin as its confidence."""
         probabilities = tuple(float(x) for x in scores)  # prompt order: a noul's true first, as question.options
-        return probabilities, systemone_answer(
-            question, probabilities, choice_confidence=margin, score_confidence=margin
-        )
+        p = dict(zip(question.options, probabilities, strict=True))
+        if question.type == "noul":
+            return probabilities, {"type": "noul", "noul": p["true"], "confidence": abs(p["true"] - 0.5) * 2}
+        top = max(p, key=p.__getitem__)
+        if question.type == "score":
+            return probabilities, {
+                "type": "score",
+                "score": int(top),
+                "expected_level": expected_level(probabilities),
+                "confidence": margin(probabilities),
+                "probabilities": p,
+            }
+        return probabilities, {"type": "choice", "choice": top, "confidence": margin(probabilities), "probabilities": p}
 
 
 class Glide(AdapterBase):

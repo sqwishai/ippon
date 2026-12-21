@@ -198,8 +198,9 @@ Each question has an `instructions` string and one of these types.
 - `choice` takes named options in `criteria`, as a list or a mapping of labels to descriptions. The answer contains
   `choice`, `confidence` and the `probabilities` of every label.
 - `score` takes 2 or more ordered levels in `criteria` (as many as the model takes), from lowest to highest. The
-  answer contains the `score` that the model's creator gives (for d1, the median level), its `confidence`, the
-  `legend` and the `probabilities` of every level. In Python, `answer.expected_level` is their mean.
+  answer contains the `score` that the model's creator gives (for d1, the median level, and for GLiDE, the most
+  likely level), its `confidence`, the `legend` where the creator gives one and the `probabilities` of every level.
+  In Python, `answer.expected_level` is their mean.
 
 For example, use these arguments with `decide` or save them as `request.json`.
 
