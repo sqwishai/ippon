@@ -74,19 +74,36 @@ def test_the_starter_requests_lint_clean_and_lint_names_each_problem_and_what_to
     assert "not a System One request" in lint({"questions": {}})[0].message
 
 
-def test_n_a_written_with_a_slash_or_dots_is_a_catch_all() -> None:
-    for label in ("N/A", "n/a", "N.A.", "NA"):
-        body = {
+def test_a_catch_all_counts_however_it_is_written() -> None:
+    def asked(last: str) -> dict[str, object]:
+        return {
             "state": "My parcel arrived damaged and I want my money back.",
             "questions": {
                 "team": {
                     "type": "choice",
                     "instructions": "Which team should handle this ticket?",
-                    "criteria": ["billing", "shipping", "accounts", label],
+                    "criteria": ["billing", "shipping", "accounts", last],
                 }
             },
         }
-        assert lint(body) == [], label
+
+    for label in (
+        "N/A",
+        "n/a",
+        "N.A.",
+        "NA",
+        "Other (please specify)",
+        "Other / unknown",
+        "None of these",
+        "None/Other",
+        "Not sure",
+        "Unsure",
+        "Does not apply",
+        "I don't know",
+    ):
+        assert lint(asked(label)) == [], label
+    # an option of its own beside its catch-all word is no catch-all
+    assert "no catch-all among its 4 options" in lint(asked("Other charges"))[0].message
 
 
 def test_with_a_model_lint_says_what_it_cannot_be_asked_and_what_would_be_cut() -> None:

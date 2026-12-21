@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- **`ippon lint` takes N/A as a catch-all** - a choice of three or more options whose catch-all was written `N/A`,
-  `n/a` or `N.A.` was reported as having none, and lint (and the MCP `lint` tool) asked for an `other` it already
-  had. Only `NA` passed. Every spelling now counts.
+- **`ippon lint` knows a catch-all however it is written** - a choice of three or more options whose catch-all was
+  written `N/A`, `Other (please specify)`, `Other / unknown`, `None of these`, `Not sure` or `I don't know` was reported
+  as having none, and lint (and the MCP `lint` tool) asked for an `other` it already had. A label of catch-alls alone
+  now counts, and an option of its own such as `Other charges` still does not.
 - **H2O-Lightning-4B v2.0.6** - ippon now runs H2O's newest release as H2O's server runs it. Each question gets H2O's
   new prompt and its calibration head, and an unsure answer is read again. A choice with an "I don't know" option
   answers it when the model is unsure. The answers match H2O's server within its bound in the default mode, `aa`, and

@@ -37,8 +37,16 @@ CATCH_ALLS = frozenset(
         "na",
         "n a",  # N/A and N.A., as _plain writes them
         "not applicable",
+        "does not apply",
+        "doesn t apply",
         "something else",
         "none of the above",
+        "none of these",
+        "none of them",
+        "not sure",
+        "unsure",
+        "don t know",
+        "i don t know",
         "no match",
         "misc",
         "miscellaneous",
@@ -46,6 +54,11 @@ CATCH_ALLS = frozenset(
     }
 )
 CATCH_ALL_WORDS = ("anything else", "everything else", "something else", "none of", "any other", "not listed")
+# a label of catch-alls alone, which may sit between these words: "Other / unknown", "Other (please specify)"
+CATCH_ALL_LABEL = re.compile(
+    "(?:{0})(?: (?:{0}))*".format("|".join(re.escape(words) for words in sorted(CATCH_ALLS, key=len, reverse=True)))
+)
+BETWEEN_CATCH_ALLS = re.compile(r"\b(?:please specify|please explain|specify|or|and)\b")
 OPEN = frozenset({"what", "which", "who", "whom", "whose", "when", "where", "why", "how"})  # not a yes/no question
 LONG_OPTIONS = (
     4000  # characters of a choice's labels and descriptions past which its length, not its state, sets its speed
@@ -225,7 +238,9 @@ def _overlap(a: str, b: str) -> bool:
 
 
 def _catch_all(label: str, about: str) -> bool:
-    return _plain(label) in CATCH_ALLS or any(words in about.lower() for words in CATCH_ALL_WORDS)
+    """Whether an option is a catch-all: its label is catch-alls alone, or its description says it is one."""
+    words = " ".join(BETWEEN_CATCH_ALLS.sub(" ", _plain(label)).split())
+    return CATCH_ALL_LABEL.fullmatch(words) is not None or any(w in about.lower() for w in CATCH_ALL_WORDS)
 
 
 def _plain(text: str) -> str:
