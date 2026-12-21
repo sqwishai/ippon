@@ -320,8 +320,15 @@ def _folder(text: str) -> Path:
 
 
 def _small(model: str, metadata_only: bool) -> ModelDir:
-    """A GGUF build's creator's small files: downloaded, or with `metadata_only` only its configs (`_listed`)."""
-    return _listed(model) if metadata_only else ModelDir.open(hub.fetch(model, builds.SMALL_FILES))
+    """A GGUF build's creator's small files: downloaded, or with `metadata_only` only its configs (`_listed`), or
+    with no Hub to list them, the small files a complete download already left here."""
+    if metadata_only:
+        try:
+            return _listed(model)
+        except DownloadFailed:
+            if hub.downloaded(model, builds.SMALL_FILES) is None:
+                raise
+    return ModelDir.open(hub.fetch(model, builds.SMALL_FILES))
 
 
 def _listed(model: str) -> ModelDir:

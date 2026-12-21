@@ -28,6 +28,7 @@ from ippon.errors import (
     ModelNotFound,
     UnsupportedModel,
 )
+from ippon.gguf import builds
 from ippon.safetensors import Tensor
 from ippon.storage import cache_dir
 
@@ -235,6 +236,22 @@ def test_an_interrupted_pull_resumes_and_cached_weights_load_without_network(
     monkeypatch.setattr(downloads, "info", lambda *a: pytest.fail("cached weights must work offline"))
     path = hub.fetch("org/first", plan.report["downloads"][0]["patterns"])
     assert (path / "model.safetensors").read_bytes() == WEIGHTS
+
+
+def test_a_pulled_gguf_build_is_inspected_again_with_no_network(remote: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pull inspects a GGUF build again from what an earlier pull left (its creator's small files, its file), as it
+    does a safetensors model, where no Hub to list the creator's configs failed."""
+    from huggingface_hub import constants
+
+    build = builds.Build("org/first-GGUF", "b" * 40, "first-Q8_0.gguf", "0" * 64, "0" * 64, "org/first", "a" * 40)
+    hub.fetch(f"{build.base}@{build.base_revision}", builds.SMALL_FILES)
+    gguf = Path(constants.HF_HUB_CACHE) / "models--org--first-GGUF" / "snapshots" / build.revision / build.file
+    gguf.parent.mkdir(parents=True)
+    gguf.write_bytes(bytes(1000))
+    monkeypatch.setattr(builds, "find", lambda spec: build)
+    monkeypatch.setattr(downloads, "info", lambda *a: (_ for _ in ()).throw(DownloadFailed("no route to host")))
+    found = locate.inspect("org/first-GGUF:Q8_0", metadata_only=True)
+    assert (found.directory.config["model_type"], found.resident) == ("bert", 1000)
 
 
 def test_a_revision_is_ippon_s_to_delete_only_when_its_download_brought_new_files(
