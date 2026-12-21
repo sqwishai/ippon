@@ -6,7 +6,8 @@ serve_config.json) reads every question by, checked against it:
   with thinking off; in the user turn each of the tokenizer's control spellings (<|im_end|>, <|vision_start|>, ...) is
   written with \\u003c and \\u003e for its angle brackets, so no text can close the turn or open an image;
 - the state as written, anything else as compact JSON, cut to its head and tail around a "\\n...\\n" line past the
-  mode's cap (16,000 tokens in jevbench, 126,976 otherwise, less 3,202 for each image); the instructions as written,
+  mode's cap (16,000 tokens in jevbench, 126,976 otherwise), within the context less 4,096 and each image's tokens
+  (3,202); the instructions as written,
   as JSON otherwise, nothing when empty; each option shows its description (its name when it has none, Python's text
   of a value that is not text), a score its levels; a yes/no question its "true" and "false" in the caller's order, or
   "the statement holds" and "it does not" when it has no criteria;
@@ -25,7 +26,12 @@ serve_config.json) reads every question by, checked against it:
   them) is under 0.80; in jevbench and aa a yes/no answer under 0.801 either way moves to 0.801 on its side, last.
 
 The mode is ippon.json's `mode` (jevbench, decision_index or aa, the server's default; auto is aa). The model reads
-two ways, as the server serves it: the creator's one-way build is its GGUF file, with temperatures fitted to it.
+two ways, as the server serves it.
+
+The creator's GGUF build is read one way, as its launcher (h2o_lightning_llamacpp.py) serves it on llama.cpp, with
+its own serve_config.json: temperatures fitted to one-way reads, no calibration head, no image re-read (an image
+counts 1,602 tokens), and the llamacpp block's context (40,960) and long-mode state cap (32,000). Its launcher runs
+the shim of v2.0.4, which keeps the yes/no floor in decision_index too.
 """
 
 from __future__ import annotations
@@ -53,7 +59,8 @@ from .h2o_head import Head, features, rereads, to_t1
 from .qwen import QwenImageFormat, chat
 
 CONTEXT = 131072  # serve.sh's MAX_LEN, vLLM's max_model_len
-LONG_STATE = CONTEXT - 4096  # decision_index's and aa's state cap: the context less the server's STATE_HEADROOM
+HEADROOM = 4096  # the server's STATE_HEADROOM: the context's tokens kept free of the state
+LONG_STATE = CONTEXT - HEADROOM  # decision_index's and aa's state cap
 IMAGE_TOKEN_PIXELS = 32 * 32  # the server's bound on an image's tokens against the state's cap: 1 per 32 x 32, + 2
 LETTERS = 26  # the options a read returns the residual for (`VLLM.read`); wider choices are read without it
 FLOOR = 1e-12
@@ -81,10 +88,19 @@ class Mode:
 
     @classmethod
     def of(cls, name: str, config: Mapping[str, Any]) -> Mode:
+        """Mode `name` as serve_config.json sets it; with a llamacpp block, as the GGUF build's launcher serves it."""
         floor, idk = float(config.get("noul_floor") or 0), float((config.get("idk") or {}).get("cutoff") or 0)
+        launcher = config.get("llamacpp") or {}
         if name == "jevbench":
             return cls(name, int(config["prompt"]["max_state_tokens"]), 0.0, floor, 0.0)
-        return cls(name, LONG_STATE, REREAD_BELOW, 0.0 if name == "decision_index" else floor, idk * (name == "aa"))
+        long = min(int(launcher.get("profile_max_state_tokens") or LONG_STATE), context_of(config) - HEADROOM)
+        kept = floor if launcher or name != "decision_index" else 0.0  # v2.0.6 serves decision_index without it
+        return cls(name, long, REREAD_BELOW, kept, idk * (name == "aa"))
+
+
+def context_of(config: Mapping[str, Any]) -> int:
+    """The server's context: vLLM's, or the llama.cpp slot of the GGUF build's launcher (its llamacpp block)."""
+    return int((config.get("llamacpp") or {}).get("context") or CONTEXT)
 
 
 @dataclass(frozen=True)
@@ -222,7 +238,7 @@ class H2OCygnet(QwenImageFormat):
     again_images: QwenImages | None = None  # the image re-read's, at its pixel ceiling; None for no image re-read
     image_reread_below: float = 0.0
     image_tokens: int = 0  # an image's tokens at most, as the server counts them against the state's cap
-    window: int = CONTEXT - 1  # vLLM's context, with room for the one token it is asked for
+    window: int = CONTEXT - 1  # the server's context (`context_of`) less the one token it is asked for
 
     @classmethod
     def of(
@@ -256,6 +272,7 @@ class H2OCygnet(QwenImageFormat):
             image_temperature=image.get("temperature", 1.0),
             image_reread_below=float(image.get("reread_below") or 0),
             image_tokens=-(-most // IMAGE_TOKEN_PIXELS) + 2,
+            window=context_of(config) - 1,
             **reading,
         )
 
@@ -269,10 +286,11 @@ class H2OCygnet(QwenImageFormat):
         return self.controls.sub(lambda m: m.group(0).replace("<", "\\u003c").replace(">", "\\u003e"), text)
 
     def cap(self, images: int) -> int:
-        """The state's tokens at most: the mode's cap, within the context less the prompt's room and the images'."""
-        room = LONG_STATE - images * self.image_tokens
+        """The state's tokens at most: the mode's cap, within the context (the window and the token it is asked for:
+        the server's, or the caller's `window`) less the prompt's room and the images'."""
+        room = self.window + 1 - HEADROOM - images * self.image_tokens
         if room < 1:
-            raise InvalidRequest(f"{images} images take up to {images * self.image_tokens} tokens of the context")
+            raise InvalidRequest(f"a {self.window}-token window holds no state beside {images} images")
         return min(self.mode.state_tokens, room)
 
     def cut(self, text: str, most: int) -> tuple[str, Cut | None]:
@@ -390,8 +408,9 @@ class H2OCygnet(QwenImageFormat):
         r = Read.of(len(names), scores)
         p = self.formed(question, r)
         t = self.temperature(question.type, len(names), r.image)
-        if self.head is not None and r.residual and question.type in ("choice", "noul"):
-            p1 = to_t1(self.as_head_reads(question, p), t)
+        reads = self.as_head_reads(question, p) if question.type in ("choice", "noul") else []
+        if self.head is not None and r.residual and len(reads) >= 2:  # as the server's: one option has no head
+            p1 = to_t1(reads, t)
             x16 = features(p1, question.type == "noul" and not r.image, r.image, r.tokens, r.reread)
             calibrated = self.head.apply(p1, x16, np.asarray(r.residual, np.float32))
             p = calibrated if question.type == "choice" else self.as_shown(question, calibrated[0])

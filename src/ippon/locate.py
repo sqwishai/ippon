@@ -159,6 +159,7 @@ def inspect(model: str, adapter: str | None = None, *, metadata_only: bool = Fal
         planned += [
             Download(f"{named.repo}@{named.revision}", wanted, pins=(named.sha256, named.mmproj_sha256)[: len(wanted)]),
             Download(beside, builds.SMALL_FILES),
+            *_own(named),
         ]
         found = registry.select(directory, adapter)
         as_stored = gguf_source.Gguf.as_stored
@@ -169,7 +170,7 @@ def inspect(model: str, adapter: str | None = None, *, metadata_only: bool = Fal
         path, _, named = _local_gguf(text)
         beside = f"{named.base}@{named.base_revision}"  # the creator's config and tokenizer the file is read with
         directory = _small(beside, metadata_only)
-        planned.append(Download(beside, builds.SMALL_FILES))
+        planned += [Download(beside, builds.SMALL_FILES), *_own(named)]
         found = registry.select(directory, adapter)
         as_stored = gguf_source.Gguf.as_stored
         resident, revision, creator, local = path.stat().st_size, named.revision, named.base, text
@@ -284,7 +285,16 @@ def _gguf_build(text: str, extra: Mapping[str, Any] | None) -> tuple[ModelDir, H
     folder = hub.fetch(f"{named.base}@{named.base_revision}", builds.SMALL_FILES)
     mmproj = _mmproj(named, path, fetch=not text.endswith(".gguf"))
     source = gguf_source.Gguf(folder, path, named, mmproj)
-    return ModelDir(folder, config_of(folder), source, dict(extra or {})), header
+    own: dict[str, Any] = {}
+    if named.files:  # the build's own, in place of the base's of the same name
+        mine = hub.fetch(f"{named.repo}@{named.revision}", named.files)
+        own = {Path(f).name: read_json(mine / f) for f in named.files}
+    return ModelDir(folder, config_of(folder), source, {**own, **(extra or {})}), header
+
+
+def _own(named: builds.Build) -> list[Download]:
+    """The download of a build's own JSON files (`builds.Build.files`), if it has any."""
+    return [Download(f"{named.repo}@{named.revision}", named.files)] if named.files else []
 
 
 def _local_gguf(text: str) -> tuple[Path, Header, builds.Build]:

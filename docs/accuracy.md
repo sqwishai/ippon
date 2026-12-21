@@ -159,13 +159,13 @@ ippon ran the quantized builds that the creators publish, computing in fp16, aga
 
 | Build | Worst difference | Bound | Top answers |
 |---|---|---|---|
-| h2oai/h2o-lightning-4b-gguf Q8_0, one-way, against the server's one-way fp32 | 0.0249 | 0.0104 | top answers unchanged on all 27 requests, and 4 past the bound (noul 0.0222, several-questions 0.0249, choice-10 0.0108, state-1000 0.0108). 0.0043 from llama.cpp b11960 on the same file |
+| h2oai/h2o-lightning-4b-gguf Q8_0 (v2.0), one-way, against its llama.cpp launcher's code on the fp32 checkpoint | 0.0291 | 0.0219 | top answers unchanged on all 27 requests, and 2 past the bound (40-questions 0.0291, choice-list 0.02192). In mode jevbench 0.0341 (bound 0.0208), past it on 40-questions alone |
 | LiquidAI/d1-2B-GGUF Q8_0 | 0.0098 | 0.0162 | passes, 0.0023 from llama.cpp b11960 on the same file (its one-question requests) |
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 | 0.045 | 0.0172 | json-state changes its top answer, as llama.cpp's does. ippon is 0.0033 from llama.cpp b11960 on the same file (its one-question requests), which is itself 0.043 away |
 | LiquidAI/d1-2B-GGUF Q8_0 with its Q8_0 mmproj, images (17) | 0.0148 | 0.01 | past the bound on one 3-question request (wright-three-questions), against 0.0016 for the checkpoint. llama.cpp b11960 on the same files is within 0.0003 of ippon where it reads the image as the creator does, but it ignores EXIF rotation (0.998 away) and scales 16-bit grayscale where Liquid's code clips it to 8 bits, nearly all white (0.94 away) |
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, images (17) | 0.0085 | 0.0185 | passes |
 | LiquidAI/d1-Omni-2B-GGUF Q8_0 with its Q8_0 mmproj, audio (18) | 0.0075 | 0.0144 | passes. On the requests llama.cpp b11960 takes, 0.0071 from fp32 against llama.cpp's 0.0072 (it refuses requests without a state, and spoken questions) |
-| h2oai/h2o-lightning-4b-gguf Q8_0 with its F16 mmproj, one-way, images (18) | 0.0071 | 0.0302 | passes |
+| h2oai/h2o-lightning-4b-gguf Q8_0 (v2.0) with its F16 mmproj, one-way, images (18) | 0.0108 | 0.0322 | passes |
 | nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4 (`nemotron:nvfp4`), NVFP4 and FP8 weights with fp16 activations | 0.192 | 0.0209 | top answer changed on 2 of 25. NVIDIA's own 4-bit build moves less than half as far as ippon's 4-bit rounding of the BF16 build (0.513), and further than its 6-bit one (0.121). Against NVIDIA's code on the build's own weights in fp32, ippon is 0.0035 away (bound 0.0355, NVIDIA's code in bf16), with every top answer unchanged |
 
 These differences come from the quantization, because an 8-bit build is a different model from its creator's fp32

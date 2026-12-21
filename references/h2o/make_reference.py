@@ -5,7 +5,8 @@ never inside ippon.
     $VENV/bin/python -I make_reference.py --model <the checkpoint at its revision, with its .py files> \\
         --requests references/h2o/requests.json --out h2o-lightning-4b-v2.json.gz \\
         --repo h2oai/h2o-lightning-4b --revision 16910602afefc1ac381cc2a2e6f4fd51856b8ac4 \\
-        [--mode aa|decision_index|jevbench] [--media DIR] [--tokens-only] [--bf16]
+        [--mode aa|decision_index|jevbench] [--media DIR] [--tokens-only] [--bf16] \\
+        [--package DIR --package-from h2oai/h2o-lightning-4b-gguf@<revision>]
 
 Image requests (../requests/media-h2o.json) take --media ../media/images, the folder their file names are in.
 
@@ -42,6 +43,18 @@ What runs:
 
 The shim checks this stand-in before its first answer: the chat rendering, its 255-label wide read, the two-way
 flag's separation (0.01 at least) and the residual capture. A failed check stops the run.
+
+The GGUF build (h2oai/h2o-lightning-4b-gguf) takes --package, its repository's package/ folder at the revision
+--package-from names (recorded as maker.package): the shim and serve_config.json come from there and the weights from
+--model (the GGUF's source release, whose weights, config and
+tokenizer are those of --model). The shim is then run as the package's launcher runs it (h2o_lightning_llamacpp.py
+`main`): its `llama_profiles` (the long-context modes' state cap 32,000, no image re-read) and its LlamaShim (an
+image counted as 1,602 tokens) and LlamaContract (no head), with this stand-in in place of llama-server. The stand-in
+then reads one way (serve_config.json's attention_mode), reports the llamacpp block's 40,960-token context, and the
+launcher checks the tokenizer against its pinned probes (tokenizer_contract.json). Images are still read by the
+checkpoint's image processor, where llama.cpp resizes them its own way. The launcher takes 4 images a request unless
+its operator sets MAX_IMAGES (1 to 16); ippon reads as many as the context holds, so --max-images 8 (the full build's
+number) lets the request of 5 images be compared.
 
 Recorded for each request, in the mode's contract:
 
@@ -100,13 +113,13 @@ def clean_environment() -> None:
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 
-def load_shim(root: Path) -> Any:
-    """h2o_lightning_shim.py from the checkpoint, by path (its siblings are found beside it and checked by sha256)."""
-    spec = importlib.util.spec_from_file_location("h2o_lightning_shim", root / "h2o_lightning_shim.py")
+def load_module(root: Path, name: str) -> Any:
+    """<root>/<name>.py by path, as the module `name` (its siblings are found beside it and checked by sha256)."""
+    spec = importlib.util.spec_from_file_location(name, root / f"{name}.py")
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    sys.modules["h2o_lightning_shim"] = module
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -129,17 +142,17 @@ class Engine:
     """The vLLM 0.30 server serve.sh starts, as the shim calls it (the methods of h2o_lightning_shim.VLLM it uses),
     on transformers in fp32 on the CPU. Every read is recorded in `reads`."""
 
-    def __init__(self, shim: Any, root: Path, served: str, weights: bool):
+    def __init__(self, shim: Any, root: Path, served: str, weights: bool, context: int = MAX_MODEL_LEN):
         import torch
         from transformers import AutoTokenizer
 
         self.maker, self.torch = shim, torch
         self.base, self.model_name = "transformers stand-in", served  # VLLM.base, quoted in the shim's messages
-        self.root, self.served = root, served
+        self.root, self.served, self.context = root, served, context
         # serve.sh: vllm --tokenizer <model>/tokenizer
         self.tok = AutoTokenizer.from_pretrained(str(root / "tokenizer"))
-        self.letters = [self.tokenize(letter) for letter in shim.LETTERS]  # the letter mask's tokens, one each
-        if any(len(ids) != 1 for ids in self.letters):
+        self.letter_ids = [self.tokenize(letter) for letter in shim.LETTERS]  # the letter mask's tokens, one each
+        if any(len(ids) != 1 for ids in self.letter_ids):
             raise SystemExit("an option letter is not one token")
         config = json.loads((root / "config.json").read_text())
         self.image_token = int(config["image_token_id"])
@@ -183,12 +196,16 @@ class Engine:
     # -- the vLLM endpoints the shim calls --------------------------------------------------------------------------
     def call(self, method: str, path: str, body: Any = None) -> tuple[int, Any]:
         if method == "GET" and path == "/v1/models":
-            return 200, {"object": "list", "data": [{"id": self.served, "max_model_len": MAX_MODEL_LEN}]}
+            return 200, {"object": "list", "data": [{"id": self.served, "max_model_len": self.context}]}
         if method == "POST" and path == "/tokenize" and isinstance(body, dict) and "messages" in body:
             urls = image_urls(body["messages"])
             mp = int((body.get("mm_processor_kwargs") or {}).get("max_pixels") or 0)
             return 200, {"tokens": self.expand(self.tokenize_chat(body["messages"]), self.images(urls, mp)["rows"])}
         raise RuntimeError(f"the stand-in does not serve {method} {path}")
+
+    def letters(self) -> list[int]:
+        """The letters' tokens, as the launcher's llama-server engine gives them (`LlamaCpp.letters`)."""
+        return [ids[0] for ids in self.letter_ids]
 
     def tokenize(self, text: str) -> list[int]:
         """vLLM's /tokenize: add_special_tokens false; special-token text is still read as those tokens."""
@@ -211,7 +228,7 @@ class Engine:
         log-softmax, through the shim's own `letter_logprobs`; the usage with the residual capture."""
         tokens, vision = self.prompt(messages, max_pixels)
         logits, residual = self.forward(tokens, attention_mode, vision, capture=True)
-        lp = self.torch.log_softmax(logits[[ids[0] for ids in self.letters[:n]]], dim=-1).tolist()
+        lp = self.torch.log_softmax(logits[[ids[0] for ids in self.letter_ids[:n]]], dim=-1).tolist()
         out = self.maker.letter_logprobs([(self.maker.LETTERS[i], lp[i]) for i in range(n)], n)
         usage = {"prompt_tokens": len(tokens), "residual_features": residual}
         self.record(tokens, n, attention_mode, max_pixels, vision, out)
@@ -470,25 +487,37 @@ def main() -> None:
     p.add_argument("--bound", type=float, default=MIN_BOUND, help="the bound without --bf16")
     p.add_argument("--threads", type=int)
     p.add_argument("--only", nargs="*", help="request names to run")
+    p.add_argument("--package", type=Path, help="the GGUF repository's package/ folder, for the GGUF build")
+    p.add_argument("--package-from", help="the GGUF repository at the package's revision (repo@revision)")
+    p.add_argument("--max-images", type=int, help="the server's MAX_IMAGES (else serve_config.json's)")
     a = p.parse_args()
+    if bool(a.package) != bool(a.package_from):
+        p.error("--package and --package-from go together")
 
     root = a.model.expanduser().resolve()
+    package = a.package.expanduser().resolve() if a.package else None
     clean_environment()
-    maker = load_shim(root)
+    maker = load_module(package or root, "h2o_lightning_shim")
+    if package is not None:  # as the launcher's main() runs the shim, with this stand-in for llama-server
+        launcher = load_module(package, "h2o_lightning_llamacpp")
+        launcher.llama_profiles()
+        maker.Shim, maker.Contract = launcher.LlamaShim, launcher.LlamaContract
     import torch
     import transformers
 
     if a.threads:
         torch.set_num_threads(a.threads)
-    cfg = json.loads((root / "serve_config.json").read_text())
-    engine = Engine(maker, root, cfg["model"], not a.tokens_only)
-    served = maker.Contract(cfg, maker.mode_env(a.mode, {}, "image" in cfg))  # the mode as serve.sh builds it
-    floorless = maker.Contract(cfg, maker.mode_env(a.mode, {"SHIM_NOUL_FLOOR": "0"}, "image" in cfg))
+    cfg = json.loads(((package or root) / "serve_config.json").read_text())
+    context = int((cfg.get("llamacpp") or {}).get("context") or MAX_MODEL_LEN)
+    engine = Engine(maker, root, cfg["model"], not a.tokens_only, context)
+    started = {"MAX_IMAGES": str(a.max_images)} if a.max_images else {}  # the server's settings
+    served = maker.Contract(cfg, maker.mode_env(a.mode, started, "image" in cfg))  # the mode as serve.sh builds it
+    floorless = maker.Contract(cfg, maker.mode_env(a.mode, {**started, "SHIM_NOUL_FLOOR": "0"}, "image" in cfg))
     shim = maker.Shim(floorless, engine, 4096)
     if not a.tokens_only:
         shim.check_backend()
     else:  # the startup checks read the model: without it, the context it would report
-        shim.max_model_len, shim.ready = MAX_MODEL_LEN, True
+        shim.max_model_len, shim.ready = context, True
 
     cases = json.loads(a.requests.read_text())
     if a.only:
@@ -524,10 +553,13 @@ def main() -> None:
             "model": {"repo": a.repo, "revision": a.revision},
             "maker": {
                 "code": "h2o_lightning_shim.py (Contract by mode_env, Shim.decide, the handler's tail) with a "
-                "transformers stand-in for vLLM",
-                "shim_sha256": sha256_file(root / "h2o_lightning_shim.py"),
-                "serve_config_sha256": sha256_file(root / "serve_config.json"),
-                "calhead_sha256": sha256_file(root / "calhead_4b_yfr.npz"),
+                "transformers stand-in for "
+                + ("llama-server, as h2o_lightning_llamacpp.py runs it" if package else "vLLM"),
+                "shim_sha256": sha256_file((package or root) / "h2o_lightning_shim.py"),
+                "serve_config_sha256": sha256_file((package or root) / "serve_config.json"),
+                "package": a.package_from,
+                "launcher_sha256": sha256_file(package / "h2o_lightning_llamacpp.py") if package else None,
+                "calhead_sha256": sha256_file(root / "calhead_4b_yfr.npz") if "calibrators" in cfg else None,
                 "mode": a.mode,
                 "noul_floor": served.noul_floor,
                 "tokenizer": f"AutoTokenizer(<model>/tokenizer): {type(engine.tok).__name__}",
@@ -536,9 +568,10 @@ def main() -> None:
                 "device": "cpu",
                 "dtype": "float32",
                 "attention_mode": served.attention_mode,
-                "max_model_len": MAX_MODEL_LEN,
+                "max_model_len": context,
                 "image_decode": "vLLM b05cc29 ImageMediaIO.load_bytes: EXIF turn, transparency composited on white",
                 "image_pixels": {"min": engine.min_pixels, "max": served.max_pixels},
+                "max_images": served.max_images,
                 "two_way_separation": shim.two_way_separation,
                 "bf16_distance": worst,
                 "bf16_device": a.bf16_device if a.bf16 else None,

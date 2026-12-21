@@ -6,7 +6,10 @@
   new prompt and its calibration head, and an unsure answer is read again. A choice with an "I don't know" option
   answers it when the model is unsure. The answers match H2O's server within its bound in the default mode, `aa`, and
   in `jevbench`, and with images. `{"mode": "jevbench"}` or `{"mode": "decision_index"}` in `ippon.json` chooses
-  another mode ([models.md](docs/models.md#running-each-model)). The Q8_0 GGUF build is still H2O's earlier release.
+  another mode ([models.md](docs/models.md#running-each-model)). The Q8_0 GGUF build is on v2.0 too and answers as
+  H2O's llama.cpp launcher runs it, with the launcher's own settings. A choice of one option is answered without the
+  calibration head, as H2O's server answers it, `--window` sets how much of the state is read, and an unsure answer
+  about several large images is read again where ippon refused it.
 - **Questions typed on the command line** - `ippon decide kettei-core "Charged twice." --ask "Is this a refund
   request?"` asks without a request file. Each `--ask` is a yes or no question, and `--choice LABEL` or `--level LEVEL`
   after it makes it a choice or a score. The state is the text, a text file, or `-` for stdin, and `--states` takes

@@ -68,7 +68,8 @@ class Gguf:
     """A GGUF build's pinned file: its repository's revision, the file, its sha256 and header digest, and its picture
     and audio parts, a file of their own beside it (llama.cpp's --mmproj), if any. The creator's small files (config,
     tokenizer, templates) it is read with come from its model's first build, at that build's pin unless
-    `base_revision` names the one its answers were checked with."""
+    `base_revision` names the one its answers were checked with; `files`, JSON files of the GGUF's own repository at
+    its revision, stand in for the base's of the same name (H2O's package/serve_config.json, its llama.cpp setup)."""
 
     revision: str
     file: str
@@ -78,6 +79,7 @@ class Gguf:
     mmproj_sha256: str = ""
     mmproj_header: str = ""
     base_revision: str = ""
+    files: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -482,26 +484,24 @@ MODELS = (
                 Size(4.5),
                 "past bound",
                 (
-                    "the build's own Q8_0, read one way, at 0.025, bound 0.0104. 0.0043 from llama.cpp's on the "
-                    "same file"
+                    "the build's own Q8_0, read one way, at 0.029, bound 0.022. Mode jevbench 0.034, bound 0.021. "
+                    "Images 0.011, bound 0.032"
                 ),
                 name="h2o:q8_0",
-                reference="h2o/h2o-lightning-4b.causal.json.gz",
-                distance=0.025,
-                # its mmproj file reads them: 0.0071 on the 18 image requests, read one way, bound 0.0302
-                # (docs/accuracy.md)
+                reference="h2o/h2o-lightning-4b-gguf.json.gz",
+                distance=0.029,
                 media=(("images", "verified"),),
+                # its source release, v2.0 at 47a1d72, has the model pin's weights, config and tokenizer; the launcher's
+                # serve_config.json comes from the build's own package
                 gguf=Gguf(
-                    revision="e19edebcafb33e1154e6260d695935ab0984b0e8",
+                    revision="7b02f9d44f34355cdcc7388704154f546aa5dedd",
                     file="h2o-lightning-4b-Q8_0.gguf",
-                    sha256="4127b2ae7710c3864c21c3d946c316f28a654a53d3a4ba99f383bbcaf2768e81",
-                    header="4c00f03ebd6426b14f1e6bf810ded33780c7a2f9e5fcecdb54d366e57eb79f1e",
+                    sha256="0bca1f27fd7efd3b74f902d97bb50e3ccbf4e1a41df09a283a65abba4978df54",
+                    header="5a2cefc064d23dc0771510da09a596e893359b615c436aa2a799a8b981bd013e",
                     mmproj="mmproj-lightning-f16.gguf",
-                    mmproj_sha256="051f748171a801f8983d2872725146a50532955561d657effb7ff08902c25afc",
-                    mmproj_header="aa3104766835b826547da86a02732def05ca41cf53db187f1c17a031006a6b37",
-                    # the revision its answers were checked with (references/h2o/make_reference.py): the model's pin,
-                    # 4ab7b8d, changed serve_config.json, which the H2O adapter reads from these small files
-                    base_revision="d7f1b05aa0b4e789b3896116f309ef842440e260",
+                    mmproj_sha256="ff1270df723c5b4d5d47667749a3689fd3bcd15181388b42cc8bdf41b96b1298",
+                    mmproj_header="11f73ce7feaf6dd6c54538b0a741a3597ab89f42eab9662b67688f4656560552",
+                    files=("package/serve_config.json",),
                 ),
             ),
         ),

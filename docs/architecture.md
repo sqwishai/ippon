@@ -337,7 +337,7 @@ the state. Such a format records each cut in `Rendering.cuts`. The response list
 
 Sometimes the creator's code sets a window below what the model reads, such as a server's context or a training
 budget. This window is 131,071 tokens for H2O-Lightning-4B (its server's 131,072-token context less the token it
-reads), 40,944 for its GGUF build (that server's 40,960-token context less 16 tokens of slack) and 16,384 for
+reads), 40,959 for its GGUF build (its launcher's 40,960-token llama.cpp context less the token it reads) and 16,384 for
 Clef-Flash and Torchcast. `window=`
 (`--window TOKENS`) replaces it. ippon reads prompts past the creator's window whole, but they are unverified, and a
 warning and `details["window"]` say so. The decider refuses a rendered prompt past the window (`context_too_long`), as

@@ -192,11 +192,11 @@ class Decider:
         calls (Kettei Dot, M5 Pro: 30 ms a short call 5 to 15 s after the last, 109 to 115 ms without);
         None sends none. `settings` is a bring-your-own model's `ippon.json` given in code (docs/bring-your-own.md),
         in place of a file beside its weights. `window` replaces the window a creator's code sets below what the
-        model reads (a server's context, a training budget: H2O-Lightning's 40,944 tokens, its server's 40,960 less
-        16, Clef-Flash's and Torchcast's 16,384, pplx-decider's 32,768); past the creator's it is unverified, and
-        `details["window"]` says so. Missing weights download under their creator's licence, which
-        `details["build"]["licence"]` names. A model too big for this Mac is refused with the precisions that fit
-        (`admission.admit`).
+        model reads (a server's context, a training budget: H2O-Lightning's GGUF build's 40,959 tokens, its
+        llama.cpp context less the token it reads, Clef-Flash's and Torchcast's 16,384, pplx-decider's 32,768); past
+        the creator's it is unverified, and `details["window"]` says so. Missing weights download under their
+        creator's licence, which `details["build"]["licence"]` names. A model too big for this Mac is refused with the
+        precisions that fit (`admission.admit`).
         `answer_cache` keeps the answers to that many requests and answers one identical to them without reading it
         again (answers.py; the default, `answers.DEFAULT_SIZE`, 1,024, suits an agent's checks); 0 keeps none, so
         every request is read."""

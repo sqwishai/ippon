@@ -34,6 +34,7 @@ class Build:
     mmproj: str = ""  # its picture and audio parts, a file of their own beside it (llama.cpp's --mmproj), if any
     mmproj_sha256: str = ""
     mmproj_header: str = ""
+    files: tuple[str, ...] = ()  # JSON files of its own repository read in place of the base's of the same name
 
     @property
     def quant(self) -> str:
@@ -58,6 +59,7 @@ def _catalogued() -> tuple[Build, ...]:
                         g.mmproj,
                         g.mmproj_sha256,
                         g.mmproj_header,
+                        g.files,
                     )
                 )
     return tuple(out)
