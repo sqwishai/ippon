@@ -70,7 +70,8 @@ def maker_probabilities(
     z = 30.0 * np.tanh(h @ head["base_rows"][:k].T / 30.0)
     z = z + ((h - head["mu"]) / head["sigma"]) @ head["delta.weight"][:k].T + head["delta.bias"][:k]
     e: np.ndarray = np.exp(z - z.max())
-    return e / e.sum()
+    e /= e.sum()
+    return e
 
 
 def test_a_tiny_jeff_answers_as_the_makers_math(tmp_path: Path) -> None:

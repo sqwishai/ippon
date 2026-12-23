@@ -1009,7 +1009,8 @@ def run(
     reads = Reads.of(options)
     models = []
     for s in served:
-        loading = {**options, "precision": s.precision, "keep_awake": None}  # the server's heartbeat keeps it awake
+        # keep_awake None: the server's heartbeat keeps it awake
+        loading: dict[str, Any] = {**options, "precision": s.precision, "keep_awake": None}
         needed = locate.estimate(s.loads, precision=s.precision, settings=options.get("settings"))
         load = functools.partial(Decider.load, s.loads, **loading)
         weights = names.weights_at(s.loads, s.precision)

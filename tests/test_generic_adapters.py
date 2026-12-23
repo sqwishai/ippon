@@ -48,7 +48,7 @@ def ids(text: str, pair: str | None = None) -> list[int]:
 def qwen3_classifier(
     path: Path, labels: dict[str, str] = LABELS, settings: dict[str, Any] | None = None, **config: Any
 ) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
-    c = (
+    c: dict[str, Any] = (
         dense_numpy.tiny_config("qwen3")
         | {
             "architectures": ["Qwen3ForSequenceClassification"],
@@ -331,7 +331,9 @@ def test_bert_family_classifiers_run_their_own_heads(tmp_path: Path, family: str
     else:
         np.testing.assert_allclose(list(got["probabilities"].values()), want, rtol=1e-4, atol=1e-5)
         if not pair:
-            np.testing.assert_allclose(list(d.classify(text).values()), want, rtol=1e-4, atol=1e-5)  # type: ignore[union-attr]
+            one = d.classify(text)
+            assert isinstance(one, dict)
+            np.testing.assert_allclose(list(one.values()), want, rtol=1e-4, atol=1e-5)
         with pytest.raises(ContextTooLong, match="more than the model's 40"):
             d.classify(" ".join(["w1"] * 45))
 

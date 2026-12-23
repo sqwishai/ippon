@@ -89,7 +89,7 @@ class Rows:
             positions=mx.array((start + within).astype(np.int32)),
             tree=tree,
             gather=mx.array(gather.astype(np.int32)),
-            valid=mx.array(t[None, :] < sizes[:, None]),
+            valid=mx.array(t[None, :] < sizes[:, None]),  # type: ignore[arg-type]  # numpy types DLPack for numbers only
             scatter=mx.array((tails * longest + position).astype(np.int32)),
             head=head,
             marks=tuple(sorted(set(marks))),

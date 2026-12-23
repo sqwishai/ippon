@@ -102,7 +102,8 @@ def _expected_probs(
     z = np.array(mx.array(h_bf16 @ w_bf16.T).astype(mx.bfloat16).astype(mx.float32))
     s = np.tanh(z / np.float32(SOFTCAP)) * np.float32(SOFTCAP) / np.float32(temperature)
     e: np.ndarray = np.exp(s - np.max(s))
-    return e / e.sum()
+    e /= e.sum()
+    return e
 
 
 @pytest.mark.parametrize("ple", [True, False], ids=["e2b-ple-kv-shared", "12b-dense"])

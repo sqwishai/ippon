@@ -680,7 +680,8 @@ def test_a_model_too_big_alone_is_refused_at_start_and_kept_prefixes_share_the_r
 def serving(target: Any, **options: Any) -> tuple[str, Batcher, Callable[[], None]]:
     """A server for `target` on a free port, serving on a thread of its own: its URL, its batcher, and what stops
     it."""
-    server, batcher = make_server(target, port=0, **({"monitor": False} | options))
+    settings: dict[str, Any] = {"monitor": False, **options}
+    server, batcher = make_server(target, port=0, **settings)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     host, port = server.server_address[:2]
 

@@ -31,7 +31,7 @@ def setup(
 ) -> tuple[qwen35.Qwen35, dict[str, Any], dict[str, np.ndarray], dict[int, np.ndarray]]:
     """A tiny Qwen3.5 whose 8 rotary frequency pairs split across all three axes and both section limits (mrope_section
     [3, 2, 1]: h takes pairs 1 and 4, w pair 2, t the rest), with channels past the rotary ones, and two images."""
-    config = tiny_config(LAYERS) | {"head_dim": 32}
+    config: dict[str, Any] = tiny_config(LAYERS) | {"head_dim": 32}
     config["rope_parameters"] = config["rope_parameters"] | {"mrope_section": [3, 2, 1]}
     weights = tiny_weights(config)
     mx.save_safetensors(str(tmp_path / "model.safetensors"), {"model." + k: mx.array(v) for k, v in weights.items()})

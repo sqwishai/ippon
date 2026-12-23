@@ -218,7 +218,7 @@ class JointSchemaHead:
         valid = np.arange(widest)[None] < np.asarray(counts)[:, None]
         padded = routed[mx.array(np.where(valid, slots, 0))]  # [questions, widest, width]
         attention = (padded * base[:, None]).sum(-1) / math.sqrt(routed.shape[-1])
-        attention = mx.where(mx.array(valid), attention, -mx.inf)
+        attention = mx.where(mx.array(valid), attention, -mx.inf)  # type: ignore[arg-type]  # numpy types DLPack for numbers only
         summaries = (mx.softmax(attention, axis=-1)[..., None] * padded).sum(axis=1)
         fields = (
             base

@@ -193,7 +193,7 @@ def media_files(path: str | Path, reference: Mapping[str, Any]) -> Callable[[Map
 def reference_request(case: Mapping[str, Any], files: Mapping[str, bytes]) -> Request:
     """A reference request as ippon takes it: its images, clip and videos, named in the reference, from `files`, and
     each spoken question's clip, named as its input_audio part's `file`, as that part's base64 `data`."""
-    body = dict(case["request"], images=None, audio=None, videos=None)
+    body: dict[str, Any] = dict(case["request"], images=None, audio=None, videos=None)
     questions = {}
     for name, q in body["questions"].items():
         said = q.get("instructions") if isinstance(q, Mapping) else None
@@ -325,7 +325,8 @@ def verify_model(
     ref = load_reference(reference)
     tokens_only = all("probabilities" not in case for case in ref["requests"])
     reports = []
-    with Decider.load(model, **({"pin_memory": False} | load | {"warm_up": not tokens_only})) as decider:
+    options: dict[str, Any] = {"pin_memory": False, **load, "warm_up": not tokens_only}
+    with Decider.load(model, **options) as decider:
         layout = decider.details.get("attention_layout")
         chosen = (layouts or {}).get(layout) if layout is not None else None
         if chosen is not None:
@@ -470,7 +471,8 @@ def verify_against(
             limit, against = BOUND, f"{name} ({reference['runtime']}; it has no fp32 run)"
     limit = limit if bound is None else bound
     reports = []
-    with Decider.load(model, **({"pin_memory": False} | load)) as decider, decider.uncached():
+    options: dict[str, Any] = {"pin_memory": False, **load}
+    with Decider.load(model, **options) as decider, decider.uncached():
         for case, theirs in zip(cases, reference["results"], strict=True):
             response = decider.systemone(dict(case["request"]))
             mine, given = answers(response), theirs["answers"]

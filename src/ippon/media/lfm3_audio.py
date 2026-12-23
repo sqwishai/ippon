@@ -279,13 +279,13 @@ def mel_filters(bins: int = N_FFT // 2 + 1, mels: int = MELS, rate: int = SAMPLE
     float64."""
 
     def to_mel(f: np.ndarray) -> np.ndarray:
-        out = 3.0 * f / 200.0
+        out: np.ndarray = 3.0 * f / 200.0
         high = f >= 1000.0
         out[high] = 15.0 + np.log(f[high] / 1000.0) * (27.0 / np.log(6.4))
         return out
 
     def to_hertz(m: np.ndarray) -> np.ndarray:
-        out = 200.0 * m / 3.0
+        out: np.ndarray = 200.0 * m / 3.0
         high = m >= 15.0
         out[high] = 1000.0 * np.exp(np.log(6.4) / 27.0 * (m[high] - 15.0))
         return out

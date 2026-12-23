@@ -108,7 +108,7 @@ def forward(
             a = h @ w[g_ + "in_proj_a.weight"].T
             conv_w = w[g_ + "conv1d.weight"][:, 0, :]  # [channels, kernel]
             padded = np.concatenate([np.zeros((kern - 1, qkv.shape[1])), qkv], 0)
-            conv = sum(padded[j : j + n] * conv_w[:, j] for j in range(kern))
+            conv = sum((padded[j : j + n] * conv_w[:, j] for j in range(kern)), np.zeros_like(qkv))
             conv = silu(conv)
             kd = hk * dk
             q = conv[:, :kd].reshape(n, hk, dk)
