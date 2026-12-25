@@ -123,7 +123,7 @@ For two or more models, the report then lists every row where their answers diff
 row to a results file (`labelled.results.jsonl`, or `--out`), with the probability of every option as the model gave
 it. `--json` prints the report as JSON.
 
-If a model still gets your cases wrong after you reword the questions, [console.sqwish.ai](https://console.sqwish.ai)
+If a model still gets your cases wrong after you reword the questions, [console.sqwish.ai](https://console.sqwish.ai/?from=ippon)
 can fine-tune a Kettei model on your labelled examples. A new model is used only if it shows no regressions on
 examples held out from training. The fine-tuned model runs in Sqwish's cloud, not on your Mac
 ([fine-tuning guide](https://docs.sqwish.ai/guides/fine-tuning)).
