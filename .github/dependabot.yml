@@ -20,6 +20,15 @@ updates:
       # it below 0.24: a new major version is taken by hand, once the suite passes on it
       - dependency-name: tokenizers
         update-types: ["version-update:semver-major"]
+      # numpy 2.5 needs Python 3.12, and ippon still supports 3.11. uv.lock keeps 3.11 on numpy 2.4, but Dependabot
+      # asks for one version on every Python and its whole update fails: a newer numpy is taken by hand with
+      # `uv lock --upgrade-package numpy`
+      - dependency-name: numpy
+        versions: [">=2.5"]
+      # PyAV 19 times some videos differently from Liquid's processor (pyproject.toml): a new major version is taken by
+      # hand, once tests/test_d1.py passes on it
+      - dependency-name: av
+        update-types: ["version-update:semver-major"]
     groups:
       # MLX alone: ippon's M5 kernel choices were fitted on one MLX series, so a bump of it gets its own pull request,
       # an ippon bench --ab spot-check before merging, and a refit (scripts/measure_kernels.py) on a new minor version

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Videos keep their creators' clock on a new install** - PyAV 19 times a video whose frames have no duration, such as
+  a WebM that a browser recorded, a little differently from Liquid's processor (28.565 frames a second instead of
+  28.568 on the reference clip), and a new install on Python 3.12 or later took it. ippon now requires PyAV below 19,
+  so d1-2B, d1-Omni-2B and Clef-Flash 9B read such a video's clock as their creators' code reads it. The reference
+  clips' sampled frames were the same with either version.
+
 ## 0.4.1 (21 December 2026)
 
 - **Images and videos read faster** - the vision tower of Clef-Flash 9B, the d3 models, elephant-1, joey-1,
