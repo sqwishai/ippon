@@ -82,7 +82,8 @@ def test_keep_awake_waits_for_the_model_and_rests_after_its_window() -> None:
         time.sleep(0.1)
         assert awake.beats == 0
     time.sleep(0.4)  # beats, then the window after the start closes
-    rested = awake.beats
+    with lock:  # a beat holds the lock, so one begun inside the window has ended
+        rested = awake.beats
     assert rested > 0
     time.sleep(0.1)
     assert awake.beats == rested
