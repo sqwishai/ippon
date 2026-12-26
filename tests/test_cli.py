@@ -254,58 +254,6 @@ def test_the_package_and_its_metadata_name_one_version() -> None:
     assert pyproject["project"]["version"] == server["version"] == server["packages"][0]["version"] == __version__
 
 
-def test_the_automatic_release_moves_only_the_patch_and_holds_what_callers_must_act_on() -> None:
-    """The automatic release publishes on its own, and PyPI never takes a version back, so the version it picks from
-    ## Unreleased (scripts/release.py --next) is the one docs/releasing.md promises: the next patch, and none at all
-    for changes a caller has to act on, which a maintainer releases by hand with a bigger number."""
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("release", Path(__file__).resolve().parents[1] / "scripts/release.py")
-    assert spec is not None
-    assert spec.loader is not None
-    release = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(release)
-    fix = "- **`pull` checks the fit first** - It now refuses a precision that doesn't fit, before downloading."
-    renamed = "### Before you upgrade\n\n- **`--keep` is now `--keep-alive`** - Rename it in your scripts.\n\n" + fix
-    assert release.next_version("0.2.1", "\n\n") is None
-    assert release.next_version("0.2.9", fix) == "0.2.10"
-    assert release.next_version("0.2.9", fix + " See ### Before you upgrade in 0.1.0.") == "0.2.10"
-    with pytest.raises(SystemExit, match="by hand"):
-        release.next_version("0.2.9", renamed)
-
-
-def test_the_automatic_release_finds_what_breaks_a_caller_of_the_last_release() -> None:
-    """The automatic release holds a patch that breaks the last release's public surface (scripts/surface.py): read
-    from this tree as source, a parameter or option taken away, or one a call must now give, is found, and an
-    unchanged surface breaks nothing."""
-    import copy
-    import importlib.util
-    import subprocess
-
-    root = Path(__file__).resolve().parents[1]
-    read = subprocess.run(
-        [sys.executable, "-I", str(root / "scripts/surface.py"), str(root / "src")],
-        capture_output=True, text=True, check=True,
-    )  # fmt: skip
-    now = json.loads(read.stdout)
-    spec = importlib.util.spec_from_file_location("surface", root / "scripts/surface.py")
-    assert spec is not None
-    assert spec.loader is not None
-    surface = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(surface)
-    assert surface.breaks(now, now) == []
-    before = copy.deepcopy(now)
-    before["python"]["Decider"]["members"]["load"].append(["accept_license", "KEYWORD_ONLY", True])
-    before["commands"]["ippon pull"]["options"].append("--accept-license")
-    after = copy.deepcopy(now)
-    after["python"]["Decider"]["members"]["load"].append(["profile_name", "KEYWORD_ONLY", False])
-    assert surface.breaks(before, after) == [
-        "ippon.Decider.load() no longer takes accept_license",
-        "ippon.Decider.load() now needs profile_name",
-        "`ippon pull --accept-license` is gone",
-    ]
-
-
 def test_a_short_name_loads_its_build_and_run_is_decide(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

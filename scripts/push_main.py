@@ -5,7 +5,7 @@
 GitHub's macOS runners have no usable Apple GPU, so CI cannot run the tests marked `metal` (and `nax` on an M5). This
 script runs every check CI runs, plus those, on an Apple-silicon Mac with Metal, against the committed tree (tracked
 files unchanged). When they pass, it pushes HEAD to origin's main and posts the commit status `Mac GPU suite` on it
-with `gh`. The automatic release takes only a commit that carries that status (docs/releasing.md).
+with `gh`. scripts/release_main.py releases only a commit that carries that status (docs/releasing.md).
 """
 
 from __future__ import annotations

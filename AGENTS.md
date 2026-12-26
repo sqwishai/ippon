@@ -3,7 +3,7 @@
   pytest's own exit status, never on a pipe (`pytest | tail` exits 0 when tests fail). After a change under `native/`,
   also run `cd native && cargo fmt --check && cargo clippy --release --locked -- -D warnings`, as CI does
 - ALWAYS push to `main` with `uv run python scripts/push_main.py`. It runs the full suite with the GPU tests on the
-  committed tree, then pushes and marks the commit, and the automatic release takes only a marked commit
+  committed tree, then pushes and marks the commit, and a release takes only a marked commit
   ([docs/releasing.md](docs/releasing.md))
 - NEVER assume a lint error, type error or test failure is pre-existing, because `main` is clean
 - PREFER running the tests a change reaches (`uv run pytest tests/test_d1.py -q`) while working, and the whole suite

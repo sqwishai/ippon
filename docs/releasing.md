@@ -1,22 +1,20 @@
 # Releasing
 
-ippon releases itself. Every Monday, a maintainer's Mac runs `scripts/release_main.py`, which releases `main` as the
-next patch when `## Unreleased` in CHANGELOG.md has entries and `main`'s newest commit passed CI and the full suite on
-a Mac's GPU, so a week's changes ship together. A bigger release is a maintainer's, with the same command and the version they choose. Either way it
-pushes a version tag, and [.github/workflows/release.yml](../.github/workflows/release.yml) does the rest. This page
-is for maintainers. It tells how a version of ippon is numbered, checked and published, and how its release notes are
-written.
+A maintainer releases ippon by hand, when they choose, with `scripts/release_main.py` and the version they pick. It
+releases `main` only when `## Unreleased` in CHANGELOG.md has entries and `main`'s newest commit passed CI and the full
+suite on a Mac's GPU. It pushes a version tag, and [.github/workflows/release.yml](../.github/workflows/release.yml)
+does the rest. This page is for maintainers. It tells how a version of ippon is numbered, checked and published, and
+how its release notes are written.
 
 ## Versions
 
 A version is 3 numbers, `MAJOR.MINOR.PATCH`, such as `0.2.2`, and nothing else: no release candidates and no
 development versions. Each release's number is higher than the last one's.
 
-- The automatic release moves only the patch number, for fixes and for additions that change nothing a caller already
-  relies on (`scripts/release.py --next`).
-- A maintainer makes the bigger releases by hand and chooses their number. Before 1.0, the minor number moves for a
-  release worth announcing and for anything a caller has to act on, such as a change to the request schema, a
-  command's options or the Python API, a Python version dropped, or a cache that no longer loads.
+- The patch number moves for fixes and for additions that change nothing a caller already relies on.
+- Before 1.0, the minor number moves for a release worth announcing and for anything a caller has to act on, such as a
+  change to the request schema, a command's options or the Python API, a Python version dropped, or a cache that no
+  longer loads.
 - Between releases, `main` keeps the last released version, and changes collect under `## Unreleased` until the
   next one.
 
@@ -99,35 +97,27 @@ published page that links to it breaks.
 as it lands ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 
 1. Lines a caller has to act on (a renamed option, a dropped command) go under `### Before you upgrade` at the top of
-   `## Unreleased`, each saying what to do. That part holds the automatic release, so a maintainer releases it by hand
-   with a higher minor or major number.
+   `## Unreleased`, each saying what to do. A release with that part takes a higher minor or major number.
 2. Each line keeps its numbers and the machine they came from, and nothing is rounded into an adjective.
 3. At a release, `scripts/release.py 0.2.0` makes `## Unreleased` the version's section, with its date, as in
    `## 0.2.0 (3 November 2026)`, and puts a new, empty `## Unreleased` above it.
 
 ## How a release is made
 
-Every Monday at 03:17, `uv run python scripts/release_main.py` runs on a maintainer's Mac, from the launchd job below. In a
-temporary clone of `main`, it releases nothing when `## Unreleased` has no entries, or when `main`'s newest commit
-lacks a passing CI check or the `Mac GPU suite` status. It holds the release for a maintainer when `## Unreleased`
-has a `### Before you upgrade` part, or when `main` breaks a caller of the last release. `scripts/surface.py` reads
-both source trees and compares every name `ippon` exports, with its parameters, and every command with its options. A
-name, method, command, option or parameter taken away, or one that a call must now give, holds the release, and the
-notification names it. If such a change was meant, add a `### Before you upgrade` entry and release it by hand.
-Otherwise it runs `scripts/release.py` with the next patch version, commits that
-as `Release 0.2.2`, tags it `v0.2.2` and pushes both at once, with the maintainer's own access, which the rulesets on
-`main` and on `v*` tags let through. If `main` moved meanwhile, the push fails and nothing is released, so run it again
-by hand, or the next week's run tries again. The pushed tag starts the release workflow. A release, a held release and a release waiting on
-its checks each show as a macOS notification.
-
-For a bigger release, choose its number and run the same command with it. It makes the same checks, then releases
-that version.
+Choose the version and run this command on an up-to-date checkout.
 
 ```sh
 uv run python scripts/release_main.py --version 0.3.0
 ```
 
-With `--dry-run`, either command makes the release commit and tag in the clone, shows them and pushes nothing.
+It works in a temporary clone of `main`. It releases nothing when `main`'s newest commit lacks a passing CI check or
+the `Mac GPU suite` status, when `## Unreleased` has no entries, or when the version isn't higher than the last
+release's. Otherwise it runs `scripts/release.py` with the version, commits that as `Release 0.3.0`, tags it `v0.3.0`
+and pushes both at once, with the maintainer's own access, which the rulesets on `main` and on `v*` tags let through.
+If `main` moved meanwhile, the push fails and nothing is released, so run it again. The pushed tag starts the release
+workflow.
+
+With `--dry-run`, it makes the release commit and tag in the clone, shows them and pushes nothing.
 
 A tag is `v` and the version exactly, for example `v0.3.0`. The release workflow refuses any other tag.
 
@@ -160,8 +150,8 @@ release that goes wrong moves forward to the next number, never back to the same
   file PyPI already has. Yank the version on pypi.org, from the project's release page, then release the next patch.
 - **A published release is broken.** Yank it on PyPI with the reason, so pip and uv skip it unless it is pinned, and
   release the fix as the next patch. Mark the GitHub release as broken in its title or notes rather than deleting it.
-- **The automatic release's push failed** because `main` moved. Nothing was released. Run
-  `uv run python scripts/release_main.py` again, or the next week's run tries again.
+- **The release's push failed** because `main` moved. Nothing was released. Run the same
+  `scripts/release_main.py` command again.
 
 ## One-time setup
 
@@ -179,8 +169,8 @@ project's **Settings > Publishing**.
 Add at least one other maintainer as an owner of the PyPI project.
 
 Set up the GitHub environment. In the repository's **Settings > Environments**, create `pypi`, with no required
-reviewers, so the automatic release runs on its own, and limit its deployments to tags matching `v*`, so a workflow on
-any branch can't publish.
+reviewers, so a pushed tag publishes without a second approval, and limit its deployments to tags matching `v*`, so a
+workflow on any branch can't publish.
 
 Set these repository settings.
 
@@ -188,29 +178,8 @@ Set these repository settings.
   are `Format, lint, types and tests`, `Tests (Python 3.11)`, `Tests (Python 3.13)`, `Tests (Python 3.14)`,
   `Tests (Python 3.15)` and `Package`.
 - A tag ruleset lets only maintainers create, move or delete tags matching `v*`, since a pushed tag publishes.
-- The automatic release runs on a maintainer's Mac, whose access the rulesets let through, from a launchd job.
-  GitHub's own Actions app can't be let through a repository's rulesets, which is why the release isn't made in a
-  workflow. Save this as `~/Library/LaunchAgents/ai.sqwish.ippon-release.plist` with your checkout's path, then run
-  `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ai.sqwish.ippon-release.plist`. It runs every Monday at
-  03:17, and a Mac asleep then runs it when it wakes.
-
-  ```xml
-  <?xml version="1.0" encoding="UTF-8"?>
-  <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-  <plist version="1.0">
-  <dict>
-    <key>Label</key><string>ai.sqwish.ippon-release</string>
-    <key>ProgramArguments</key>
-    <array><string>/opt/homebrew/bin/uv</string><string>run</string><string>python</string><string>scripts/release_main.py</string></array>
-    <key>WorkingDirectory</key><string>/path/to/ippon</string>
-    <key>EnvironmentVariables</key>
-    <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
-    <key>StartCalendarInterval</key><dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>3</integer><key>Minute</key><integer>17</integer></dict>
-    <key>StandardOutPath</key><string>/tmp/ippon-release.log</string>
-    <key>StandardErrorPath</key><string>/tmp/ippon-release.log</string>
-  </dict>
-  </plist>
-  ```
+- A release is made from a maintainer's Mac, whose access the rulesets let through. GitHub's own Actions app can't be
+  let through a repository's rulesets, which is why the release isn't made in a workflow.
 - Private vulnerability reporting is on, as [SECURITY.md](../SECURITY.md) promises. Discussions are on, with Q&A
   and Ideas categories, where the issue forms and docs/suite.md send questions and suite results.
 

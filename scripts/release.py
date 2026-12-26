@@ -4,10 +4,6 @@
                                                     # a new, empty ## Unreleased above it
     uv run python scripts/release.py --notes 0.3.0  # print a version's notes, its changelog section (the release
                                                     # workflow's GitHub release text)
-    uv run python scripts/release.py --next         # print the automatic release's version: the next patch, or nothing
-                                                    # when ## Unreleased is empty. It refuses (exit 1) when
-                                                    # ## Unreleased has a ### Before you upgrade part, a release a
-                                                    # maintainer makes by hand
 
 A version is 3 numbers, MAJOR.MINOR.PATCH, higher than the last release's, with no pre-release or development forms.
 It lives in pyproject.toml, src/ippon/__init__.py and server.json, the MCP Registry's entry (a test holds them
@@ -28,27 +24,10 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 TAG = re.compile(r"v(\d+\.\d+\.\d+)")
 UNRELEASED = "## Unreleased\n"
-ACT_ON = re.compile(r"^### Before you upgrade$", re.MULTILINE)  # ## Unreleased's part on what callers have to do
 
 
 def numbers(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
-
-
-def next_version(last: str, unreleased: str) -> str | None:
-    """The automatic release's version after release `last`, given the body of ## Unreleased: none while it has no
-    entries, and the next patch otherwise. Something a caller has to act on (a `### Before you upgrade` part) is a
-    bigger release, which a maintainer makes by hand with the version they choose, so the automatic release refuses
-    it."""
-    if not unreleased.strip():
-        return None
-    if ACT_ON.search(unreleased):
-        raise SystemExit(
-            "## Unreleased has a ### Before you upgrade part: release it by hand with the version you choose "
-            "(scripts/release_main.py --version X.Y.Z)"
-        )
-    major, minor, patch = numbers(last)
-    return f"{major}.{minor}.{patch + 1}"
 
 
 def last_release() -> str:
@@ -99,9 +78,6 @@ def main() -> None:
     args = sys.argv[1:]
     if len(args) == 2 and args[0] == "--notes" and VERSION.fullmatch(args[1]):
         print(notes(args[1]))
-        return
-    if args == ["--next"]:
-        print(next_version(last_release(), section((ROOT / "CHANGELOG.md").read_text(), UNRELEASED.strip())) or "")
         return
     if len(args) != 1 or not VERSION.fullmatch(args[0]):
         raise SystemExit(__doc__)
