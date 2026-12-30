@@ -82,13 +82,6 @@ def _paged(images: Sequence[Media]) -> list[tuple[Media, ...]]:
     return out
 
 
-def with_pages(images: Sequence[Media]) -> tuple[Media, ...]:
-    """`images` with each PDF among them replaced by its pages, in place (`_paged`)."""
-    if not any(m.format == "pdf" for m in images):
-        return tuple(images)
-    return tuple(p for group in _paged(images) for p in group)
-
-
 IMAGE_ANCHOR = re.compile(r"<image:(\d+)>")
 
 

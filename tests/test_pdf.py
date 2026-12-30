@@ -13,7 +13,7 @@ from ippon.errors import ContextTooLong, InvalidRequest
 from ippon.media.decode import load_rgb
 from ippon.media.mobius import MAX_PDF_PAGES
 from ippon.media.mobius import pdf as mobius_pdf
-from ippon.media.pdf import LONG_SIDE, paged, pdfium, with_pages
+from ippon.media.pdf import LONG_SIDE, paged, pdfium
 from ippon.schema import parse_request
 
 
@@ -40,7 +40,7 @@ def test_a_pdf_among_images_is_read_as_its_pages_where_it_stands(monkeypatch: py
     request = parse_request(
         {"state": "", "questions": {"q": {"type": "noul"}}, "images": [png((0, 0, 0)), sent, png((255, 255, 255))]}
     )
-    images = with_pages(request.images)
+    images = paged(request, frozenset()).images
     assert [m.format for m in images] == ["png", "png", "png", "png"]
     first, second = (load_rgb(m, exif=False) for m in images[1:3])
     assert first.shape == (854, LONG_SIDE, 3)  # 300 x 200 points: 1,280 x 853.3, which PDFium rounds up
@@ -63,14 +63,15 @@ def test_a_pdf_among_images_is_read_as_its_pages_where_it_stands(monkeypatch: py
     monkeypatch.setattr(pdfium().PdfPage, "render", drawn)
     for sent_images in ([pdf(*[red] * 13)], [None, pdf(*[red] * 12)]):  # past MAX_IMAGES, alone or with an image
         with pytest.raises(InvalidRequest, match="fewer pages"):
-            with_pages(
+            paged(
                 parse_request(
                     {
                         "state": "",
                         "questions": {"q": {"type": "noul"}},
                         "images": [png(blue) if p is None else base64.b64encode(p).decode() for p in sent_images],
                     }
-                ).images
+                ),
+                frozenset(),
             )
     with pytest.raises(ContextTooLong, match=f"over {MAX_PDF_PAGES} pages"):
         mobius_pdf(

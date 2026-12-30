@@ -84,7 +84,6 @@ class VisionConfig:
     temporal: int
     merge: int
     channels: int
-    projected: int  # the projector's hidden width
     projector_eps: float
     out: int  # the text model's width
 
@@ -108,7 +107,6 @@ class VisionConfig:
             temporal=int(v["temporal_patch_size"]),
             merge=int(v["spatial_merge_size"]),
             channels=int(v.get("in_channels", 3)),
-            projected=int(config["projector_hidden_size"]),
             projector_eps=float(config["projector_layer_norm_eps"]),
             out=int(config["text_config"]["hidden_size"]),
         )
