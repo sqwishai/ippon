@@ -1,6 +1,6 @@
 """Ask a decision model about a photo, a document image and a short video, each by its file's path.
 
-    uv init --bare && uv add ippon && uv run python multimodal.py photo.jpg receipt.jpg clip.mp4
+    uv init --bare && uv add ippon && uv run python multimodal.py photo.jpg page.jpg clip.mp4
 
 `Decider.decide` accepts image, video, and audio files directly by path (or bytes / data: URIs).
 """
@@ -9,7 +9,7 @@ import sys
 
 from ippon import Choice, Decider
 
-photo, receipt, clip = sys.argv[1:4]
+photo, document, clip = sys.argv[1:4]
 
 
 def choice(question: str, outcomes: list[str]) -> dict[str, Choice]:
@@ -24,9 +24,9 @@ with Decider.load("d1-2b:bf16") as model:  # Liquid's d1-2B reads text, pictures
             images=[photo],
         ),
         "image": model.decide(
-            "The receipt image.",
+            "The document image.",
             choice("What kind of document is this?", ["a law or charter", "a receipt", "a letter", "a menu"]),
-            images=[receipt],
+            images=[document],
         ),
         "video": model.decide(
             "The clip.",
