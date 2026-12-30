@@ -232,7 +232,7 @@ class Qwen35(Hybrid):
         self.embed: Table = weights.table(root + EMBEDDING, dtype)
         self.final_norm = w1("norm.weight")
         head = output_head(weights, "", c.tied, dtype, "language_model.lm_head.weight")
-        # None: no head stored and none tied, as in vllm-sr's d3-flash, whose readout is its own (readout.safetensors)
+        # None: no head stored and none tied, as in MOBIUS-1 Flash, whose readout is its own (readout.safetensors)
         self._output: Table | None = self.embed if c.tied else head
         self.layers: list[dict[str, Any]] = []  # matrices may be QuantizedMatrix
         for i, kind in enumerate(c.layer_types):

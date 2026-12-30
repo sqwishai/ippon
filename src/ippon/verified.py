@@ -409,24 +409,6 @@ _MODELS = (
         ),
     ),
     Model(
-        "joey-1",
-        MIT,
-        creator="Base Labs",
-        parameters="2B",
-        released="2026-11-02",  # https://www.baseten.co/blog/decisions-for-a-penny-introducing-joey-1/
-        builds=(
-            Build(
-                "baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9",
-                Size(5.4, "bf16"),
-                "verified",
-                "0.0036, bound 0.032. Images 0.011, bound 0.056 (bf16 0.10, past it)",
-                name="joey:bf16",
-                reference="elephant/joey-1.json.gz",
-                media=(("images", "verified"),),
-            ),
-        ),
-    ),
-    Model(
         "d3-mini",
         APACHE,
         creator="vllm-sr",
@@ -508,34 +490,6 @@ _MODELS = (
                 name="d3.1-nano:int4",
                 reference="d3/d3.1-nano-int4.json.gz",
                 media=(("images", "past bound"), ("videos", "past bound")),
-            ),
-        ),
-    ),
-    Model(
-        "d3-flash",
-        APACHE,
-        creator="vllm-sr",
-        parameters="9B",
-        released="2026-10-10",
-        builds=(
-            Build(
-                "vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d",
-                Size(16.8),
-                "verified",
-                "0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025",
-                name="d3-flash:bf16",
-                reference="d3/d3-flash.json.gz",
-                media=(("images", "verified"), ("videos", "verified")),
-            ),
-            Build(
-                "ollama://d3:9b-mxfp8",
-                Size(10.1),
-                "past bound",
-                (
-                    "0.044, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.039 on the requests "
-                    "it takes"
-                ),
-                distance=0.044,
             ),
         ),
     ),
@@ -648,23 +602,6 @@ _MODELS = (
                 "0.0029, bound 0.010",
                 name="kev-4b:bf16",
                 reference="kev/kev-4b.json.gz",
-            ),
-        ),
-    ),
-    Model(
-        "Kev 9B",
-        APACHE,
-        creator="Jared Palmer",
-        parameters="9B",
-        released="2026-09-20",
-        builds=(
-            Build(
-                "jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0",
-                Size(19.5, "bf16, its base included"),
-                "verified",
-                "0.0039, bound 0.011",
-                name="kev-9b:bf16",
-                reference="kev/kev-9b.json.gz",
             ),
         ),
     ),

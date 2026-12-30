@@ -197,7 +197,6 @@ def test_image_prompts_and_positions_match_the_makers_path() -> None:
 
 SIZES = {  # the checkpoints the references were made from
     "d3-mini": "c5aa751c277d26905c28747706023709ea56324b",
-    "d3-flash": "13dc1cc8ef23caefa765907e1d764751e5629f7d",
     "d3.1-nano": "2235850e24a41221d669e87578e87f845dd3388b",  # prefix_bidir: a state block, then each question
 }
 

@@ -64,10 +64,8 @@ unmeasured build, ippon uses a conservative estimate of "noticeable" at 6 bits a
 | `jeff-qwen-4b` | close (7.7 points, top answer changed on 0 of 18) | a lot (77.9 points, top answer changed on 6 of 18) |
 | `kettei-core` | noticeable (19.3 points, top answer changed on 0 of 20) | a lot (74.5 points, top answer changed on 3 of 20) |
 | `kettei-dot` | noticeable (23.5 points, top answer changed on 2 of 20) | a lot (48.0 points, top answer changed on 4 of 20) |
-| `kev-9b` | close (3.9 points, top answer changed on 0 of 20) | a lot (29.9 points, top answer changed on 1 of 20) |
 | `kev-4b` | noticeable (5.3 points, top answer changed on 1 of 20) | noticeable (21.6 points, top answer changed on 5 of 20) |
 | `pplx-flash` | noticeable (6.6 points, top answer changed on 1 of 15) | noticeable (16.0 points, top answer changed on 0 of 15) |
-| `joey` | close (6.1 points, top answer changed on 0 of 27) | a lot (28.8 points, top answer changed on 3 of 27) |
 | `elephant` | noticeable (14.1 points, top answer changed on 0 of 27) | a lot (52.1 points, top answer changed on 2 of 27) |
 | `torchcast` | close (7.6 points, top answer changed on 0 of 26) | a lot (43.1 points, top answer changed on 3 of 26) |
 | `h2o` | noticeable (10.7 points, top answer changed on 3 of 27) | a lot (31.8 points, top answer changed on 4 of 27) |
@@ -75,7 +73,6 @@ unmeasured build, ippon uses a conservative estimate of "noticeable" at 6 bits a
 | `d3.1-nano` | close (9.0 points, top answer changed on 0 of 20) | vllm-sr's own INT4 build, noticeable (11.1 points, top answer changed on 1 of 20) |
 | `d1-2b` | close (4.6 points, top answer changed on 0 of 28) | Liquid's own Q4_0 build, noticeable (21.3 points, top answer changed on 3 of 30) |
 | `d3-mini` | close (3.3 points, top answer changed on 0 of 20) | a lot (38.9 points, top answer changed on 1 of 20) |
-| `d3-flash` | close (8.2 points, top answer changed on 0 of 20) | a lot (39.0 points, top answer changed on 1 of 20) |
 | `d1-omni-2b` | close (3.7 points, top answer changed on 0 of 28) | Liquid's own Q4_0 build, noticeable (16.4 points, top answer changed on 3 of 30) |
 
 When a creator publishes its own 8-bit or 4-bit build, `FAMILY:q8` and `FAMILY:q4` load that build, and so does the

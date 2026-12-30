@@ -141,7 +141,6 @@ ollama() {  # Ollama's release and its own MLX builds, pulled by a server of its
   done << EOF
 clef-flash:9b-mxfp8 03aa226ac955d0d2fc87d8acec5f81607d2c569dbc0a0570f823b91d26977c24
 d3:4b-mxfp8 30a72d50d0b2d538a69c137f8310a1f7cc6abe84da06b9d449168cafd73ff174
-d3:9b-mxfp8 2f8fcf58d27996b3f497acf6f9b18399ab162226732ce4353258332d4baeeced
 d1:2b 7e85d0650974abc88333fe0c38252face1c1cdaa70f46b3322d92004b1d49d38
 d1:2b-mlx-bf16 7e85d0650974abc88333fe0c38252face1c1cdaa70f46b3322d92004b1d49d38
 d1-omni:2b 23253d06837142db979b5ae4d86e09dc262bcdce5edf28ae8dbf65566644af22
@@ -166,7 +165,7 @@ rivals() {  # other runtimes of the models the kit times with a wide following, 
     uv venv -q --allow-existing --seed --python 3.12 --python-preference only-managed "$ENVS/omlx"
     make -C "$RIVALS/omlx" install PYTHON="$ENVS/omlx/bin/python"
     mkdir -p "$MODELS/omlx"  # what oMLX serves: the models of `models` it runs, linked (it lists every folder it has)
-    for m in clef-flash-mlx-8bit d3-mini d3-flash; do ln -sfn "$MODELS/$m" "$MODELS/omlx/$m"; done
+    for m in clef-flash-mlx-8bit d3-mini; do ln -sfn "$MODELS/$m" "$MODELS/omlx/$m"; done
   else
     echo "oMLX skipped: it needs Xcode and its Metal toolchain (xcodebuild -downloadComponent MetalToolchain)"
   fi
@@ -196,13 +195,11 @@ models() {
   get perplexity-ai/pplx-decider-flash-v1.3 d06fb3f2d97e0a52325a0d463c450cf0338f44fe pplx-decider-flash-v1.3 \
     --exclude "locate-span/*"
   get vllm-sr/d3-mini bd0090dd758d32ba59ef5c749910a8e87fc4391f d3-mini  # its model files are c5aa751c's
-  get vllm-sr/d3-flash 13dc1cc8ef23caefa765907e1d764751e5629f7d d3-flash
   get vllm-sr/d3.1-nano 2235850e24a41221d669e87578e87f845dd3388b d3-1-nano  # the kit's names keep dots for files
   get vllm-sr/mobius-1-flash 4b60ab29d4ad62381f4af3deffca7c731031cc88 mobius-1-flash --exclude "jev/*"
   get vllm-sr/mobius-1-flash-FP8 1605cd405eba4a812ff7204cc465950428260278 mobius-1-flash-fp8 --exclude "jev/*"
   get vllm-sr/mobius-1-flash-INT4 b361f50b757ad436aa29577a607770ed5344fb65 mobius-1-flash-int4 --exclude "jev/*"
   get baselabs/elephant-1 b3f8a93462fb1051a9de031e94a7ff380e254072 elephant-1
-  get baselabs/joey-1 87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9 joey-1
   get nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 23d5cfcfa6df559b92b1d4be81c7d980055f829e nemotron-decision-8b
   get Sqwish/Kettei-Core 5a9821633c8bb15b92b677d368083ec04720d164 kettei-core
   get Sqwish/Kettei-Dot a8ef982f8736cbac710899810f87bb53668be6d1 kettei-dot

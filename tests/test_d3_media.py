@@ -1,4 +1,4 @@
-"""vllm-sr d3-mini's and d3-flash's pictures and videos against vllm-sr's own runtime (references/d3/
+"""vllm-sr d3-mini's and d3.1-nano's pictures and videos against vllm-sr's own runtime (references/d3/
 make_media_reference.py): every question's prompt token for token, with each image's and each frame pair's rows and
 timestamps; every id's multimodal position; each image's and video's pixels; the frames OpenCV samples; the usage; a
 request whose videos are over the creator's budget refused. No tower runs."""
@@ -29,7 +29,7 @@ from ippon.verify import media_files, reference_request
 from media_references import check_image_requests, hub_files, load, no_tower
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = ("d3-mini", "d3-flash", "d3.1-nano")
+NAMES = ("d3-mini", "d3.1-nano")
 FILES = ("tokenizer.json", "config.json", "decision_config.json")
 CONFIGS = ("preprocessor_config.json", "video_preprocessor_config.json")
 

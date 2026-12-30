@@ -83,7 +83,6 @@ requests.
 | H2O-Lightning-4B v2.0, mode aa (28 requests, the standard ones and 7 of its own, 32 questions read again) | 0.0022 | 0.0135 | 0.0135 |
 | H2O-Lightning-4B v2.0, mode jevbench (the same 28, none read again) | 0.0032 | 0.0135 | 0.0191 |
 | Base Labs elephant-1, block attention (27 requests, the standard ones and 6 of its own) | 0.0037 | 0.0136 | 0.0249 |
-| Base Labs joey-1, block attention (the same 27) | 0.0036 | 0.0104 | 0.0318 |
 | Liquid d1-2B (28 requests, the standard ones it accepts and 8 of its own, up to 33 questions in 3 rows) | 0.0012 | 0.0160 | 0.0162 |
 | Liquid d1-Omni-2B (the same 28) | 0.0018 | 0.0072 | 0.0172 |
 | Liquid d1-2B, images (the 17 image requests, with EXIF, odd aspects, 12 MP under d1's cap, several images) | 0.0016 | 0.0090 | 0.01 |
@@ -94,11 +93,8 @@ requests.
 | Liquid d1-2B, typed questions (11 requests, values read from the state, estimates, several options, boxes) | 0.0005 | 0.0093 (one read changes on 18-questions, as in Liquid's own bf16) | 0.0231 |
 | Liquid d1-Omni-2B, typed questions (the same 11) | 0.0015 | 0.0118 | 0.0402 |
 | vllm-sr d3-mini (the 20 standard requests it accepts) | 0.0055 | 0.0219 | 0.0291 |
-| vllm-sr d3-flash (the same 20) | 0.0034 | 0.0185 | 0.0161 |
 | vllm-sr d3-mini, images (the 17 image requests of media-qwen.json) | 0.0090 | 0.0247 | 0.0185 |
 | vllm-sr d3-mini, videos (14 video requests in MP4, QuickTime, WebM and Matroska, 4 to 32 frames, images and videos together) | 0.0197 | 0.0585 | 0.0477 |
-| vllm-sr d3-flash, images (the same 17) | 0.0119 | 0.0195 | 0.0219 |
-| vllm-sr d3-flash, videos (the same 14) | 0.0022 | 0.0346 | 0.0249 |
 | vllm-sr d3.1-nano, its state block read once (the same 20 standard requests) | 0.0026 | 0.0141 | 0.0180 |
 | vllm-sr MOBIUS-1 Flash, its state block read once (31 requests, the 21 standard ones and 10 of its own: sets, 64 and 65 listed questions, refusals) | 0.0045 | 0.0271 | 0.028 |
 | vllm-sr MOBIUS-1 Flash, images, videos and PDFs (19 requests: images where the state places them, videos of 1 to 20 s, PDFs with a text layer, without one and scanned, 2 refusals) | 0.0290 | 0.0745 | 0.0774 |
@@ -110,7 +106,6 @@ requests.
 | NVIDIA Nemotron 3.5 Decision 8B (26 requests, the 20 standard ones it accepts and 6 of its own: control-token text, 120 and 255 options) | 0.0055 | 0.0306 (past bound on 40-questions) | 0.0209 |
 | NVIDIA Nemotron 3.5 Decision 8B, throughput mode (the same 26, in NVIDIA's `state_sees_no_questions` layout) | 0.0032 | 0.0249 | 0.0254 |
 | Base Labs elephant-1, images (19 image requests at its `<image:N>` placeholders or the state's start) | 0.0122 | 0.0479 | 0.0195 |
-| Base Labs joey-1, images (the same 19) | 0.0106 | 0.1035 (past bound on gray-and-palette) | 0.0557 |
 | H2O-Lightning-4B v2.0, images (18 image requests, 5 questions read again at up to 3,276,800 pixels) | 0.0049 | 0.0303 | 0.0379 |
 | Torchcast Decision 4B, images (21 image requests) | 0.0080 | 0.0312 | 0.0204 |
 | Perplexity pplx-decider flash v1.3, images (the 17 image requests of media-qwen.json) | 0.0030 | 0.0226 | 0.0330 |
@@ -126,10 +121,8 @@ on the Mac's GPU through MPS) lands 0.64 from its fp32 and changes answers, wher
 fp16 0.0026.
 
 Liquid's own d1-2B and d1-Omni-2B in bf16 on the Mac's GPU (the way its card runs them on a Mac) land 0.0157 and
-0.0167 from their fp32. Base Labs' qev runtime in bf16 on the Mac's GPU lands 0.024 from its fp32 for elephant-1, and 0.031 for joey-1
-(0.055 on joey-1's images).
-vllm-sr's own d3-mini and d3-flash in bf16 on the Mac's GPU land 0.0180 and 0.0214 from their fp32 on the images, and
-0.0472 and 0.0244 on the videos. Its d3.1-nano lands 0.0175 on the standard requests, 0.0584 on the images and 0.0415
+0.0167 from their fp32. Base Labs' qev runtime in bf16 on the Mac's GPU lands 0.024 from its fp32 for elephant-1.
+vllm-sr's own d3-mini in bf16 on the Mac's GPU lands 0.0180 from its fp32 on the images, and 0.0472 on the videos. Its d3.1-nano lands 0.0175 on the standard requests, 0.0584 on the images and 0.0415
 on the videos. Its MOBIUS-1 Flash code in bf16 on the CPU lands 0.0769 on the images, videos and PDFs (0.0072 without the 20-second video), and 0.0820 on the extensions. The video
 references were made with OpenCV 5.0, which vllm-sr's runtime pins, because each OpenCV release bundles an FFmpeg
 that turns a frame's colours into RGB a little differently.
@@ -202,7 +195,6 @@ creator's fp32 reference (Jeff 1.1 Medium against the creator's bf16). The
 | Jeff 1.1 Qwen 4B (`jeff-qwen-4b`) | 0.0038 | 0.01 | verified |
 | Jeff 1.1 Medium (`jeff`) | 0.0516 | 0.057 | verified against the creator's bf16 on the Mac's GPU, where the creator's own bf16 on the CPU is 0.0565 away. 16 of the 18 requests are within 0.011, and the states of about 3,000 and 6,000 tokens are 0.0516 and 0.0306 away |
 | Kev 4B (`kev-4b`) | 0.0029 | 0.010 | verified |
-| Kev 9B (`kev-9b`) | 0.0039 | 0.011 | verified |
 | GLiDE 2B (`glide-2b`) | 0.0051 | 0.016 | verified |
 | GLiDE 9B (`glide-9b`) | 0.0032 | 0.011 | verified, its recurrent depth included, one near tie |
 | AutoTrust Decider Mini 9B (`autotrust-mini-9b`) | 0.0010 | 0.014 | verified |
@@ -331,8 +323,8 @@ where the reference's top two options are within the bound.
 
 The README times ippon against Ollama 0.40.13 on the builds that Ollama's default tags pull on a Mac, so both runtimes
 read the same weights. Pulled with Ollama 0.40.13 on the M5 Pro, `d1:2b` and `d1-omni:2b` are the BF16 builds.
-`d3:4b`, `d3:9b` and `clef-flash:9b` are the MXFP8 builds, with the same configuration and weights as the `-mxfp8`
-tags. Fetched from the registry with curl, the manifests of those 3 tags name Q8_0 GGUF files instead.
+`d3:4b` and `clef-flash:9b` are the MXFP8 builds, with the same configuration and weights as the `-mxfp8`
+tags. Fetched from the registry with curl, the manifests of those 2 tags name Q8_0 GGUF files instead.
 
 Each build's answers were measured twice against its creator's fp32 reference (M5 Pro 48 GB, macOS 27.0.1). One
 run was on ippon with `ippon verify ollama://TAG --reference FILE`. The other sent the same reference requests to
@@ -346,12 +338,11 @@ difference is over the requests that both runtimes answered.
 | d1-2B | `d1:2b-mxfp8` | 23 of 30 | 0.1045 | 0.0811 | 0.0162 | 12 / 13 |
 | d1-Omni-2B | `d1-omni:2b-mxfp8` | 23 of 30 | 0.1469 | 0.1470 | 0.0172 | 11 / 11 |
 | d3-mini | `d3:4b-mxfp8`, the build `d3:4b` pulls | 19 of 20 | 0.0624 | 0.0502 | 0.0291 | 3 / 4 |
-| d3-flash | `d3:9b-mxfp8`, the build `d3:9b` pulls | 19 of 20 | 0.0440 | 0.0387 | 0.0161 | 8 / 10 |
 
 On the BF16 builds, which hold the weights Liquid published, ippon lands 10 to 16 times closer to Liquid's fp32 answers
 than Ollama does. On both runtimes, the MXFP8 builds move past their bounds by about the same amount. Their 8-bit
 weights change the answers, and ippon computes them closely (d3-mini's MXFP8 build is 0.0059 from the same weights run
-in fp32). Each runtime changed one top answer on `d1:2b-mxfp8` and on `d3:9b-mxfp8`.
+in fp32). Each runtime changed one top answer on `d1:2b-mxfp8`.
 
 Clef-Flash has no creator fp32 reference that fits a 48 GB Mac. Its default build, `clef-flash:9b` (MXFP8), was
 therefore measured against the same MXFP8 weights computed in fp32 (references/clef/9b-mxfp8.dequantized.json.gz, 18
@@ -369,8 +360,8 @@ changed the top answer of 3 urgency questions (at 512, 2,048 and 4,096 tokens), 
 Ollama refused 7 of d1's 30 reference requests that Liquid's code and ippon answer. These were questions with missing
 or blank instructions, options given as a list, 30 and 40 options, a request with no state, and yes/no criteria written
 in a shape other than an object. Through the `-mxfp8` tags, Ollama refused d3's 6,000-token request, which is past the
-4,096-token context that those packages set. The default `d3:4b` and `d3:9b` tags take it and answer all 20 requests
-with the same worst differences, 0.0502 and 0.0387. [references/ollama](../references/ollama/) has the raw results per
+4,096-token context that those packages set. The default `d3:4b` tag takes it and answers all 20 requests
+with the same worst difference, 0.0502. [references/ollama](../references/ollama/) has the raw results per
 request, for Ollama and for ippon.
 
 ## Perplexity's Q8_0 file and llama.cpp b11960
@@ -407,7 +398,6 @@ ippon. Each runtime answered the full reference request set, and only the reques
 |---|---|---|---|---|---|
 | d1-Omni-2B, Liquid's Q8_0 file and mmproj | llama.cpp b11960 | 28 of 30 | 0.441 | 0.045 | 5 on llama.cpp, 1 on ippon |
 | d1-2B, Liquid's Q8_0 file and mmproj, its 12 video requests | llama.cpp b11960 | 12 of 12 | 0.153 | 0.022 | 1 on llama.cpp, none on ippon |
-| d3-flash, the creators' checkpoint | oMLX 0.7.2 | 20 of 20 | 0.0155 | 0.0017 | none |
 | d3-mini, the creators' checkpoint | oMLX 0.7.2 | 20 of 20 | 0.0231 | 0.0085 | none |
 
 llama.cpp refused 2 requests, one noul without instructions and one choice with a list of criteria. On its

@@ -112,7 +112,6 @@ question.
 |---|---:|---:|---:|
 | Nemotron 3.5 Decision 8B, NVFP4 | 220.6 to 152.4 ms | 1,071.0 to 702.3 ms | 31 to 34% |
 | Kettei Core, q8 | 56.1 to 47.2 ms | 356.5 to 279.2 ms | 16 to 22% |
-| joey-1 | 42.2 to 33.9 ms | 160.5 to 126.8 ms | 20 to 21% |
 | Kettei Dot | 17.1 to 13.2 ms | 80.0 to 71.1 ms | 11 to 23% |
 | Clef-Flash 9B, MLX 8-bit | 153.0 to 137.7 ms | 725.2 to 651.3 ms | 10% |
 

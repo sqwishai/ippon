@@ -13,8 +13,8 @@ ippon against Ollama 0.40.13 on the same builds, in an agent's loop (the same ~1
 |---|---|---|
 | d1-2B, BF16 | 160 ms against 174, ippon 8% faster | 67 ms against 78, ippon 17% faster |
 | d3-mini, MXFP8 | 518 ms against 696, ippon 34% faster | 580 ms against 835, ippon 44% faster |
-| d3-flash, MXFP8 | 934 ms against 1,153, ippon 23% faster | 1,045 ms against 1,349, ippon 29% faster |
 | Clef-Flash 9B, MXFP8 | 123 ms against 179, ippon 46% faster | 494 ms against 510, ippon 3% faster |
+| d1-Omni-2B, BF16 | 160 ms against 178, ippon 11% faster | 67 ms against 78, ippon 16% faster |
 
 Clef-Flash 9B answers one question about ~1,000 tokens in 654 ms on ippon, 57% faster than llama.cpp b11960 (1,028 ms) on the same Q8_0 file. Every result here was measured on an Apple M5 Pro with 48 GB and macOS 27.0.1.
 <!-- /speed headline -->
@@ -114,8 +114,8 @@ on these models), because the GPU's clock falls while it is idle. The kit times 
 second round runs the runtimes in the other order.
 
 ippon's lead over Ollama is 18% to 21% at every pause (the geometric mean over its 4 builds). Its lead over oMLX is
-19% back to back and 21% to 27% after a pause (Clef-Flash 9B's MLX 8-bit build, and the d3-mini and d3-flash
-checkpoints in the second round). Over llama.cpp it is 2.4x to 2.5x on the Q8_0 files of d1-2B and Clef-Flash 9B.
+19% back to back and 21% to 27% after a pause (Clef-Flash 9B's MLX 8-bit build, and the d3-mini
+checkpoint in the second round). Over llama.cpp it is 2.4x to 2.5x on the Q8_0 files of d1-2B and Clef-Flash 9B.
 The rounds ran on an Apple M5 Pro, 48 GB, with Ollama 0.40.13, oMLX 0.7.2 and llama.cpp b11960. Each pause has 8
 requests after it, and the runtimes take turns. The recorded runs are in
 [round 1](../benchmarks/results/m5pro-2026-11-05-agent-pace) and
@@ -133,7 +133,6 @@ runs beside the agent that calls it, so the highest memory it uses while it answ
 | d1-2B, Ollama's BF16 | 5.8 GB | Ollama 7.6 GB |
 | d1-2B, Ollama's MXFP8 | 4.4 GB | Ollama 6.4 GB |
 | d3-mini, checkpoint | 10.6 GB | oMLX 11.7 GB |
-| d3-flash, checkpoint | 17.6 GB | oMLX 19.4 GB |
 
 "Highest" is the largest physical footprint (`lifetime_max_phys_footprint`) that each server reaches over the
 typical, repeat, grow, 16-client and image-again workloads. Each workload runs in a fresh server. ippon's footprint
@@ -170,11 +169,8 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | H2O-Lightning-4B · Q8_0 | llama.cpp b11960 | 551.7 | 342.8 | +61% | 6/6 | 0.000421 |
 | d1-2B · Ollama MXFP8 | Ollama 0.40.13 | 152.4 | 131.6 | +16% | 6/6 | 0.005715 |
 | d1-Omni-2B · Ollama MXFP8 | Ollama 0.40.13 | 153.2 | 136.9 | +12% | 6/6 | 0.001706 |
-| d3-flash · Ollama MXFP8 | Ollama 0.40.13 | 903.3 | 750.3 | +20% | 8/8 | 0.009787 |
-| d3-flash · checkpoint | oMLX 0.7.2 | 729.6 | 662.8 | +10% | 6/6 | 0.008660 |
 | d1-2B · BF16 | Liquid's code · Transformers 5.19.0 · PyTorch 2.14.1 | 204.4 | 119.0 | +72% | 4/6 | 0.010738 |
 | d1-Omni-2B · BF16 | Liquid's code · Transformers 5.19.0 · PyTorch 2.14.1 | 204.3 | 118.6 | +72% | 5/6 | 0.006542 |
-| d3-flash · full checkpoint | vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1 | 2,855.1 | 662.8 | +4.3x | 6/6 | 0.005297 |
 | Torchcast Decision 4B · BF16 | Torchcast's server · Transformers 5.8.1 · PyTorch 2.9.1 | 963.4 | 377.5 | +2.6x | 6/6 | 0.012044 |
 | elephant-1 · BF16 | Base Labs' runtime · Transformers 5.19.0 · PyTorch 2.8.0 | 3,159.8 | 700.5 | +4.5x | 4/6 | 0.005016 |
 | d1-2B · Ollama BF16 | Ollama 0.40.13 | 132.6 | 115.1 | +15% | 3/6 | 0.012624 |
@@ -183,14 +179,11 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | GLiDE 2B · BF16 | Fastino's server · Transformers 5.17.0 · PyTorch 2.14.0 | 959.8 | 143.1 | +6.7x | 6/6 | 0.008151 |
 | Jeff-1.1-Qwen-4B · BF16 | Jonathan Geuter's server · Transformers 5.17.0 · PyTorch 2.13.0 | 2,621.8 | 373.8 | +7x | 6/6 | 0.000000 |
 | Kev-4B · BF16 | Jared Palmer's server · kev with mlx-lm 0.31.3 | 453.3 | 341.6 | +33% | 6/6 | 0.007114 |
-| Kev-9B · BF16 | Jared Palmer's server · kev with mlx-lm 0.31.3 | 785.1 | 601.9 | +30% | 6/6 | 0.005714 |
 | Strands-Decider-E2B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 387.7 | 91.4 | +4.2x | 6/6 | 0.003200 |
 | Strands-Decider-E4B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 673.9 | 286.0 | +2.4x | 6/6 | 0.006200 |
 | Strands-Decider-12B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 1,613.9 | 1,112.5 | +45% | 6/6 | 0.005600 |
 | Kev-4B · Ollama BF16 | Ollama 0.40.13 | 432.3 | 339.8 | +27% | 6/6 | 0.006420 |
-| Kev-9B · Ollama BF16 | Ollama 0.40.13 | 708.7 | 612.3 | +16% | 6/6 | 0.005700 |
 | d3.1-nano · full checkpoint | vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1 | 1,047.2 | 149.9 | +7x | 6/6 | 0.008619 |
-| joey-1 · BF16 | Base Labs' runtime · Transformers 5.19.0 · PyTorch 2.8.0 | 1,061.8 | 151.4 | +7x | 6/6 | 0.006041 |
 | Nemotron 3.5 Decision 8B · BF16 | NVIDIA's server · Transformers 5.23.0 · PyTorch 2.15.0 | 898.2 | 749.0 | +20% | 6/6 | 0.003717 |
 | Nemotron 3.5 Decision 8B · BF16 | llama.cpp b13263 | 1,866.4 | 749.0 | +2.5x | 6/6 | 0.000541 |
 
@@ -211,11 +204,8 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | H2O-Lightning-4B · Q8_0 | llama.cpp b11960 | 4,246.9 | 1,170.9 | 11.8 | 42.7 | +3.6x | 300/300 | 0.299474 |
 | d1-2B · Ollama MXFP8 | Ollama 0.40.13 | 808.5 | 730.4 | 61.8 | 68.5 | +11% | 298/300 | 0.022122 |
 | d1-Omni-2B · Ollama MXFP8 | Ollama 0.40.13 | 815.8 | 747.6 | 61.3 | 66.9 | +9% | 399/400 | 0.017642 |
-| d3-flash · Ollama MXFP8 | Ollama 0.40.13 | 42,831.6 | 34,076.2 | 1.2 | 1.5 | +26% | 636/650 | 0.019082 |
-| d3-flash · checkpoint | oMLX 0.7.2 | 36,577.6 | 32,795.0 | 1.4 | 1.5 | +12% | 498/500 | 0.019302 |
 | d1-2B · BF16 | Liquid's code · Transformers 5.19.0 · PyTorch 2.14.1 | 1,328.5 | 737.6 | 37.6 | 67.8 | +80% | 297/300 | 0.018023 |
 | d1-Omni-2B · BF16 | Liquid's code · Transformers 5.19.0 · PyTorch 2.14.1 | 1,328.5 | 734.7 | 37.6 | 68.1 | +81% | 297/300 | 0.015263 |
-| d3-flash · full checkpoint | vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1 | 146,625.9 | 32,795.0 | 0.3 | 1.5 | +4.5x | 500/500 | 0.018445 |
 | Torchcast Decision 4B · BF16 | Torchcast's server · Transformers 5.8.1 · PyTorch 2.9.1 | 65,361.7 | 18,082.5 | 0.8 | 2.8 | +3.6x | 499/500 | 0.602000 |
 | elephant-1 · BF16 | Base Labs' runtime · Transformers 5.19.0 · PyTorch 2.8.0 | 15,548.3 | 2,453.8 | 3.2 | 20.4 | +6.3x | 298/300 | 0.016234 |
 | d1-2B · Ollama BF16 | Ollama 0.40.13 | 700.7 | 707.0 | 71.4 | 70.7 | −1% | 300/300 | 0.023690 |
@@ -224,14 +214,11 @@ Each pair pools only the paired rounds of one campaign. A timed request that ove
 | GLiDE 2B · BF16 | Fastino's server · Transformers 5.17.0 · PyTorch 2.14.0 | 46,764.2 | 7,117.4 | 1.1 | 7.0 | +6.6x | 596/600 | 0.018342 |
 | Jeff-1.1-Qwen-4B · BF16 | Jonathan Geuter's server · Transformers 5.17.0 · PyTorch 2.13.0 | 131,926.4 | 18,678.4 | 0.4 | 2.7 | +7.1x | 350/350 | 0.011793 |
 | Kev-4B · BF16 | Jared Palmer's server · kev with mlx-lm 0.31.3 | 1,234.3 | 746.3 | 40.5 | 67.0 | +65% | 298/300 | 0.016963 |
-| Kev-9B · BF16 | Jared Palmer's server · kev with mlx-lm 0.31.3 | 2,084.3 | 1,251.0 | 24.0 | 40.0 | +67% | 300/300 | 0.017860 |
 | Strands-Decider-E2B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 1,958.9 | 960.6 | 25.5 | 52.0 | +2x | 398/400 | 0.016800 |
 | Strands-Decider-E4B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 3,410.7 | 1,838.2 | 14.7 | 27.2 | +86% | 450/450 | 0.014700 |
 | Strands-Decider-12B · BF16 | AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 | 8,133.0 | 5,207.9 | 6.1 | 9.6 | +56% | 391/400 | 0.075200 |
 | Kev-4B · Ollama BF16 | Ollama 0.40.13 | 2,208.4 | 753.9 | 22.6 | 66.3 | +2.9x | 296/300 | 0.013156 |
-| Kev-9B · Ollama BF16 | Ollama 0.40.13 | 3,791.0 | 1,340.9 | 13.2 | 37.3 | +2.8x | 350/350 | 0.014452 |
 | d3.1-nano · full checkpoint | vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1 | 5,259.5 | 489.1 | 9.5 | 102.2 | +11x | 300/300 | 0.012391 |
-| joey-1 · BF16 | Base Labs' runtime · Transformers 5.19.0 · PyTorch 2.8.0 | 5,527.7 | 564.7 | 9.0 | 88.5 | +9.8x | 300/300 | 0.006606 |
 | Nemotron 3.5 Decision 8B · BF16 | NVIDIA's server · Transformers 5.23.0 · PyTorch 2.15.0 | 45,306.7 | 37,992.7 | 1.1 | 1.3 | +19% | 1094/1100 | 0.033037 |
 | Nemotron 3.5 Decision 8B · BF16 | llama.cpp b13263 | 109,758.5 | 37,992.7 | 0.5 | 1.3 | +2.9x | 1100/1100 | 0.007221 |
 
@@ -356,24 +343,6 @@ The other runtime over native HTTP, one request, and ippon over native HTTP. 1 p
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d1-omni-2B-mxfp8-ollama.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d1-omni-2B-mxfp8-ollama-ippon-serve.json)
 
-#### d3-flash · Ollama MXFP8 against Ollama 0.40.13
-
-The other runtime over native HTTP, one request, and ippon over native HTTP. 1 paired round, 6 timed requests per arm per workload.
-
-- 1 question, per-round speed change +20.4%.
-- 50 questions, per-round speed change +25.7%.
-- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d3-flash-mxfp8-ollama.json)
-- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d3-flash-mxfp8-ollama-ippon-serve.json)
-
-#### d3-flash · checkpoint against oMLX 0.7.2
-
-The other runtime over native HTTP, one request, and ippon over native HTTP. 1 paired round, 6 timed requests per arm per workload.
-
-- 1 question, per-round speed change +10.1%.
-- 50 questions, per-round speed change +11.5%.
-- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d3-flash-omlx.json)
-- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d3-flash-ippon-serve.json)
-
 #### d1-2B · BF16 against Liquid's code · Transformers 5.19.0 · PyTorch 2.14.1
 
 The other runtime over benchmark HTTP wrapper, one system_one call containing all questions, and ippon over native HTTP. 1 paired round, 6 to 10 timed requests per arm per workload.
@@ -391,15 +360,6 @@ The other runtime over benchmark HTTP wrapper, one system_one call containing al
 - 50 questions, per-round speed change +80.8%.
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d1-omni-2B-tf.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d1-omni-2B-ippon-serve.json)
-
-#### d3-flash · full checkpoint against vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1
-
-The other runtime over native HTTP, one native /v1/systemone request containing all questions, run in batches of up to eight questions, and ippon over native HTTP. 1 paired round, 6 timed requests per arm per workload.
-
-- 1 question, per-round speed change +4.3x.
-- 50 questions, per-round speed change +4.5x.
-- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d3-flash-tf.json)
-- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/d3-flash-ippon-serve.json)
 
 #### Torchcast Decision 4B · BF16 against Torchcast's server · Transformers 5.8.1 · PyTorch 2.9.1
 
@@ -473,15 +433,6 @@ The other runtime over native HTTP, one native /v1/systemone request containing 
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-10-creators/r1/kev-4b-maker-mps.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-10-creators/r1/kev-4b-ippon-serve.json)
 
-#### Kev-9B · BF16 against Jared Palmer's server · kev with mlx-lm 0.31.3
-
-The other runtime over native HTTP, one native /v1/systemone request containing all questions, run the state once and every question a row after it, batched with other requests (its MLX backend), and ippon over native HTTP. 1 paired round, 6 timed requests per arm per workload.
-
-- 1 question, per-round speed change +30.4%.
-- 50 questions, per-round speed change +66.6%.
-- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-10-creators/r1/kev-9b-maker-mps.json)
-- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-10-creators/r1/kev-9b-ippon-serve.json)
-
 #### Strands-Decider-E2B · BF16 against AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0
 
 The other runtime over native HTTP, one native /v1/systemone request containing all questions, run the state once and its questions in chunks of up to 32 (strands-decider on MPS), and ippon over native HTTP. 1 paired round, 6 to 9 timed requests per arm per workload.
@@ -518,15 +469,6 @@ The other runtime over native HTTP, one request, and ippon over native HTTP. 1 p
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-30-kev-4b-ollama/r1/kev-4b-bf16-ollama.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-30-kev-4b-ollama/r1/kev-4b-ippon-serve.json)
 
-#### Kev-9B · Ollama BF16 against Ollama 0.40.13
-
-The other runtime over native HTTP, one request, and ippon over native HTTP. 1 paired round, 6 to 14 timed requests per arm per workload.
-
-- 1 question, per-round speed change +15.8%.
-- 50 questions, per-round speed change +2.8x.
-- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-01-kev-9b-ollama/r1/kev-9b-bf16-ollama.json)
-- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-01-kev-9b-ollama/r1/kev-9b-ippon-serve.json)
-
 #### d3.1-nano · full checkpoint against vllm-sr's server · Transformers 5.17.0 · PyTorch 2.14.1
 
 The other runtime over native HTTP, one native /v1/systemone request containing all questions, run in batches of up to eight questions, and ippon over native HTTP. 1 paired round, 6 timed requests per arm per workload.
@@ -535,15 +477,6 @@ The other runtime over native HTTP, one native /v1/systemone request containing 
 - 50 questions, per-round speed change +11x.
 - [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-11-d3-1-nano/r1/d3-1-nano-tf.json)
 - [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-11-d3-1-nano/r1/d3-1-nano-ippon-serve.json)
-
-#### joey-1 · BF16 against Base Labs' runtime · Transformers 5.19.0 · PyTorch 2.8.0
-
-The other runtime over native HTTP, one native /v1/systemone request containing all questions, run as forks of the block, and ippon over native HTTP. 1 paired round, 6 to 12 timed requests per arm per workload.
-
-- 1 question, per-round speed change +7x.
-- 50 questions, per-round speed change +9.8x.
-- [Recorded run 1](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-14-joey-1/r1/joey-1-maker-mps.json)
-- [Recorded run 2](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-12-14-joey-1/r1/joey-1-ippon-serve.json)
 
 #### Nemotron 3.5 Decision 8B · BF16 against NVIDIA's server · Transformers 5.23.0 · PyTorch 2.15.0
 
@@ -585,7 +518,6 @@ The other runtime over native HTTP, one request, and ippon over native HTTP. 1 p
 - Jeff-1.1-Medium · BF16 with Jonathan Geuter's server · Transformers 5.17.0 · PyTorch 2.13.0 - out of memory. [Recorded failure](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-04-jeff/r1/jeff-medium-maker-mps.json).
 - Clef-Flash 9B · MLX 8-bit with mlx-vlm 0.7.10 - dropped the connection on 2 of its 80 timed requests, 8 clients at once (~1,000 tokens, 1 question each). [Recorded run](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-28-readme/r1/clef-flash-mlx-8bit.c8.json).
 - d3-mini · Ollama MXFP8 with Ollama 0.40.13 - returned errors on 5 of its 7 timed requests, growing images (1 to 8, one more each request, median). [Recorded run](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-18-pictures/r1/d3-mini-mxfp8-ollama.pictures.json).
-- d3-flash · Ollama MXFP8 with Ollama 0.40.13 - returned errors on 6 of its 8 timed requests, growing images (1 to 8, one more each request, median). [Recorded run](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-18-pictures/r1/d3-flash-mxfp8-ollama.pictures.json).
 - Strands-Decider-12B · BF16 with AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 - returned errors on 2 of its 20 timed requests, context grown (~1,000 tokens and one ~60-token message). [Recorded run](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-24-strands-12b/r1/strands-12b-maker-mps.grow.json).
 - Torchcast Decision 4B · BF16 with Torchcast's server · Transformers 5.8.1 · PyTorch 2.9.1 - dropped the connection on 9 of its 16 warm-up requests and then answered every timed request, 8 clients at once (~1,000 tokens, 1 question each). [Recorded run](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-10-29-readme-targeted/r1/torchcast-4b-maker-mps.c8.json).
 - Strands-Decider-12B · BF16 with AWS Strands' server · Transformers 5.24.0 · PyTorch 2.15.0 - returned errors on 4 of its 32 warm-up requests and then answered every timed request, 16 clients at once (short requests, 1 question each). [Recorded run](https://github.com/sqwishai/ippon/blob/main/benchmarks/results/m5pro-2026-11-24-strands-12b/r1/strands-12b-maker-mps.c16s.json).

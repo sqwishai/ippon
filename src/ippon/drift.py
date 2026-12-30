@@ -33,8 +33,6 @@ MEASURED: dict[str, Level] = {
     "d1-2b:q6": "close",  # 4.6 points, 0 of 28
     "d1-omni-2b:q4": "noticeable",  # 20.5 points, 3 of 28
     "d1-omni-2b:q6": "close",  # 3.7 points, 0 of 28
-    "d3-flash:q4": "a lot",  # 39.0 points, 1 of 20
-    "d3-flash:q6": "close",  # 8.2 points, 0 of 20
     "d3-mini:q4": "a lot",  # 38.9 points, 1 of 20
     "d3-mini:q6": "close",  # 3.3 points, 0 of 20
     "d3.1-nano:q4": "noticeable",  # 23.5 points, 2 of 20
@@ -51,16 +49,12 @@ MEASURED: dict[str, Level] = {
     "jeff:q6": "noticeable",  # 21.4 points, 1 of 18
     "jeff-qwen-4b:q4": "a lot",  # 77.9 points, 6 of 18
     "jeff-qwen-4b:q6": "close",  # 7.7 points, 0 of 18
-    "joey:q4": "a lot",  # 28.8 points, 3 of 27
-    "joey:q6": "close",  # 6.1 points, 0 of 27
     "kettei-core:q4": "a lot",  # 74.5 points, 3 of 20
     "kettei-core:q6": "noticeable",  # 19.3 points, 0 of 20
     "kettei-dot:q4": "a lot",  # 48.0 points, 4 of 20
     "kettei-dot:q6": "noticeable",  # 23.5 points, 2 of 20
     "kev-4b:q4": "noticeable",  # 21.6 points, 5 of 20
     "kev-4b:q6": "noticeable",  # 5.3 points, 1 of 20
-    "kev-9b:q4": "a lot",  # 29.9 points, 1 of 20
-    "kev-9b:q6": "close",  # 3.9 points, 0 of 20
     "mobius-1-flash:q6": "noticeable",  # 18.7 points, 1 of 31
     "nemotron:q6": "noticeable",  # 12.1 points, 0 of 25
     "pplx-flash:q4": "noticeable",  # 16.0 points, 0 of 15

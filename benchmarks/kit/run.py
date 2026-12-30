@@ -104,13 +104,11 @@ IPPON = {  # ippon in-process: name, folder under --models, longest prompt, a fi
     "clef-flash-mlx-8bit": ("clef-flash-mlx-8bit", 16384, "joint_head.safetensors"),
     "d3-mini": ("d3-mini", 32768, "decision_config.json"),
     "torchcast-4b": ("torchcast-decision-4b", 16384, "decision_config.json"),
-    "d3-flash": ("d3-flash", 32768, "decision_config.json"),
     "d3-1-nano": ("d3-1-nano", 32768, "decision_config.json"),  # vllm-sr/d3.1-nano
     "mobius-1-flash": ("mobius-1-flash", 65536, "readout.safetensors"),  # the state with its longest question
     "mobius-1-flash-fp8": ("mobius-1-flash-fp8", 65536, "readout.safetensors"),  # vllm-sr's own FP8 build
     "mobius-1-flash-int4": ("mobius-1-flash-int4", 65536, "readout.safetensors"),  # and its INT4 build
     "elephant-1": ("elephant-1", 32768, "config.json"),  # qev's longest branch (--max-branch-tokens)
-    "joey-1": ("joey-1", 32768, "config.json"),  # elephant-1's runtime and limits, at 2B
     "nemotron-8b": ("nemotron-decision-8b", 32768, "decision.json"),  # NVIDIA Nemotron 3.5 Decision 8B
     # the same checkpoint in NVIDIA's throughput mode (decision.json's state_sees_no_questions, setup.sh nemotron)
     "nemotron-8b-throughput": ("nemotron-decision-8b-throughput", 32768, "decision.json"),
@@ -119,7 +117,7 @@ IPPON = {  # ippon in-process: name, folder under --models, longest prompt, a fi
     "jeff-medium": ("jeff-1.1-medium", 8192, "head.safetensors"),  # the creator's input limit
     "jeff-qwen-4b": ("jeff-1.1-qwen-4b", 8192, "head.safetensors"),
     # Kev's serving context (model.SERVE_MAX_STATE); its LoRA loads with the base head.pt pins, from the Hub cache
-    **{f"kev-{size}": (f"kev-{size}", 65536, "head.pt") for size in ("4b", "9b")},
+    "kev-4b": ("kev-4b", 65536, "head.pt"),
     **{f"glide-{size}": (f"glide-{size}", 32768, "readout.safetensors") for size in ("2b", "9b")},
     "strands-e2b": ("strands-e2b", 12288, "readout.safetensors"),
     "strands-e4b": ("strands-e4b", 12288, "readout.safetensors"),
@@ -132,14 +130,13 @@ OLLAMA = {  # Ollama's own MLX builds (setup.sh ollama): name, name:tag in its s
     # Modelfile's num_ctx: Ollama refuses a longer prompt rather than cut it), which ippon gets too
     "clef-flash-mxfp8": ("clef-flash:9b-mxfp8", 16384),
     "d3-mini-mxfp8": ("d3:4b-mxfp8", 4096),  # Ollama's d3:4b is vllm-sr/d3-mini
-    "d3-flash-mxfp8": ("d3:9b-mxfp8", 4096),  # Ollama's d3:9b is vllm-sr/d3-flash
     "d1-2B-bf16": ("d1:2b-mlx-bf16", 32768),
     "d1-omni-2B-bf16": ("d1-omni:2b-mlx-bf16", 32768),
     "d1-2B-mxfp8": ("d1:2b-mxfp8", 32768),  # Ollama's d1:2b is LiquidAI/d1-2B
     "d1-omni-2B-mxfp8": ("d1-omni:2b-mxfp8", 32768),  # Ollama's d1-omni:2b is LiquidAI/d1-Omni-2B
-    # Ollama's Kev: the creator's checkpoints at the revisions ippon pins, merged (each head and temperature match
-    # its head.pt), in a layout ippon does not load, so each is timed against ippon on the creator's checkpoint
-    **{f"kev-{size}-bf16": (f"kev:{size}-mlx-bf16", 73728) for size in ("4b", "9b")},
+    # Ollama's Kev: the creator's checkpoint at the revision ippon pins, merged (its head and temperature match its
+    # head.pt), in a layout ippon does not load, so it is timed against ippon on the creator's checkpoint
+    "kev-4b-bf16": ("kev:4b-mlx-bf16", 73728),
 }
 MPS = {"PYTORCH_MPS_HIGH_WATERMARK_RATIO": "1.0", "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.8"}
 
@@ -247,7 +244,6 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
         }
     for name, repo_name, weights in (
         ("d3-mini", "d3-mini", "model-00002-of-00002.safetensors"),
-        ("d3-flash", "d3-flash", "readout.safetensors"),
         ("d3-1-nano", "d3.1-nano", "readout.safetensors"),
     ):
         out[f"{name}-tf"] = {  # vllm-sr's own runtime (the checkpoint's code, transformers on MPS)
@@ -281,7 +277,7 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
         "env": MPS,
     }
     # other runtimes of the same models (setup.sh rivals), on their own builds of the checkpoint where they have one
-    for name, window in (("clef-flash-mlx-8bit", 16384), ("d3-mini", 32768), ("d3-flash", 32768), ("d3-1-nano", 32768)):
+    for name, window in (("clef-flash-mlx-8bit", 16384), ("d3-mini", 32768), ("d3-1-nano", 32768)):
         out[f"{name}-omlx"] = {
             "cmd": [*py("harness"), str(ADAPTERS / "omlx_serve.py"), "--omlx", str(envs / "omlx" / "bin" / "omlx"),
                     "--model-dir", str(models / "omlx"), "--model", name, "--max-input", str(window)],
@@ -326,13 +322,12 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
         "needs": [models / "torchcast-decision-4b" / "torchcast_decision" / "server.py"],
         "env": MPS,
     }  # fmt: skip
-    for name in ("elephant-1", "joey-1"):  # Base Labs' runtime (OneJev's qev with the checkpoint's serve.patch) on MPS
-        out[f"{name}-maker-mps"] = {  # joey-1 ships elephant-1's serve.patch, byte for byte
-            "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "qev", "--python",
-                    str(envs / "elephant/bin/python"), "--model", str(models / name), "--max-input", "32768"],
-            "needs": [models / name / "config.json", envs.parent / "makers/onejev/qev/readout.py"],
-            "env": {**MPS, "QEV_SOURCE": str(envs.parent / "makers/onejev")},
-        }  # fmt: skip
+    out["elephant-1-maker-mps"] = {  # Base Labs' runtime (OneJev's qev with the checkpoint's serve.patch) on MPS
+        "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "qev", "--python",
+                str(envs / "elephant/bin/python"), "--model", str(models / "elephant-1"), "--max-input", "32768"],
+        "needs": [models / "elephant-1" / "config.json", envs.parent / "makers/onejev/qev/readout.py"],
+        "env": {**MPS, "QEV_SOURCE": str(envs.parent / "makers/onejev")},
+    }  # fmt: skip
     out["nemotron-8b-maker-mps"] = {  # NVIDIA's documented server (transformers serve, the checkpoint's code) on MPS
         "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "nemotron", "--python",
                 str(envs / "nemotron/bin/python"), "--model", str(models / "nemotron-decision-8b"),
@@ -355,13 +350,12 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
                   envs.parent / "rivals/jeff-v1.4.0/src/jeff/serve.py"],
         "env": {**MPS, "JEFF_SOURCE": str(envs.parent / "rivals/jeff-v1.4.0")},
     }  # fmt: skip
-    for size in ("4b", "9b"):  # Kev's own server (kev.serve) on the Mac: its MLX backend, bf16, LoRA merged
-        out[f"kev-{size}-maker-mps"] = {
-            "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "kev", "--python",
-                    str(envs / "kev/bin/python"), "--model", str(models / f"kev-{size}"), "--max-input", "65536"],
-            "needs": [models / f"kev-{size}" / "head.pt", envs.parent / "rivals/kev/kev/serve.py"],
-            "env": {**MPS, "KEV_SOURCE": str(envs.parent / "rivals/kev")},
-        }  # fmt: skip
+    out["kev-4b-maker-mps"] = {  # Kev's own server (kev.serve) on the Mac: its MLX backend, bf16, LoRA merged
+        "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "kev", "--python",
+                str(envs / "kev/bin/python"), "--model", str(models / "kev-4b"), "--max-input", "65536"],
+        "needs": [models / "kev-4b" / "head.pt", envs.parent / "rivals/kev/kev/serve.py"],
+        "env": {**MPS, "KEV_SOURCE": str(envs.parent / "rivals/kev")},
+    }  # fmt: skip
     for size in ("2b", "9b"):  # Fastino's own server (glide 1.2.0) on MPS, its default bf16
         out[f"glide-{size}-maker-mps"] = {
             "cmd": [*py("harness"), str(ADAPTERS / "maker_serve.py"), "--family", "glide", "--python",
@@ -425,7 +419,7 @@ def engines(models: Path, envs: Path, llama_server: Path, ollama: Path) -> dict[
         "--max-input",
         "16384",
     ]
-    for name in ("d3-mini", "d3-flash", "d3-1-nano"):
+    for name in ("d3-mini", "d3-1-nano"):
         out[f"{name}-tf"]["http_cmd"] = [
             *py("harness"),
             str(ADAPTERS / "maker_serve.py"),

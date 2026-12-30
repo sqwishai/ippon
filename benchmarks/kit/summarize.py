@@ -44,19 +44,14 @@ PAIRS = [
     ("ollama", "d1-Omni-2B · Ollama BF16", "d1-omni-2B-bf16-ollama", "d1-omni-2B-bf16-ollama-ippon-serve"),
     ("ollama", "d1-2B · Ollama MXFP8", "d1-2B-mxfp8-ollama", "d1-2B-mxfp8-ollama-ippon-serve"),
     ("ollama", "d1-Omni-2B · Ollama MXFP8", "d1-omni-2B-mxfp8-ollama", "d1-omni-2B-mxfp8-ollama-ippon-serve"),
-    ("ollama", "d3-flash · Ollama MXFP8", "d3-flash-mxfp8-ollama", "d3-flash-mxfp8-ollama-ippon-serve"),
-    # Ollama's Kev builds are the creators' checkpoints merged, in a layout ippon does not load, so ippon runs those
+    # Ollama's Kev build is the creator's checkpoint merged, in a layout ippon does not load, so ippon runs that
     ("ollama", "Kev-4B · Ollama BF16", "kev-4b-bf16-ollama", "kev-4b-ippon-serve"),
-    ("ollama", "Kev-9B · Ollama BF16", "kev-9b-bf16-ollama", "kev-9b-ippon-serve"),
-    ("omlx", "d3-flash · checkpoint", "d3-flash-omlx", "d3-flash-ippon-serve"),
     ("maker", "d1-2B · BF16", "d1-2B-tf", "d1-2B-ippon"),
     ("maker", "d1-Omni-2B · BF16", "d1-omni-2B-tf", "d1-omni-2B-ippon"),
-    ("maker", "d3-flash · full checkpoint", "d3-flash-tf", "d3-flash-ippon"),
     # oMLX 0.7.2 refuses d3.1-nano at load ("unsupported attention_mode") and Ollama has no build of it
     ("maker", "d3.1-nano · full checkpoint", "d3-1-nano-tf", "d3-1-nano-ippon"),
     ("maker", "Torchcast Decision 4B · BF16", "torchcast-4b-maker-mps", "torchcast-4b-ippon"),
     ("maker", "elephant-1 · BF16", "elephant-1-maker-mps", "elephant-1-ippon"),
-    ("maker", "joey-1 · BF16", "joey-1-maker-mps", "joey-1-ippon"),
     # NVIDIA's own server, and llama.cpp b13263 (its first release that reads the model) on a BF16 GGUF its converter
     # made from the checkpoint, a file ippon does not read, so ippon runs the checkpoint; Ollama and oMLX have no build
     ("maker", "Nemotron 3.5 Decision 8B · BF16", "nemotron-8b-maker-mps", "nemotron-8b-ippon"),
@@ -64,7 +59,6 @@ PAIRS = [
     ("maker", "Jeff-1.1-Medium · BF16", "jeff-medium-maker-mps", "jeff-medium-ippon"),
     ("maker", "Jeff-1.1-Qwen-4B · BF16", "jeff-qwen-4b-maker-mps", "jeff-qwen-4b-ippon"),
     ("maker", "Kev-4B · BF16", "kev-4b-maker-mps", "kev-4b-ippon"),
-    ("maker", "Kev-9B · BF16", "kev-9b-maker-mps", "kev-9b-ippon"),
     ("maker", "GLiDE 9B · BF16", "glide-9b-maker-mps", "glide-9b-ippon"),
     ("maker", "GLiDE 2B · BF16", "glide-2b-maker-mps", "glide-2b-ippon"),
     ("maker", "Strands-Decider-12B · BF16", "strands-12b-maker-mps", "strands-12b-ippon"),
@@ -132,7 +126,7 @@ README_CAMPAIGNS = (
     "m5pro-2026-11-07-glide",  # Fastino's GLiDE 2B and 9B beside its creator's own server
     "m5pro-2026-11-09-media-omlx",  # pictures on oMLX's d3 checkpoints, sent as its decision API reads them
     "m5pro-2026-11-09-image-3q",  # every picture pair again, 3 questions about each picture
-    "m5pro-2026-11-10-creators",  # Jeff-1.1-Qwen-4B, Kev-4B and Kev-9B beside their creators' own servers
+    "m5pro-2026-11-10-creators",  # Jeff-1.1-Qwen-4B and Kev-4B beside their creators' own servers
     "m5pro-2026-11-10-kev-4b-grow",  # Kev-4B's grow pair again: ippon's arm overlapped a busy process the first time
     "m5pro-2026-11-17-pplx-v1.3",  # pplx-decider flash v1.3 beside Perplexity's package: typical, repeat, grow, image
     "m5pro-2026-11-17-pplx-v1.3-grow",  # its grow pair again, on an idle Mac (the first round's grow had not settled)
@@ -151,9 +145,7 @@ README_CAMPAIGNS = (
     "m5pro-2026-11-24-strands-12b",  # Strands-Decider-12B beside AWS Strands' server on MPS
     "m5pro-2026-11-30-kev-4b-ollama",  # Kev-4B on Ollama's own build beside ippon on the creator's checkpoint
     "m5pro-2026-11-30-kev-4b-ollama-grow",  # its grow pair again: ippon's arm overlapped a busy process the first time
-    "m5pro-2026-12-01-kev-9b-ollama",  # Kev-9B on Ollama's own build beside ippon on the creator's checkpoint
     "m5pro-2026-12-11-d3-1-nano",  # vllm-sr d3.1-nano beside vllm-sr's own server, every workload it reads
-    "m5pro-2026-12-14-joey-1",  # Base Labs' joey-1 beside their runtime, the text workloads elephant-1 runs
     "m5pro-2026-12-15-nemotron",  # NVIDIA's Nemotron 3.5 Decision 8B beside NVIDIA's server and llama.cpp b13263
     "m5pro-2026-12-29-mobius",  # vllm-sr's MOBIUS-1 Flash on ippon alone, every workload it reads
     "m5pro-2026-12-29-mobius-extensions",  # and its six extensions, one question each
@@ -165,7 +157,7 @@ README_CHARTS = "docs/assets/readme"  # chart.py --readme-round draws <stem>-<mo
 # builds are merged checkpoints that ippon does not load, so they are not the same builds and stay out
 MEMORY_CAMPAIGNS = ("m5pro-2026-11-19-memory",)
 # A catalogue model's name in the charts, where it differs (the charts' files are named from it)
-CHART_NAMES = {"Kev 4B": "Kev-4B", "Kev 9B": "Kev-9B", "Clef-Flash": "Clef-Flash 9B"}
+CHART_NAMES = {"Kev 4B": "Kev-4B", "Clef-Flash": "Clef-Flash 9B"}
 README_ORDER = tuple(CHART_NAMES.get(model.name, model.name) for model in MODELS)
 # A model chart's panels, in order: workload, title, what each request carries, and the measure.
 PANELS = (
@@ -349,7 +341,6 @@ MAKER_CODE = (
     ("clef-flash", "Cloudflare's code"),
     ("torchcast", "Torchcast's server"),
     ("elephant", "Base Labs' runtime"),
-    ("joey", "Base Labs' runtime"),
     ("glide", "Fastino's server"),
     ("pplx-flash", "Perplexity's package"),
     ("jeff", "Jonathan Geuter's server"),

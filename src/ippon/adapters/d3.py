@@ -25,7 +25,7 @@ tokens count it once, as d3_runtime's usage does.
 One extension: a choice given as a list of labels is accepted (vllm-sr's runtime takes only a map) and shown
 as the map of those labels without descriptions.
 
-Images and videos (d3-mini, d3-flash: "multimodal"), as d3_runtime's image and video paths read them, shared by every
+Images and videos (d3-mini: "multimodal"), as d3_runtime's image and video paths read them, shared by every
 question of the request, each question's prompt carrying them all:
 
 - the user turn is the images, then the videos, then the text, as the chat template writes a message whose content

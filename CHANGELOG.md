@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Before you upgrade
+
+- **d3-flash, Kev 9B and joey-1 leave the list** - `d3-flash`, `kev-9b` and `joey` are no longer names that ippon
+  knows. vllm-sr's MOBIUS-1 Flash (`mobius-1-flash`) reads everything d3-flash reads, and PDFs too. Kev 4B
+  (`kev-4b`) and elephant-1 (`elephant`) stay. Each removed model still loads by its Hub id, such as
+  `vllm-sr/d3-flash`, as any model that ippon does not list, without a verified record.
+
+### Changes
+
 - **MOBIUS-1 Flash verify answers in the terminal** - `ippon decide` and the server's log say a verify answer as
   "grounded" or "ungrounded", in place of "supported" or "not supported", which read like a feature ippon lacks.
 

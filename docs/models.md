@@ -11,12 +11,12 @@ the creator's code gives on the [standard requests](../references/requests/stand
 
 | Adapter | Models | Architecture | How it runs | Status |
 |---|---|---|---|---|
-| `vllm-sr/d3` | vllm-sr/d3-mini, d3-flash and d3.1-nano (text, images, videos) | Qwen3.5, non-causal attention (d3.1-nano: the state block both ways, then each question both ways after it), with Qwen's vision tower for images and video frames | every question's prompt whole, in shared batches (d3.1-nano: the state block read once, then the questions on it), and an image's or video's rows encoded once | prompts verified (20 of 21, all three). Answers 0.0055, 0.0034 and 0.0026 from vllm-sr's fp32 (bounds 0.029, 0.016, 0.018), images 0.0090, 0.012 and 0.051 (bounds 0.019, 0.022, 0.059), videos 0.020, 0.0022 and 0.016 (bounds 0.048, 0.025, 0.042) |
+| `vllm-sr/d3` | vllm-sr/d3-mini and d3.1-nano (text, images, videos) | Qwen3.5, non-causal attention (d3.1-nano: the state block both ways, then each question both ways after it), with Qwen's vision tower for images and video frames | every question's prompt whole, in shared batches (d3.1-nano: the state block read once, then the questions on it), and an image's or video's rows encoded once | prompts verified (20 of 21, both). Answers 0.0055 and 0.0026 from vllm-sr's fp32 (bounds 0.029, 0.018), images 0.0090 and 0.051 (bounds 0.019, 0.059), videos 0.020 and 0.016 (bounds 0.048, 0.042) |
 | `vllm-sr/mobius` | vllm-sr/mobius-1-flash and its FP8 and INT4 builds (text, images, videos, PDFs, its six extensions) | Qwen3.5, the state block both ways, then each question both ways after it, layers 4 to 15 read twice in three blocks of four, 255-code readout, with Qwen's vision tower for images, PDF pages and a video's moments, and each extension a LoRA adapter with heads of its own | the state block read once, with up to 64 questions listed in front of it, then every question its own block after it, and each read of a looped layer with a cache of its own. An extension's questions go behind the state, or read the text again with its adapter, and a track reads its video again in windows, as vllm-sr's code does | prompts verified (29 of 31 text, 17 of 19 media and 14 of 18 extension requests, and the others refused as vllm-sr's code refuses them). Answers 0.0045 from vllm-sr's fp32 (bound 0.028), media 0.0073 (bound 0.01), extensions 0.020 (bound 0.075). FP8 build 0.147 from vllm-sr's FP8 code (bound 0.111), INT4 build 0.0052 from its INT4 code (bound 0.034) |
 | `liquid/d1` | LiquidAI/d1-2B (text, images, videos) and d1-Omni-2B (text, images, audio clips, spoken questions, videos) | LFM3 under set attention. A gated conv and attention tower for images and timestamped video frame pairs. A log-mel front end, strided convolutions and a causal LFM2 for clips | up to 16 questions after their state in one prompt, prompts whole in shared batches, and each medium's rows encoded once | prompts verified (30 of 30, both, plus 17 of 17 with images, 18 of 18 with clips, 12 of 12 with videos). Answers 0.0012 and 0.0018 from the creator's fp32 (bound 0.016, 0.017), images 0.0016 and 0.0048 (0.01, 0.019), clips 0.0010 (0.014), videos 0.0015 and 0.0021 (0.01, 0.0145). Explicit Omni video bf16 0.0156, past bound |
 | `torchcast/decision` | torchcast-ai/torchcast-decision-4b (Qwen3.5-4B, v1.3.1), text and images | Qwen3.5, full attention both ways, letter labels at the last token | every question's prompt whole, in shared batches, and a state past 16,384 tokens cut around its middle as the package cuts it | prompts verified (26 of 26 it reads in one pass, against its serving package). Answers 0.0026 from its fp32 (bound 0.043, its own bf16 server's distance). With images at `<image>` marks (else ahead of the state), prompts verified (21) and 0.0080 (bound 0.020) |
 | `h2oai/h2o-lightning` | h2oai/h2o-lightning-4b (Qwen3.5-4B, v2.0.6) and its Q8_0 GGUF build, text and images | Qwen3.5, full attention both ways (its GGUF one way), 255 option labels at the last token, and H2O's calibration head on the residual stream of four layers | every question's prompt whole, in shared batches, and an unsure answer read again as the server reads it | prompts verified (28 of 28, with the prompts of the 32 questions the server read again). Answers 0.0022 from its fp32 in mode aa (bound 0.014) and 0.0032 in mode jevbench (bound 0.019). With images ahead of the state, prompts verified (18) and 0.0049 from the server's fp32 (bound 0.038). The GGUF build's prompts verified against its llama.cpp launcher too (28 of 28, and 18 with images), and its Q8_0 file 0.029 from the launcher's fp32 (bound 0.022), past it on 2 requests with every top answer the same |
-| `baselabs/elephant` | baselabs/elephant-1 (Qwen3.5-9B) and joey-1 (Qwen3.5-2B), text and images | Qwen3.5, block attention, slot labels at the last token | every question its own prompt after one block (system turn and state), the block read once and both ways, each question both ways within itself | prompts verified (27 of 27, against OneJev's qev with the checkpoint's serve.patch). Answers 0.0037 and 0.0036 (joey-1) from their fp32 (bounds 0.025 and 0.032, each its own bf16 distance). With images at the state's `<image:N>` (else its start), prompts verified (19) and 0.012 and 0.011 from their training path's fp32 (bounds 0.020 and 0.056) |
+| `baselabs/elephant` | baselabs/elephant-1 (Qwen3.5-9B), text and images | Qwen3.5, block attention, slot labels at the last token | every question its own prompt after one block (system turn and state), the block read once and both ways, each question both ways within itself | prompts verified (27 of 27, against OneJev's qev with the checkpoint's serve.patch). Answers 0.0037 from its fp32 (bound 0.025, its own bf16 distance). With images at the state's `<image:N>` (else its start), prompts verified (19) and 0.012 from its training path's fp32 (bound 0.020) |
 | `cloudflare/clef` | Cloudflare/clef-flash (text, images, videos) | Qwen3.5, joint schema head, with Qwen's vision tower for images and timestamped video frame pairs | one prompt for every question, and the head reads every position | prompts verified (20 of 21), head equal to the creator's on a random instance. With images and videos after "STATE:", prompts verified (16 of 17 with images, 13 of 14 with videos) |
 | `perplexity/pplx-decider` | perplexity-ai/pplx-decider-flash-v1.3 (text, images) | Qwen3.5, non-causal full attention, 255-code readout | every question its own sequence after the request's context (system turn, images, state), a readout marker after it, in shared batches | prompts verified (16 of 16 of its own requests, against the creator's `pplx_decider` encoder). Answers 0.0014 from the creator's fp32 (bound 0.031). With images ahead of the state, prompts verified (17) and 0.0030 (bound 0.033) |
 | `nvidia/nemotron-decision` | nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 (text) | Ministral 3, full attention both ways, 256 option codes at a readout token | every question its own prompt after the system turn and state (the creator's default layout), in shared batches, or the state once and kept, each question after it (the creator's throughput mode, by `ippon.json`) | prompts verified (26 of 26, 1 refusal included, against the checkpoint's own code, with control-token text in the state, options and instructions). Answers 0.0055 from its fp32 (bound 0.021, its own bf16 distance), and q8 0.0193. Throughput mode 0.0032 from its fp32 in that layout (bound 0.025) |
@@ -24,7 +24,7 @@ the creator's code gives on the [standard requests](../references/requests/stand
 | `fastino/glide` | fastino/GLiDE-2B and GLiDE-9B (text) | Qwen3.5 with non-causal full attention (the 9B reading 2 blocks of middle layers twice), 255-code readout | every question's prompt whole, in shared batches | prompts verified (20 of 21, as the creator's code takes a choice's criteria as a map only, against Fastino's `glide` package). Answers 0.0051 and 0.0032 from its fp32 (bounds 0.016, 0.011) |
 | `jgeuter/jeff` | jgeuter/Jeff-1.1-Medium (Gemma 4 12B) and Jeff-1.1-Qwen-4B (Qwen3.5 4B), text | the base with a merged LoRA and a decision head, its full-attention layers reading the prompt both ways | every question its own prompt | Medium: answers 0.0516 from the creator's bf16 (bound 0.057), no fp32 reference. Qwen-4B: answers 0.0038 from its fp32 (bound 0.01) |
 | `strands/decider` | StrandsAgents/strands-decider-{E2B,E4B,12B}-gemma4-v2-2611 (text) | Gemma 4 (E2B/E4B per-layer embeddings and KV-shared layers; 12B dense), every layer in prefix-bidirectional mode with no sliding window, 255-code readout (`readout.safetensors`) | the state read once both ways, then each question over the state and both ways within itself; E2B/E4B keep their per-layer embedding tables on host | prompts verified (430 of 430 text golden requests on E2B, E4B and 12B). Answers against the creator's bf16 golden vectors: E2B 0.0031 mean TV (max 0.025, 180/180 top-1), E4B 0.0037 mean TV (max 0.024, 90/90 top-1), 12B 0.0039 mean TV (max 0.034, 89/90 top-1 up to 32.7K tokens) |
-| `jaredpalmer/kev` | jaredpalmer/kev-4b and kev-9b (Qwen3.5 bases), text | Qwen3.5 with a LoRA adapter and a pointer head | the state read once, every question its own causal row after it | answers 0.0029 and 0.0039 from fp32 (bounds 0.010, 0.011) |
+| `jaredpalmer/kev` | jaredpalmer/kev-4b (a Qwen3.5 base), text | Qwen3.5 with a LoRA adapter and a pointer head | the state read once, every question its own causal row after it | answers 0.0029 from fp32 (bound 0.010) |
 
 Sqwish Labs' Kettei Core and Kettei Dot run on ippon. Both have verified prompts on 22 accepted requests, the 20
 standard ones and 2 with 120 and 255 options. Their answers
@@ -195,15 +195,6 @@ as "creator's build" and `ippon setup` shows no warning for it.
 |---|---:|---|
 | `autotrust/AutoTrust-Decider-Mini-9B@7ac669b8fb476ba926491e3d1c39f9330d68dbed` | 18.1 GB (bf16) | verified (0.0010, bound 0.014) |
 
-### Kev 9B
-
-`ippon pull kev-9b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[jaredpalmer/kev-9b](https://huggingface.co/jaredpalmer/kev-9b), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `jaredpalmer/kev-9b@db029f08b290afd9fee4aa4bbcd9ae48602d1eb0` | 19.5 GB (bf16, its base included) | verified (0.0039, bound 0.011) |
-
 ### Kev 4B
 
 `ippon pull kev-4b` downloads the build that `ippon pull --list` stars. Its creator publishes it at
@@ -221,15 +212,6 @@ as "creator's build" and `ippon setup` shows no warning for it.
 | Load | Weights | Checked |
 |---|---:|---|
 | `perplexity-ai/pplx-decider-flash-v1.3@3df8d577c17facbdc995536bfb65785f1582a1e6` | 9.1 GB (bf16) | verified (0.0014, bound 0.031. Images 0.0030, bound 0.033) |
-
-### joey-1
-
-`ippon pull joey` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[baselabs/joey-1](https://huggingface.co/baselabs/joey-1), and its licence is MIT.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `baselabs/joey-1@87eb48acc94c1ed7ebc7bff6c66ca326ce578bf9` | 5.4 GB (bf16) | verified (0.0036, bound 0.032. Images 0.011, bound 0.056 (bf16 0.10, past it)) |
 
 ### elephant-1
 
@@ -304,16 +286,6 @@ as "creator's build" and `ippon setup` shows no warning for it.
 | `vllm-sr/d3-mini@97dd054df4b3e0b3beb6af23ab8c82b7c0052e0e` | 9.1 GB | verified (0.0055, bound 0.029. Images 0.0090, bound 0.019. Videos 0.020, bound 0.048) |
 | `ollama://d3:4b-mxfp8` | 5.6 GB | past bound (0.062 from the creator's fp32, bound 0.029, and 0.0059 from the build's own weights in fp32. Ollama 0.40.13's own answers 0.050 on the requests it takes) |
 | `ollama://d3:4b-nvfp4` | 4.0 GB | experimental (0.00895 from the same weights in fp32, bound 0.01. Up to 0.018 from Ollama's own answers. Original fp32 quality unmeasured. Loads only by name, with a drift warning) |
-
-### d3-flash
-
-`ippon pull d3-flash` downloads the build that `ippon pull --list` stars. Its creator publishes it at
-[vllm-sr/d3-flash](https://huggingface.co/vllm-sr/d3-flash), and its licence is Apache-2.0.
-
-| Load | Weights | Checked |
-|---|---:|---|
-| `vllm-sr/d3-flash@13dc1cc8ef23caefa765907e1d764751e5629f7d` | 16.8 GB | verified (0.0034, bound 0.016. Images 0.012, bound 0.022. Videos 0.0022, bound 0.025) |
-| `ollama://d3:9b-mxfp8` | 10.1 GB | past bound (0.044, bound 0.016, one top answer changed. Ollama 0.40.13's own answers 0.039 on the requests it takes) |
 
 ### Clef-Flash
 
@@ -392,7 +364,7 @@ in `decision_index` it moves a weak yes or no answer as `aa` does.
 
 These come from the models, not from ippon, and they were measured on real photos, clips and calls.
 
-- d3-mini, d3-flash and d3.1-nano read 32 frames of a video at most, spread evenly over it, as vllm-sr's own code does. Its
+- d3-mini and d3.1-nano read 32 frames of a video at most, spread evenly over it, as vllm-sr's own code does. Its
   server refuses videos over 300 seconds, and ippon reads any length. In a 3- or 10-minute video, a 4.5-second event
   fell between the frames read and was missed every time. d1-2B and d1-Omni-2B read up to 768 frames and found it.
   For long videos, send the part you ask about, or use d1.
@@ -426,7 +398,7 @@ instructions where its prompt needs them, and states it cannot read.
 
 The adapters are Apache-2.0, as ippon is. Weights keep their creators' licences, and ippon downloads them from the
 creators' repositories. ippon redistributes none. Liquid's d1 models are under the LFM Open License v1.0, and Jonathan
-Geuter's Jeff models are under CC BY-NC 4.0. Base Labs' elephant-1 and joey-1 are under MIT, and Fastino's GLiDE models are under the
+Geuter's Jeff models are under CC BY-NC 4.0. Base Labs' elephant-1 is under MIT, and Fastino's GLiDE models are under the
 Fastino Community License. Sqwish Labs' Kettei Core and Dot are under the Kettei Community Model License 1.0, and NVIDIA's
 Nemotron 3.5 Decision 8B is under OpenMDW-1.1. The others
 listed here are under Apache-2.0.

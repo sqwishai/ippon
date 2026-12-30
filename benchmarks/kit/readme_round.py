@@ -88,14 +88,12 @@ MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
         "d1-2B-tf",
         "d1-omni-2B-tf",
         "d3-mini-tf",
-        "d3-flash-tf",
         "d3-1-nano-tf",
         "torchcast-4b-maker-mps",
         "d1-2B-llama-Q8_0",  # llama.cpp with the build's mmproj, ippon with the same file beside the model
         "d1-omni-2B-llama-Q8_0",
         "h2o-4b-llama-Q8_0",
         "d3-mini-omlx",  # oMLX hands a request's files to these vision checkpoints
-        "d3-flash-omlx",
         "d1-2B-bf16-ollama",
         "d1-omni-2B-bf16-ollama",
         "d1-2B-mxfp8-ollama",
@@ -113,9 +111,7 @@ MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
         "d1-2B-bf16-ollama",
         "d1-omni-2B-bf16-ollama",
         "d3-mini-mxfp8-ollama",
-        "d3-flash-mxfp8-ollama",
         "d3-mini-omlx",  # oMLX hands a request's pictures to the d3 checkpoints, as in the one-picture workload
-        "d3-flash-omlx",
     ),
     # a 4-second video, on every runtime that reads one: the creators' code, oMLX 0.7.2 on d3 (`videos`) and
     # llama.cpp b11960 on d1 (a data:video URL among `files`). Ollama 0.40.13 refuses video for every decision model
@@ -123,10 +119,8 @@ MEDIA_PAIRS = {  # the other runtime of each pair whose two arms read the medium
         "d1-2B-tf",
         "d1-omni-2B-tf",
         "d3-mini-tf",
-        "d3-flash-tf",
         "d3-1-nano-tf",
         "d3-mini-omlx",
-        "d3-flash-omlx",
         "d1-2B-llama-Q8_0",
         "d1-omni-2B-llama-Q8_0",
     ),

@@ -267,9 +267,9 @@ to SIGKILL.
 ## Images, audio and video
 
 Media support depends on the build, including whether the build includes its creator's media towers. The
-full-precision checkpoints of d1-2B, d1-Omni-2B, d3-mini, d3-flash, d3.1-nano, pplx-decider flash, Torchcast
-Decision 4B, H2O-Lightning-4B, elephant-1 and joey-1 have creator-reference checks of their image answers. Those of d1-2B,
-d1-Omni-2B, d3-mini, d3-flash and d3.1-nano have them for video answers too, and d1-Omni-2B's has them for audio answers. Clef-Flash image
+full-precision checkpoints of d1-2B, d1-Omni-2B, d3-mini, d3.1-nano, pplx-decider flash, Torchcast Decision 4B,
+H2O-Lightning-4B and elephant-1 have creator-reference checks of their image answers. Those of d1-2B, d1-Omni-2B,
+d3-mini and d3.1-nano have them for video answers too, and d1-Omni-2B's has them for audio answers. Clef-Flash image
 and video prompts are token-checked, but the verification of their image and video answers is still open. `verified.py` records each
 build's media status, and [Model status](models.md) shows these distinctions.
 
@@ -488,7 +488,7 @@ If ippon cannot read a file, it deletes the file and reads the state again. `ipp
 and `ippon verify` turn the disk off, so that their timings start cold.
 
 On an M5 Pro, after a server restart, new questions about a 16,000-token state took 165 ms on Kettei Dot, against
-2.16 s to read the state again. joey-1 took 170 ms against 4.8 s, and d3.1-nano took 118 ms against 7.9 s. The answers
+2.16 s to read the state again, and d3.1-nano took 118 ms against 7.9 s. The answers
 were the same as from memory, bit for bit. A file for such a state is 0.2 to 0.9 GB.
 
 ### Kept answers (`answers.py`)

@@ -1,4 +1,4 @@
-"""The image requests elephant-1's and joey-1's media references are made on: python3 make_media_elephant.py >
+"""The image requests elephant-1's media reference is made on: python3 make_media_elephant.py >
 media-elephant.json
 
 Deterministic. elephant-1's creator reads an image where its state names it, `<image:N>` (1-based, each image once, in
