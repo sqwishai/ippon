@@ -21,8 +21,12 @@
   Hub id. It was reported as `own model` before ([docs/usage-data.md](docs/usage-data.md)).
 - **Usage events say what kind of own model loads** - A model loaded event also names the adapter that ran the model,
   such as `generic/classifier`, and its architecture, such as `qwen3`. An adapter that doesn't come with ippon is
-  reported as `other`, an architecture is named only when ippon's own architectures cover it, and an own model's name
-  is still never sent.
+  reported as `other`, and an architecture is named only when ippon's own architectures cover it.
+- **Usage events tell own models apart** - For a model that `ippon pull --list` does not show, a model loaded event
+  also says how it was named, how many labels it has, the size and stored types of its weights, whether an
+  `ippon.json` configures it, and a fingerprint that is the same for the same model on every Mac. Its Hub id is sent
+  only when Hugging Face shows the model to anyone. The name of a private model or a folder is never sent
+  ([docs/usage-data.md](docs/usage-data.md)).
 - **MOBIUS-1 Flash verify answers in the terminal** - `ippon decide` and the server's log say a verify answer as
   "grounded" or "ungrounded", in place of "supported" or "not supported", which read like a feature ippon lacks.
 

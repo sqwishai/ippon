@@ -2,8 +2,10 @@
 agent or editor ippon runs in and which ask a server, and on what (ippon, Python and macOS versions, chip, memory,
 how ippon was installed).
 
-Nothing a user writes or keeps is sent: no prompts, answers, file paths, names of their own models (each is "own
-model"), names of clients that aren't a known harness (each is "other"), error text, user or computer names.
+Nothing a user writes or keeps is sent: no prompts, answers, file paths, names of models that are private or only on
+their Mac (each is "own model", told apart by what it is and a fingerprint), names of clients that aren't a known
+harness (each is "other"), error text, user or computer names. An own model's Hub id goes out only when the Hub shows
+that model to anyone.
 An install is known by a random id kept in ippon's config folder (`install_id`).
 
 Each event goes out by a curl process of its own that outlives the command, so sending costs a command a few
@@ -11,41 +13,66 @@ milliseconds and never fails it or holds it up, offline included. Test runs send
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
 import re
+import shlex
 import subprocess
 import threading
 import uuid
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-from . import __version__, installation, names
+from . import __version__, hub, installation, names
+from .checkpoint import weight_files
 from .device import physical_memory
 from .errors import DecisionError
+from .model_dir import SETTINGS, ModelDir
+from .safetensors import Tensor
 from .served import CLIENT_ENV
 from .storage import config_dir
 
 ENDPOINT = "https://sqwish.ai/ingest/batch/"  # the site passes it on to PostHog (website/server/website_proxy.mjs)
 KEY = "phc_oxfn6BZDDHLwfeCs9HZjJ7YWsu9Az2a2YoLrSgrC9RgL"  # the project token: public, it only sends events
 CURL = "/usr/bin/curl"
+SEND = [
+    CURL,
+    "-s",
+    "-o",
+    "/dev/null",
+    "-m",
+    "10",
+    "-H",
+    "Content-Type: application/json",
+    "--data-binary",
+    "@-",
+    ENDPOINT,
+]
+# Hugging Face answers an anonymous request for a model's metadata only when anyone may see the model (401 for a
+# private or missing one): an own model's Hub id is sent only in the event that `CHECKED` sends after such an answer
+PUBLIC_PAGE = "https://huggingface.co/api/models/"
+# the event naming the Hub id ($2) when the anonymous request ($1) succeeds, else the event without it (standard input)
+CHECKED = f'if {CURL} -sf -o /dev/null -m 5 "$1"; then printf %s "$2"; else cat; fi | {shlex.join(SEND)}'
+HUB_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*")
 OWN_MODEL = "own model"
 UNKNOWN_NAME = "unknown name"
 SERVED_EVERY_S = 24 * 3600  # a server's traffic is sent once a day, and when it stops
 OTHER = "other"
-# a model's folder in the Hub cache, which names the Hub id it holds: .../models--Sqwish--Kettei-Dot/snapshots/REVISION
-HUB_FOLDER = re.compile(r"models--([^/]+?)--([^/]+)/snapshots/")
 # what a command and an exception's class are named like (serve, new-adapter; KeyboardInterrupt): any other value a
 # caller of `command` hands in, such as a path, is sent as OTHER, so nothing it holds leaves the Mac
 COMMAND = re.compile(r"[a-z]+(?:-[a-z]+)*")
 CLASS_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # what a config.json's model_type is named like (qwen3, xlm-roberta, gemma3_text)
 MODEL_TYPE = re.compile(r"[a-z0-9]+(?:[-_][a-z0-9]+)*")
+DTYPE = re.compile(r"[A-Za-z][A-Za-z0-9_]*")  # a stored tensor's type (BF16, F32, U32; q8_0 for a GGUF tensor)
+PROBLEM_TYPES = ("single_label_classification", "multi_label_classification", "regression")  # a classifier's config
+FINGERPRINT_TAIL = 65536  # bytes read from the end of each weights file, where retraining a model changes them
 # the agents and editors ippon is recognised running in, by a word of the name they go by: an MCP client's
 # clientInfo name ("claude-code", "codex-mcp-client", "Visual Studio Code"), a server client's X-Ippon-Client or
 # User-Agent, or a program's name among ippon's parent processes ("claude", "Cursor Helper", ".../bin/pi")
@@ -140,8 +167,8 @@ def model_name(model: str | Path | None) -> str | None:
             model = names.resolve(model)
         except DecisionError:  # a name ippon doesn't know, such as a typo
             return UNKNOWN_NAME
-    hub_folder = HUB_FOLDER.search(str(model))
-    found = names.catalogued(f"{hub_folder[1]}/{hub_folder[2]}" if hub_folder else str(model))
+    snapshot = hub.parse_snapshot(str(model))
+    found = names.catalogued(snapshot[0] if snapshot else str(model))
     # the family of the model's named builds, which an Ollama build of it shares without a name of its own
     return next((n.family for n in names.named() if found and n.entry is found[0]), OWN_MODEL)
 
@@ -181,44 +208,47 @@ def harness() -> str | None:
     return harness_in(os.environ.get(CLIENT_ENV)) or _started_by()
 
 
-def send(event: str, **properties: Any) -> None:
-    """Send `event` with `properties` and machine()'s, never raising."""
+def send(event: str, *, public: str | None = None, **properties: Any) -> None:
+    """Send `event` with `properties` and machine()'s, never raising. `public` is a Hub id that `hub_id` names only
+    when the Hub shows that model to anyone (`_post`)."""
     if os.environ.get("PYTEST_CURRENT_TEST"):  # a test run, or a process one started
         return
     try:
-        body = {
-            "api_key": KEY,
-            "batch": [
-                {
-                    "event": f"ippon {event}",
-                    "timestamp": datetime.now(UTC).isoformat(),
-                    "properties": {
-                        "distinct_id": install_id(),
-                        "$process_person_profile": False,  # anonymous events: no person profile
-                        "$geoip_disable": True,
-                        "$lib": "ippon",
-                        **machine(),
-                        "harness": harness(),
-                        **properties,
-                    },
-                }
-            ],
-        }
-        _post(json.dumps(body).encode())
+        stamp = datetime.now(UTC).isoformat()
+
+        def body(**more: Any) -> bytes:
+            fields = {
+                "distinct_id": install_id(),
+                "$process_person_profile": False,  # anonymous events: no person profile
+                "$geoip_disable": True,
+                "$lib": "ippon",
+                **machine(),
+                "harness": harness(),
+                **properties,
+                **more,
+            }
+            event_body = {"event": f"ippon {event}", "timestamp": stamp, "properties": fields}
+            return json.dumps({"api_key": KEY, "batch": [event_body]}).encode()
+
+        checkable = public is not None and len(public) <= 96 and HUB_ID.fullmatch(public)
+        _post(body(), (public, body(hub_id=public)) if checkable and public else None)
     except Exception:  # usage is never the reason a command fails
         pass
 
 
-def _post(data: bytes) -> None:
-    """POST `data` to ENDPOINT from a curl process that carries on after this one exits."""
+def _post(data: bytes, public: tuple[str, bytes] | None = None) -> None:
+    """POST `data` to ENDPOINT from a curl process that carries on after this one exits. With `public`, a Hub id and
+    the event naming it, that event goes in place of `data` once the Hub answers an anonymous request for the model."""
+    command = (
+        SEND if public is None else ["/bin/sh", "-c", CHECKED, "usage", PUBLIC_PAGE + public[0], public[1].decode()]
+    )
     curl = subprocess.Popen(
-        [CURL, "-s", "-o", "/dev/null", "-m", "10", "-H", "Content-Type: application/json", "--data-binary", "@-",
-         ENDPOINT],
+        command,
         stdin=subprocess.PIPE,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,  # Ctrl-C in the terminal stops the command, not its last event
-    )  # fmt: skip
+    )
     assert curl.stdin is not None
     curl.stdin.write(data)
     curl.stdin.close()
@@ -238,20 +268,69 @@ def command(name: str, model: str | Path | None, exit_code: int | None, crashed:
     )
 
 
-def loaded(model: str | Path, precision: str, seconds: float, adapter: object, architecture: str | None) -> None:
+def loaded(
+    model: str | Path,
+    precision: str,
+    seconds: float,
+    adapter: object,
+    architecture: str | None,
+    directory: ModelDir,
+    stored: Sequence[Tensor],
+) -> None:
     """A model loaded, with the adapter that ran it and its architecture (`Decider.load` hands in a model_type only
-    when ippon's architectures cover it), which say what kind of model an own model is without its name. An adapter
-    is named only when it comes with ippon (generic/classifier, sqwish/kettei), else OTHER."""
-    precision = precision if precision in names.PRECISIONS else OTHER
-    own_adapter = type(adapter).__module__.startswith("ippon.adapters.")
-    send(
-        "model loaded",
-        model=model_name(model),
-        precision=precision,
-        seconds=round(seconds, 1),
-        adapter=getattr(adapter, "name", OTHER) if own_adapter else OTHER,
-        architecture=architecture and _shaped(architecture, MODEL_TYPE, 24),
-    )
+    when ippon's architectures cover it). An adapter is named only when it comes with ippon (generic/classifier,
+    sqwish/kettei), else OTHER. An own model also says what it is (`own_model`) and, when the Hub shows it to anyone,
+    its Hub id."""
+    try:
+        name = model_name(model)
+        own_adapter = type(adapter).__module__.startswith("ippon.adapters.")
+        properties: dict[str, Any] = {
+            "model": name,
+            "precision": precision if precision in names.PRECISIONS else OTHER,
+            "seconds": round(seconds, 1),
+            "adapter": getattr(adapter, "name", OTHER) if own_adapter else OTHER,
+            "architecture": architecture and _shaped(architecture, MODEL_TYPE, 24),
+        }
+        if name == OWN_MODEL:
+            send("model loaded", public=_repository(model), **properties, **own_model(model, directory, stored))
+        else:
+            send("model loaded", **properties)
+    except Exception:  # usage is never the reason a load fails
+        pass
+
+
+def _repository(model: str | Path) -> str | None:
+    """The Hub repository `model` names, as a Hub id, a GGUF build or a folder in the Hub cache; None for any other."""
+    reference = names.parse(model)
+    if reference.form in ("hub", "gguf"):
+        return reference.repo
+    snapshot = hub.parse_snapshot(str(model)) if reference.form == "path" else None
+    return snapshot[0] if snapshot else None
+
+
+def own_model(model: str | Path, directory: ModelDir, stored: Sequence[Tensor]) -> dict[str, Any]:
+    """What an own model is, without its name or path: how it was named (a Hub id "hub", a GGUF build "gguf", a folder
+    "path", a .gguf file "gguf-file", an Ollama build "ollama"), how many labels its head has and how it reads them,
+    its weights' size and stored types, whether an ippon.json configures it, and a fingerprint of its config, settings
+    and weights files, the same on every Mac that loads the same files."""
+    config, settings = directory.config, directory.settings()
+    files = [directory.path / name for name in weight_files(directory.path)] + sorted(directory.path.glob("*.gguf"))
+    digest = hashlib.sha256(json.dumps([config, settings], sort_keys=True, default=str).encode())
+    for path in files:
+        size = path.stat().st_size
+        with path.open("rb") as file:
+            file.seek(max(0, size - FINGERPRINT_TAIL))
+            digest.update(str(size).encode() + file.read())
+    labels, problem = config.get("id2label"), config.get("problem_type")
+    return {
+        "source": names.parse(model).form,
+        "labels": len(labels) if isinstance(labels, Mapping) else None,
+        "problem_type": problem if problem in PROBLEM_TYPES else None,
+        "weights_gb": round(sum(path.stat().st_size for path in files) / 1e9, 2) if files else None,
+        "dtypes": sorted({_shaped(tensor.dtype, DTYPE, 12) for tensor in stored}),
+        "configured": directory.has(SETTINGS),
+        "fingerprint": digest.hexdigest()[:16],
+    }
 
 
 def _shaped(value: object, shape: re.Pattern[str], longest: int) -> str:

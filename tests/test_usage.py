@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 
 from ippon import registry, usage
+from ippon.model_dir import ModelDir
+from ippon.safetensors import Tensor
 
 
 class CallersAdapter:
@@ -25,15 +27,18 @@ def test_events_send_ippons_own_names_and_nothing_a_caller_hands_in(
     its own, or from its folder in the Hub cache. Another publisher's copy of it is an own model."""
     sent: list[dict[str, Any]] = []
     monkeypatch.delenv("PYTEST_CURRENT_TEST")
-    monkeypatch.setenv("IPPON_CONFIG", str(tmp_path))
-    monkeypatch.setattr(usage, "_post", lambda data: sent.append(json.loads(data)["batch"][0]["properties"]))
+    monkeypatch.setenv("IPPON_CONFIG", str(tmp_path / "config"))
+    monkeypatch.setattr(
+        usage, "_post", lambda data, public=None: sent.append(json.loads(data)["batch"][0]["properties"])
+    )
+    folder = ModelDir.open(tmp_path)
     usage.command("/tmp/secret/probe", "/opt/models/mine", 3, "/tmp/secret", 0.1)
     usage.command({}, None, 0, None, 0.1)  # type: ignore[arg-type]
     usage.command("-1", None, 1, "A" * 200, 0.1)
-    usage.loaded("/opt/models/mine", "/tmp/secret", 1.0, CallersAdapter(), "/tmp/secret")
+    usage.loaded("/opt/models/mine", "/tmp/secret", 1.0, CallersAdapter(), "/tmp/secret", folder, [])
     usage.command("new-adapter", "kettei-core", 130, "KeyboardInterrupt", 0.1)
-    usage.loaded("kettei-core:q8", "q8", 1.0, registry.adapters()["sqwish/kettei"], None)
-    usage.loaded("/opt/models/mine", "bf16", 1.0, registry.adapters()["generic/classifier"], "xlm-roberta")
+    usage.loaded("kettei-core:q8", "q8", 1.0, registry.adapters()["sqwish/kettei"], None, folder, [])
+    usage.loaded("/opt/models/mine", "bf16", 1.0, registry.adapters()["generic/classifier"], "xlm-roberta", folder, [])
     assert [(event.get("command"), event.get("exception"), event.get("precision")) for event in sent] == [
         ("other", "other", None),
         ("other", None, None),
@@ -63,3 +68,38 @@ def test_events_send_ippons_own_names_and_nothing_a_caller_hands_in(
     snapshot = "/Volumes/models/hub/models--Sqwish--Kettei-Dot/snapshots/" + "0" * 40
     loads = ["sqwish/kettei-dot@main", "ollama://d1-omni:2b", snapshot, "mlx-community/Kettei-Dot-8bit"]
     assert [usage.model_name(load) for load in loads] == ["kettei-dot", "d1-omni-2b", "kettei-dot", "own model"]
+
+
+def test_an_own_model_says_what_it_is_and_its_hub_id_only_after_the_hub_shows_it_to_anyone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An own model's event says how it was named, its labels, size and stored types, and a fingerprint that follows
+    its files, never its folder: the same model by Hub id or folder shares one, retrained weights get another. Its Hub
+    id is only in the event sent once the Hub answers an anonymous request, never in the one sent otherwise."""
+    posted: list[tuple[bytes, tuple[str, bytes] | None]] = []
+    monkeypatch.delenv("PYTEST_CURRENT_TEST")
+    monkeypatch.setenv("IPPON_CONFIG", str(tmp_path / "config"))
+    monkeypatch.setattr(usage, "_post", lambda data, public=None: posted.append((data, public)))
+    folder = tmp_path / "acme-fraud-classifier"
+    folder.mkdir()
+    (folder / "config.json").write_text(json.dumps({"model_type": "bert", "id2label": {"0": "fraud", "1": "fine"}}))
+    (folder / "model.safetensors").write_bytes(b"first weights")
+    stored = [Tensor("classifier.weight", "F32", (2, 768))]
+    classifier = registry.adapters()["generic/classifier"]
+    for model in (str(folder), "acme/fraud-classifier"):
+        usage.loaded(model, "fp32", 1.0, classifier, "bert", ModelDir.open(folder), stored)
+    (folder / "model.safetensors").write_bytes(b"other weights")
+    usage.loaded(str(folder), "fp32", 1.0, classifier, "bert", ModelDir.open(folder), stored)
+
+    events = [json.loads(data)["batch"][0]["properties"] for data, _ in posted]
+    assert [(e["source"], e["labels"], e["dtypes"], e["configured"]) for e in events] == [
+        ("path", 2, ["F32"], False),
+        ("hub", 2, ["F32"], False),
+        ("path", 2, ["F32"], False),
+    ]
+    assert events[0]["fingerprint"] == events[1]["fingerprint"] != events[2]["fingerprint"]
+    assert "acme" not in json.dumps(events)
+    assert [public and public[0] for _, public in posted] == [None, "acme/fraud-classifier", None]
+    named = posted[1][1]
+    assert named is not None
+    assert json.loads(named[1])["batch"][0]["properties"]["hub_id"] == "acme/fraud-classifier"

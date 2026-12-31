@@ -326,7 +326,8 @@ class Decider:
             gc.freeze()
         kind = directory.config.get("model_type")
         covered = isinstance(kind, str) and (kind in DECODERS or kind in ENCODERS)
-        usage.loaded(model, decider.precision, time.monotonic() - began, found, kind if covered else None)
+        seconds = time.monotonic() - began
+        usage.loaded(model, decider.precision, seconds, found, kind if covered else None, directory, stored)
         return decider
 
     @property
