@@ -48,6 +48,7 @@ from .adapter import Hidden, LoadContext, Loaded, Rendering
 from .admission import PREFIX_BUDGET, READING_MARGIN  # what admission keeps free beside a model's weights
 from .answers import DEFAULT_SIZE as ANSWERS_KEPT
 from .answers import Answers
+from .arch import DECODERS, ENCODERS
 from .arch.base import Layered
 from .arch.cache import Attention
 from .arch.common import Encoder, MediaRows, is_placeholder, media_digest
@@ -323,7 +324,9 @@ class Decider:
         if freeze_objects:
             gc.collect()
             gc.freeze()
-        usage.loaded(model, decider.precision, time.monotonic() - began)
+        kind = directory.config.get("model_type")
+        covered = isinstance(kind, str) and (kind in DECODERS or kind in ENCODERS)
+        usage.loaded(model, decider.precision, time.monotonic() - began, found, kind if covered else None)
         return decider
 
     @property

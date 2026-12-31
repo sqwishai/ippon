@@ -44,6 +44,8 @@ HUB_FOLDER = re.compile(r"models--([^/]+?)--([^/]+)/snapshots/")
 # caller of `command` hands in, such as a path, is sent as OTHER, so nothing it holds leaves the Mac
 COMMAND = re.compile(r"[a-z]+(?:-[a-z]+)*")
 CLASS_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# what a config.json's model_type is named like (qwen3, xlm-roberta, gemma3_text)
+MODEL_TYPE = re.compile(r"[a-z0-9]+(?:[-_][a-z0-9]+)*")
 # the agents and editors ippon is recognised running in, by a word of the name they go by: an MCP client's
 # clientInfo name ("claude-code", "codex-mcp-client", "Visual Studio Code"), a server client's X-Ippon-Client or
 # User-Agent, or a program's name among ippon's parent processes ("claude", "Cursor Helper", ".../bin/pi")
@@ -236,9 +238,20 @@ def command(name: str, model: str | Path | None, exit_code: int | None, crashed:
     )
 
 
-def loaded(model: str | Path, precision: str, seconds: float) -> None:
+def loaded(model: str | Path, precision: str, seconds: float, adapter: object, architecture: str | None) -> None:
+    """A model loaded, with the adapter that ran it and its architecture (`Decider.load` hands in a model_type only
+    when ippon's architectures cover it), which say what kind of model an own model is without its name. An adapter
+    is named only when it comes with ippon (generic/classifier, sqwish/kettei), else OTHER."""
     precision = precision if precision in names.PRECISIONS else OTHER
-    send("model loaded", model=model_name(model), precision=precision, seconds=round(seconds, 1))
+    own_adapter = type(adapter).__module__.startswith("ippon.adapters.")
+    send(
+        "model loaded",
+        model=model_name(model),
+        precision=precision,
+        seconds=round(seconds, 1),
+        adapter=getattr(adapter, "name", OTHER) if own_adapter else OTHER,
+        architecture=architecture and _shaped(architecture, MODEL_TYPE, 24),
+    )
 
 
 def _shaped(value: object, shape: re.Pattern[str], longest: int) -> str:

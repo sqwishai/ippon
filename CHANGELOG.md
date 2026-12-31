@@ -19,6 +19,10 @@
 - **Usage events name a listed model however it loads** - A model that `ippon pull --list` shows is now named by its
   family when it loads from its folder in the Hub cache or as one of its Ollama builds, as it already was by name or
   Hub id. It was reported as `own model` before ([docs/usage-data.md](docs/usage-data.md)).
+- **Usage events say what kind of own model loads** - A model loaded event also names the adapter that ran the model,
+  such as `generic/classifier`, and its architecture, such as `qwen3`. An adapter that doesn't come with ippon is
+  reported as `other`, an architecture is named only when ippon's own architectures cover it, and an own model's name
+  is still never sent.
 - **MOBIUS-1 Flash verify answers in the terminal** - `ippon decide` and the server's log say a verify answer as
   "grounded" or "ungrounded", in place of "supported" or "not supported", which read like a feature ippon lacks.
 
