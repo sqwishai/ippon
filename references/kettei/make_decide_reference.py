@@ -7,6 +7,7 @@ never inside ippon:
 Each request is checked by the SDK (`_request.check`) and every decision rendered (`_request.prompts` and
 `_prompt.render_decision`, the model's variant and tokenizer), as `Kettei.decide` renders them; the reference keeps each
 decision's prompt tokens and label tokens, and the input tokens the SDK's MLX runtime reports (the shared start once).
+A blank context is rendered as `NO_CONTEXT` below, which 0.5.0 words differently.
 Tokens only: the probabilities on this path are the System One references' (kettei-core.json.gz, kettei-dot.json.gz).
 """
 
@@ -17,6 +18,9 @@ import gzip
 import json
 import sys
 from pathlib import Path
+
+# what Kettei reads for a blank context
+NO_CONTEXT = "No additional context is provided. Answer accurately where possible."
 
 
 def main() -> None:
@@ -30,6 +34,8 @@ def main() -> None:
     from sqwishai.kettei._prompt import render_decision
     from sqwishai.kettei._tokenizer import load_tokenizer
 
+    assert hasattr(_request, "NO_CONTEXT")  # the name `_request.prompts` reads
+    _request.NO_CONTEXT = NO_CONTEXT
     root = args.model.expanduser()
     size, _ = _model._resolve(str(root), None)
     tokenizer = load_tokenizer(root, local_files_only=True)  # as Kettei.__init__ loads it
