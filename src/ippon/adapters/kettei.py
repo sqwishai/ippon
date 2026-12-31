@@ -1,6 +1,6 @@
 """Sqwish's Kettei Core and Dot (Kettei Community Model License 1.0), as the sqwishai SDK runs them on a Mac
-(`sqwishai.kettei`, 0.5.0): its prompts, checked token for token against it, its option labels past 26
-(kettei_labels.json) and System One's confidences.
+(`sqwishai.kettei`, 0.5.0): its prompts, checked token for token against it with the words below for a blank context
+(`NO_CONTEXT`), its option labels past 26 (kettei_labels.json) and System One's confidences.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from ..schema import Question, QuestionType, Request, as_text, systemone_answer
 from ..tokenizer import Tokenizer
 
 SIZES = {64256: "dot", 250624: "core"}  # a checkpoint's vocab_size -> its size, as the SDK tells them apart
-NO_CONTEXT = "(no context)"
+NO_CONTEXT = "No additional context is provided. Answer accurately where possible."
 USER = "<|ifm|im_start|>user\n"
 ANSWER = "<|ifm|im_end|><|ifm|im_start|>assistant\n<ifm|think>\n</ifm|think>Answer:"
 RESERVED = "abstain"  # the API keeps this outcome for its abstain policy, so the SDK refuses an option of that name

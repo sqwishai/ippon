@@ -8,6 +8,11 @@
   knows. vllm-sr's MOBIUS-1 Flash (`mobius-1-flash`) reads everything d3-flash reads, and PDFs too. Kev 4B
   (`kev-4b`) and elephant-1 (`elephant`) stay. Each removed model still loads by its Hub id, such as
   `vllm-sr/d3-flash`, as any model that ippon does not list, without a verified record.
+- **Kettei answers without a context can differ** - When a request's state or context is missing or blank, Kettei Core
+  and Kettei Dot now read `No additional context is provided. Answer accurately where possible.` in its place. Their
+  answers to such a request can differ from 0.5.3's, and it counts 8 more input tokens on Kettei Core and 7 more on
+  Kettei Dot. This includes requests from the Sqwish Labs SDK on a Mac, which runs Kettei on ippon. A request with a
+  context reads the same prompt as before.
 
 ### Changes
 
