@@ -38,6 +38,8 @@ OWN_MODEL = "own model"
 UNKNOWN_NAME = "unknown name"
 SERVED_EVERY_S = 24 * 3600  # a server's traffic is sent once a day, and when it stops
 OTHER = "other"
+# a model's folder in the Hub cache, which names the Hub id it holds: .../models--Sqwish--Kettei-Dot/snapshots/REVISION
+HUB_FOLDER = re.compile(r"models--([^/]+?)--([^/]+)/snapshots/")
 # what a command and an exception's class are named like (serve, new-adapter; KeyboardInterrupt): any other value a
 # caller of `command` hands in, such as a path, is sent as OTHER, so nothing it holds leaves the Mac
 COMMAND = re.compile(r"[a-z]+(?:-[a-z]+)*")
@@ -127,8 +129,8 @@ def machine() -> dict[str, Any]:
 
 
 def model_name(model: str | Path | None) -> str | None:
-    """A catalogued model's family (kettei-core, its precision sent apart); any other model is OWN_MODEL,
-    and a name ippon doesn't know UNKNOWN_NAME."""
+    """A catalogued model's family (kettei-core, its precision sent apart), loaded by any of its builds or from its
+    folder in the Hub cache; any other model is OWN_MODEL, and a name ippon doesn't know UNKNOWN_NAME."""
     if model is None:
         return None
     if names.is_name(model):  # a short name, as the Python API takes it: kettei-core
@@ -136,8 +138,10 @@ def model_name(model: str | Path | None) -> str | None:
             model = names.resolve(model)
         except DecisionError:  # a name ippon doesn't know, such as a typo
             return UNKNOWN_NAME
-    found = names.of_load(str(model))
-    return found.family if found is not None else OWN_MODEL
+    hub_folder = HUB_FOLDER.search(str(model))
+    found = names.catalogued(f"{hub_folder[1]}/{hub_folder[2]}" if hub_folder else str(model))
+    # the family of the model's named builds, which an Ollama build of it shares without a name of its own
+    return next((n.family for n in names.named() if found and n.entry is found[0]), OWN_MODEL)
 
 
 def harness_in(name: str | None) -> str | None:

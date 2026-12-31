@@ -15,7 +15,9 @@ def test_events_send_ippons_own_names_and_nothing_a_caller_hands_in(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A path, a number or an object given as a command, a precision or an exception's class is sent as `other`, so
-    no file path or other text of the caller's leaves the Mac. ippon's own names go out unchanged."""
+    no file path or other text of the caller's leaves the Mac. ippon's own names go out unchanged, and a listed model
+    is sent as its family however it is loaded: by its Hub id at any revision, by an Ollama build that has no name of
+    its own, or from its folder in the Hub cache. Another publisher's copy of it is an own model."""
     sent: list[dict[str, Any]] = []
     monkeypatch.delenv("PYTEST_CURRENT_TEST")
     monkeypatch.setenv("IPPON_CONFIG", str(tmp_path))
@@ -37,3 +39,6 @@ def test_events_send_ippons_own_names_and_nothing_a_caller_hands_in(
     assert "/tmp/secret" not in json.dumps(sent)
     assert "/opt/models" not in json.dumps(sent)
     assert [event["model"] for event in sent] == ["own model", None, None, "own model", "kettei-core", "kettei-core"]
+    snapshot = "/Volumes/models/hub/models--Sqwish--Kettei-Dot/snapshots/" + "0" * 40
+    loads = ["sqwish/kettei-dot@main", "ollama://d1-omni:2b", snapshot, "mlx-community/Kettei-Dot-8bit"]
+    assert [usage.model_name(load) for load in loads] == ["kettei-dot", "d1-omni-2b", "kettei-dot", "own model"]
