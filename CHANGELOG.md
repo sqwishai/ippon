@@ -31,6 +31,8 @@
   does. A locate question gives every exact part of a text state that its instructions name, each with its
   characters and a score. ippon now pins the newest revision of the model, and the download includes its Locate
   adapter and span head, about 530 MB more.
+- **Invariance of typed answers** - `ippon verify --invariance` now checks typed answers, such as Locate spans and
+  d1's typed questions, as `verify` checks them against a reference. Before, it stopped with "nothing to compare".
 - **MOBIUS-1 Flash verify answers in the terminal** - `ippon decide` and the server's log say a verify answer as
   "grounded" or "ungrounded", in place of "supported" or "not supported", which read like a feature ippon lacks.
 

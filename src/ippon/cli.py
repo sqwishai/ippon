@@ -1006,7 +1006,7 @@ def _prompt(args: argparse.Namespace) -> int:
 
 
 def _verify(args: argparse.Namespace) -> int:
-    from .verify import BOUND, load_reference, verify_against, verify_model
+    from .verify import BOUND, TYPED_PROBABILITIES, load_reference, verify_against, verify_model
 
     if args.against:
         if args.reference:
@@ -1019,9 +1019,11 @@ def _verify(args: argparse.Namespace) -> int:
     elif args.invariance:
         from . import invariance
 
+        keys = TYPED_PROBABILITIES
         if args.reference:
             reference = load_reference(args.reference)
             cases, tolerance = reference["requests"], float(reference.get("bound", BOUND))
+            keys |= frozenset(reference.get("typed_probabilities", ()))
         elif args.requests:
             cases, tolerance = _request(args.requests), BOUND
         else:
@@ -1029,7 +1031,7 @@ def _verify(args: argparse.Namespace) -> int:
                 "--invariance answers a reference's requests (--reference) or a request set (--requests)"
             )
         with load(args, pin_memory=False, prefix_disk=0) as decider:
-            report = invariance.run(decider, cases, tolerance, args.model)
+            report = invariance.run(decider, cases, tolerance, args.model, keys)
     else:
         shipped = args.reference or names.reference(args.model)
         if shipped is None:

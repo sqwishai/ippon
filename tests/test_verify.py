@@ -11,7 +11,16 @@ from typing import Any
 import pytest
 
 from ippon.errors import InvalidRequest
-from ippon.verify import Report, RequestReport, compare, load_reference, verify_model
+from ippon.schema import Answer, Result, parse_request
+from ippon.verify import (
+    TYPED_PROBABILITIES,
+    Report,
+    RequestReport,
+    compare,
+    compare_result,
+    load_reference,
+    verify_model,
+)
 from test_generic_adapters import ids, qwen3_classifier
 
 
@@ -85,6 +94,36 @@ def test_compare_finds_the_largest_difference_a_changed_top_answer_and_threshold
     crossed = compare([[0.701, 0.299]], [[0.699, 0.301]], thresholds=(0.5, 0.7, 0.9))
     assert crossed.top_agrees
     assert dict(crossed.threshold_crossings) == {0.5: 0, 0.7: 1, 0.9: 0}
+
+
+def test_a_typed_answer_is_held_to_its_probabilities_and_the_same_pick() -> None:
+    """As verify and --invariance compare a request with a plain and a Locate question: a span's score moves within
+    the bound, a changed span is a changed answer, and a request of typed questions alone still compares."""
+    body: dict[str, Any] = {
+        "state": "Edit src/app.py and tests/test_app.py now.",
+        "questions": {
+            "edit": {"type": "noul", "instructions": "Does it ask for an edit?"},
+            "paths": {"type": "locate", "instructions": "file paths"},
+        },
+    }
+    request = parse_request(body)
+    edit, paths = request.questions
+
+    def result(score: float, end: int) -> Result:
+        span = {"start": 5, "end": end, "text": body["state"][5:end], "score": score}
+        located = Answer(paths, (), typed={"type": "locate", "spans": [span]})
+        return Result(answers={"edit": Answer(edit, (0.8, 0.2)), "paths": located}, response={})
+
+    want = result(0.90, 15)
+    probabilities = {"edit": (0.79, 0.21)}
+    typed = {"paths": want["paths"].typed}
+    keys = TYPED_PROBABILITIES | {"score"}
+    close = compare_result(request, result(0.92, 15), probabilities, typed, tie=0.03, keys=keys)
+    assert close.max_abs_difference == pytest.approx(0.02)
+    assert close.top_agrees
+    assert not compare_result(request, result(0.90, 14), probabilities, typed, tie=0.03, keys=keys).top_agrees
+    alone = parse_request({**body, "questions": {"paths": body["questions"]["paths"]}})
+    assert compare_result(alone, result(0.92, 15), {}, typed, tie=0.03, keys=keys).top_agrees
 
 
 def test_compare_refuses_answers_it_cannot_compare() -> None:

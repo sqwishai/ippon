@@ -237,17 +237,20 @@ a reference's set the plain way (alone, default chunks, nothing kept). It then a
 and 2,048, with every prompt read whole, resumed from a kept prefix, and resumed from the prefix of a shorter version
 of its state. It also answers each request with its questions reversed (formats that read each question from its own
 prompt) and together with other requests. It reports the largest probability difference from the plain answers (M5
-Pro, precision auto).
+Pro, precision auto). A typed answer, such as Locate's spans, must keep the same pick, and its scores count as
+probabilities.
 
 | Model | chunks | whole | kept | grown | order | together | Bound |
 |---|---|---|---|---|---|---|---|
 | Liquid d1-3B | 0.0007 | 0.0019 | 0.0004 | 0.0016 | 0.0011 | 0.0014 | 0.0389 |
 | Liquid d1-omni-600M | 0.0000 | 0.0045 | | | 0.0000 | 0.0018 | 0.0474 |
 | Bespoke Nimble-9B (its 7 requests) | 0.0010 | 0.0023 | 0.0004 | | | 0.0004 | 0.1459 |
+| Perplexity pplx-decider flash v1.3, Locate (its 9 answered requests) | 0.0000 | 0.0000 | | | | 0.0014 | 0.0225 |
 
 No top answer changed. The differences are rounding, because another chunking or batch adds in another order, and the
 M5's fused recurrence rounds about as TF32 does. d1-omni-600M read every prompt whole by design, so chunks changed
-nothing for it and it kept no prefixes.
+nothing for it and it kept no prefixes. pplx-decider's state reads its questions, so it keeps no prefix either, and
+its Locate questions share one prompt, where their order is part of it.
 
 By default (`delta_inputs=kernel`), one kernel prepares Gated DeltaNet's inputs, which are the normalized q, k and v,
 and the gates. On the M5 Pro, d3-lite's recorded worst distance from creator FP32 with this path is 0.0017. The

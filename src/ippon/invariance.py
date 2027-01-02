@@ -27,8 +27,8 @@ from typing import Any
 from ._portable import record
 from .decider import Decider
 from .errors import DecisionError
-from .schema import Result, parse_request
-from .verify import BOUND, Comparison, compare
+from .schema import Request, Result, parse_request
+from .verify import BOUND, TYPED_PROBABILITIES, Comparison, compare_result
 
 CHUNKS = (512, 2048)
 
@@ -97,11 +97,6 @@ class Report:
         )
 
 
-def probabilities(result: Result) -> dict[str, list[float]]:
-    """Per question, its probabilities in its options' order."""
-    return {q: list(a.probabilities) for q, a in result.answers.items()}
-
-
 def prompts_by_question(decider: Decider, body: Mapping[str, Any]) -> dict[str, set[tuple[int, ...]]]:
     """The prompts each question is read from: equal for two orders of the questions unless the format renders a
     question by its place (several questions in one prompt): then their order is part of the prompt."""
@@ -121,27 +116,40 @@ def shortened(body: Mapping[str, Any]) -> dict[str, Any] | None:
     return {**copy.deepcopy(dict(body)), "state": state[: max(cut, 1)]}
 
 
-def run(decider: Decider, requests: Sequence[Mapping[str, Any]], tolerance: float = BOUND, model: str = "") -> Report:
-    """Every invariance check over `requests` ([{"name", "request"}, ...], as reference files hold them)."""
+def run(
+    decider: Decider,
+    requests: Sequence[Mapping[str, Any]],
+    tolerance: float = BOUND,
+    model: str = "",
+    keys: frozenset[str] = TYPED_PROBABILITIES,
+) -> Report:
+    """Every invariance check over `requests` ([{"name", "request"}, ...], as reference files hold them). A typed
+    answer is held to the plain one as `verify` holds it to a reference: its probabilities (those under `keys`) within
+    the tolerance, the rest of it the same."""
     checks = {n: Check(n) for n in ("chunks", "whole", "kept", "grown", "order", "together")}
 
-    def answer(*bodies: Mapping[str, Any], keep: bool = False) -> list[dict[str, list[float]]]:
+    def answer(*bodies: Mapping[str, Any], keep: bool = False) -> list[Result]:
         if decider.prefixes is not None and not keep:
             decider.prefixes.clear()
         rendered = [decider.render(parse_request(b)) for b in bodies]
         with decider.uncached():  # every check reads its request: a kept answer would agree with itself
-            return [probabilities(r) for r in decider.answer_rendered(rendered)]
+            return list(decider.answer_rendered(rendered))
 
-    def against(check: str, name: str, base: dict[str, list[float]], got: dict[str, list[float]]) -> None:
-        ids = list(base)
-        checks[check].add(name, compare([got[q] for q in ids], [base[q] for q in ids], tie=tolerance))
+    def against(check: str, name: str, base: Result, got: Result) -> None:
+        probabilities = {q: a.probabilities for q, a in base.answers.items()}
+        typed = {q: a.typed for q, a in base.answers.items()}
+        checks[check].add(name, compare_result(parsed[name], got, probabilities, typed, tie=tolerance, keys=keys))
 
-    bases, skipped = {}, []
+    bases: dict[str, Result] = {}
+    parsed: dict[str, Request] = {}
+    skipped = []
     for case in requests:
         try:
             bases[case["name"]] = answer(case["request"])[0]
         except DecisionError:
             skipped.append(case["name"])
+        else:
+            parsed[case["name"]] = parse_request(case["request"])
     taken = [case for case in requests if case["name"] in bases]
     plain, strategy = decider.chunk, decider.strategy
     for i, case in enumerate(taken):

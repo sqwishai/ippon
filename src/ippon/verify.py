@@ -34,7 +34,7 @@ from .decider import Decider
 from .errors import DecisionError, InvalidRequest, UnsupportedModel
 from .processes import run_json
 from .questions import with_media
-from .schema import Question, Request, parse_request
+from .schema import Question, Request, Result, parse_request
 
 
 @dataclass(frozen=True)
@@ -122,6 +122,35 @@ def grid_step(question: Question) -> float | None:
 
 def _real(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def compare_result(
+    request: Request,
+    result: Result,
+    probabilities: Mapping[str, Sequence[float]],
+    typed: Mapping[str, Any],
+    tie: float,
+    thresholds: Sequence[float] = (),
+    grid_steps: int = 1,
+    keys: frozenset[str] = TYPED_PROBABILITIES,
+) -> Comparison:
+    """A request's answers against expected ones: its plain questions' probabilities by `compare`, its typed
+    questions' answers by `typed_difference` (a value read off a grid may be `grid_steps` of its steps away)."""
+    plain = [question for question in request.questions if not question.typed]
+    got = [list(result[question.id].probabilities) for question in plain]
+    want = [list(probabilities[question.id]) for question in plain]
+    scored = compare(got, want, tie=tie, thresholds=thresholds) if plain else Comparison(0.0, True)
+    for question in (question for question in request.questions if question.typed):
+        step = grid_step(question)
+        step = None if step is None else step * max(1, grid_steps)
+        far, same, near = typed_difference(result[question.id].typed, typed[question.id], step, keys=keys)
+        scored = replace(
+            scored,
+            max_abs_difference=max(scored.max_abs_difference, far),
+            top_agrees=scored.top_agrees and same,
+            near_ties=scored.near_ties + near,
+        )
+    return scored
 
 
 # -- a model against its creator's reference file ---------------------------------------------------------------------
@@ -386,24 +415,16 @@ def verify_model(
                 tokens_match = text == case["prompts"]
                 if "probabilities" in case:
                     result = decider.answer(request)
-                    plain = [q for q in request.questions if not q.typed]
-                    got = [list(result[q.id].probabilities) for q in plain]
-                    want = [case["probabilities"][q.id] for q in plain]
-                    thresholds = ref.get("thresholds", ())
-                    scored = compare(got, want, tie=bound, thresholds=thresholds) if plain else Comparison(0.0, True)
-                    for q in (q for q in request.questions if q.typed):
-                        step = grid_step(q)
-                        step = None if step is None else step * max(1, int(ref.get("grid_steps", 1)))
-                        far, same, near = typed_difference(
-                            result[q.id].typed, case["answers"][q.id], step, keys=typed_keys
-                        )
-                        scored = replace(
-                            scored,
-                            max_abs_difference=max(scored.max_abs_difference, far),
-                            top_agrees=scored.top_agrees and same,
-                            near_ties=scored.near_ties + near,
-                        )
-                    comparison: Comparison | None = scored
+                    comparison: Comparison | None = compare_result(
+                        request,
+                        result,
+                        case["probabilities"],
+                        case.get("answers", {}),
+                        tie=bound,
+                        thresholds=ref.get("thresholds", ()),
+                        grid_steps=int(ref.get("grid_steps", 1)),
+                        keys=typed_keys,
+                    )
                     counted = result.response["usage"]["input_tokens"]
                 else:  # a tokens-only reference: the prompts and their count, without running the model
                     comparison, counted = None, decider.format.usage(rendering)["input_tokens"]
