@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.0 (2 January 2027)
+
 ### Before you upgrade
 
 - **d3-flash, Kev 9B and joey-1 leave the list** - `d3-flash`, `kev-9b` and `joey` are no longer names that ippon
