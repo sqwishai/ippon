@@ -97,6 +97,9 @@ def said(answer: Mapping[str, Any], threshold: float = 0.5) -> str:
     if kind == "track":
         seen = sum(m["visible"] >= 0.5 for m in answer["track"])
         return f"in view at {seen} of {len(answer['track'])} moments"
+    if kind == "locate":  # Perplexity's: every span found, as written, with its score
+        found = [f"{json.dumps(s['text'], ensure_ascii=False)} {percent(s['score'])}" for s in answer["spans"]]
+        return ", ".join(found) or "nothing found"
     if kind == "choice":
         top = answer["probabilities"].get(answer["choice"], answer["confidence"])  # its probability: the line adds up
         return f"{answer['choice']} {percent(top)}"

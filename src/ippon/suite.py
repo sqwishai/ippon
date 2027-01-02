@@ -69,8 +69,8 @@ def _model(n: names.Named, reference: str = "", suffix: str = "", settings: str 
 
 
 # the suite's models besides one per build: a build checked against another reference of its creator's (videos, typed
-# questions, a quantized build's own weights in fp32, at that reference's bound where its own records its distance, or
-# a mode of its creator's that an ippon.json chooses)
+# questions, Perplexity's Locate, a quantized build's own weights in fp32, at that reference's bound where its own
+# records its distance, or a mode of its creator's that an ippon.json chooses)
 THROUGHPUT = '{"decision_attention_layout": "state_sees_no_questions"}'
 EXTRAS: tuple[tuple[str, str, str, str | None], ...] = (
     ("d1-2b:bf16", "d1/d1-2B-video.json.gz", "video", None),
@@ -81,6 +81,7 @@ EXTRAS: tuple[tuple[str, str, str, str | None], ...] = (
     ("nemotron:bf16", "nemotron/decision-8b-throughput.json.gz", "throughput", THROUGHPUT),
     ("mobius-1-flash:bf16", "mobius/mobius-1-flash-media.json.gz", "media", None),
     ("mobius-1-flash:bf16", "mobius/mobius-1-flash-extensions.json.gz", "extensions", None),
+    ("pplx-flash:bf16", "perplexity/pplx-decider-flash-v1.3-locate.json.gz", "locate", None),
 )
 # every named build ippon downloads from the Hub (an Ollama build needs Ollama's own pull) with a reference
 # (verified.py), and the EXTRAS

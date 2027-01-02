@@ -63,6 +63,17 @@ needs it.
 - When the text comes from a PDF, an answer that gives a place also gives the `asset`, the `page` and the `box` of
   the text on the page.
 
+Perplexity's pplx-decider flash v1.3 answers locate questions, as its creator's code does. Other models refuse them.
+Its Locate files download with the model, and ippon loads them for the first locate question.
+
+| Question | Asks | Answer |
+|---|---|---|
+| `{"type": "locate", "instructions": "Person names"}` | every exact part of the text state that the instructions name, or the question's name when there are no instructions | `spans`, each with its `start` and `end` (characters, end not included), `text` and `score` |
+
+- A request with a locate question has a text state, no images and 128 questions at most.
+- The model reads all the locate questions of a request together, so one answer can change with the other locate
+  questions.
+
 Any question may add `"require_full_input": true`. Then ippon refuses the request when the state does not fit the
 model's window, and does not shorten the state.
 

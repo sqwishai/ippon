@@ -17,9 +17,19 @@ the request, as ippon does.
 - `overlength-default.tokens.json.gz` checks the 32,768-token default without inference. Two questions of 32,664
   tokens each are read as two sequences, and a 32,835-token question is refused. `overlength_requests.py` writes its
   requests.
+- `pplx-decider-flash-v1.3-locate.json.gz` holds the creator's FP32 answers to the Locate questions of its 11
+  requests (`locate.requests.json`), from `make_locate_reference.py`. Two of them are refused as the creator's code
+  refuses them. For each sequence it holds the ids, the rows that the span head reads and their characters in the
+  state. Its bound comes from a bf16 run, with the adapter and the span head kept in FP32 as the creator evaluates
+  them.
+- `locate-split.tokens.json.gz` checks without inference how Locate splits its questions under a 180-token limit
+  (`locate-split.requests.json`). It holds halves, quarters, a single question that does not fit, and a request of
+  129 questions.
 
-The text reference is from revision 3df8d577c17facbdc995536bfb65785f1582a1e6, the newest, which ippon pins. The other
-fixtures are from revision d06fb3f2d97e0a52325a0d463c450cf0338f44fe. Between the two revisions, only tokenizer.json
+ippon pins revision aaccb835b1a2c7ebd23be1a78b0104c89f0a8f3d, the newest, and the Locate fixtures are from it. The text
+reference is from revision 3df8d577c17facbdc995536bfb65785f1582a1e6. Between the two, only
+`locate-span/locate_config.json` and `release-manifest.json` changed, so every file that the decision questions read
+is the same. The other fixtures are from revision d06fb3f2d97e0a52325a0d463c450cf0338f44fe. Between the two revisions, only tokenizer.json
 changed. Its split now keeps combining marks with their letters. But the checkpoint's tokenizer_config.json names
 Qwen2Tokenizer, and in the creator's code (transformers 5.17) the split of that class replaces the split of
 tokenizer.json. So the creator's prompts are the same at both revisions, and `combining-marks` shows it.
@@ -41,6 +51,16 @@ python -I references/perplexity/make_media_reference.py --model "$MODEL" \
 python -I references/perplexity/make_reference.py --model "$MODEL" \
   --requests references/perplexity/overlength.requests.json --out references/perplexity/overlength.json.gz \
   --repo perplexity-ai/pplx-decider-flash-v1.3 --revision "$REV" --max-length 256 --fp32-only --bound 0.0169
+
+python -I references/perplexity/make_locate_reference.py --model "$MODEL" \
+  --requests references/perplexity/locate.requests.json \
+  --out references/perplexity/pplx-decider-flash-v1.3-locate.json.gz \
+  --repo perplexity-ai/pplx-decider-flash-v1.3 --revision "$REV"
+
+python -I references/perplexity/make_locate_reference.py --model "$MODEL" \
+  --requests references/perplexity/locate-split.requests.json \
+  --out references/perplexity/locate-split.tokens.json.gz \
+  --repo perplexity-ai/pplx-decider-flash-v1.3 --revision "$REV" --tokens-only --max-length 180
 
 python references/perplexity/overlength_requests.py > /tmp/pplx-default-limit.requests.json
 python -I references/perplexity/make_reference.py --model "$MODEL" \

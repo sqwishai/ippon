@@ -19,7 +19,8 @@ runs whole.
 
 A block model's prompt may carry an adapter (vllm-sr MOBIUS's extensions: a low-rank term on every projection,
 `Passes.adapted`) that runs on its tokens from `adapt_from` on: its questions only, behind the state everyone shares,
-or the whole prompt, a read of the state of its own. Prompts of one plan run with one adapter, from one place.
+or the whole prompt, a read of the state of its own. A non-causal model's runs on the whole prompt (Perplexity's
+Locate). Prompts of one plan run with one adapter, from one place.
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ class Prompt:
     readouts: tuple[Readout, ...]
     marks: tuple[int, ...] = ()  # positions to keep the prefix at, such as the end of the state
     groups: tuple[int, ...] = ()  # each token's group for a set model (-1: the state); none for others
-    adapter: str | None = None  # the backbone's adapter its tokens from `adapt_from` on run with (a block model's)
+    adapter: str | None = None  # the backbone's adapter its tokens from `adapt_from` on run with
     adapt_from: int = 0
 
     def __post_init__(self) -> None:

@@ -426,7 +426,10 @@ strategy follows from the prompts and the backbone.
   the weights once. A pass reads every weight, and for a short request that costs as much as its tokens.
 - With a non-causal backbone, ippon reads every prompt whole, together in right-padded batches of up to 16,384
   tokens. A set model's prompts (several questions packed after their state, `Prompt.groups`) carry the question of
-  each token. The model's full attention layers read by it.
+  each token. The model's full attention layers read by it. On Qwen3.5, a set prompt reads as Perplexity's isolated
+  questions. Each question's recurrent layers start again from the end of the state, and its positions continue
+  from the state's last position. Prompts that run with an adapter (Perplexity's Locate) are read apart from the
+  prompts without it.
 - `strategy="reference"` reads every prompt whole and alone. The other paths are tested against this path.
 
 ippon reads several requests at once as few plans as it can (`runtime.read_requests`, which `decide_many` and a

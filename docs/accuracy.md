@@ -109,6 +109,7 @@ requests.
 | H2O-Lightning-4B v2.0, images (18 image requests, 5 questions read again at up to 3,276,800 pixels) | 0.0049 | 0.0303 | 0.0379 |
 | Torchcast Decision 4B, images (21 image requests) | 0.0080 | 0.0312 | 0.0204 |
 | Perplexity pplx-decider flash v1.3, images (the 17 image requests of media-qwen.json) | 0.0030 | 0.0226 | 0.0330 |
+| Perplexity pplx-decider flash v1.3, Locate (11 requests, 2 of them refused as its creator's code refuses them) | 0.0107 | 0.0607 (past bound on terminal-log and whitespace-edges) | 0.0225 |
 
 The fp16 values of the text rows are from ippon 0.4.0 on MLX 0.33.0, the MLX that ippon pins. So are Kettei's bf16
 values and the typed-question rows. The other values are from MLX 0.32.4, and every reference in the table still

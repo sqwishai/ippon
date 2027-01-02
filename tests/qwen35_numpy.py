@@ -51,6 +51,7 @@ def forward(
     recurrence: tuple[list[tuple[int, int]], int] | None = None,
     entering: int | None = None,
     adapter: tuple[Mapping[str, np.ndarray], int] | None = None,
+    isolated: Sequence[int] | None = None,
 ) -> np.ndarray:
     """Final-normed hidden states [n, hidden] of one sequence (with `entering`, the residual stream entering that
     layer instead): of `ids`, or of rows `embeds` [n, hidden] (an image's
@@ -60,11 +61,23 @@ def forward(
     glide/recurrent.py runs it: each block of layers a..b, G, takes its input x_0 through P damped Euler steps
     x_k = (1 - 1/P) x_(k-1) + (1/P) G(x_(k-1)). `block` may give several boundaries (blocks one after another). With
     `adapter` (deltas, first), the rows from `first` on multiply each weight named in `deltas` with that delta added
-    (an adapter merged: alpha / rank * B @ A)."""
+    (an adapter merged: alpha / rank * B @ A). With `isolated` (the context's rows, then each question's),
+    Perplexity's isolated questions as pplx_decider's model.py states them: on full attention the context sees every
+    row and a question the context and itself, each question's Gated DeltaNet is the context and that question run
+    from zero, and a question's positions go on from the context's last."""
     n = len(ids) if embeds is None else len(embeds)
     eps = c["rms_norm_eps"]
     x = (w["embed_tokens.weight"][ids] if embeds is None else embeds).astype(F)
     pos = np.arange(n) if positions is None else positions
+    runs = [np.arange(n)]  # the rows each Gated DeltaNet pass runs over, of which it gives the last ones' outputs
+    if isolated is not None:
+        head, sizes = isolated[0], list(isolated[1:])
+        segment = np.repeat(np.arange(len(isolated)), list(isolated))
+        within = np.concatenate([np.arange(head), *(head + np.arange(size) for size in sizes)])
+        pos = within if positions is None else positions
+        runs = [np.arange(head)] + [
+            np.concatenate([np.arange(head), np.flatnonzero(segment == k)]) for k in range(1, len(isolated))
+        ]
     section = tuple(c["rope_parameters"].get("mrope_section", (11, 11, 10)))
 
     def mm(h: np.ndarray, name: str) -> np.ndarray:
@@ -99,6 +112,9 @@ def forward(
                     part = np.searchsorted([block] if isinstance(block, int) else list(block), np.arange(n), "right")
                     seen |= part[:, None] == part[None, :]
                 scores = np.where(seen, scores, -np.inf)
+            if isolated is not None:
+                seen = (segment[:, None] == 0) | (segment[None, :] == 0) | (segment[:, None] == segment[None, :])
+                scores = np.where(seen, scores, -np.inf)
             probs = np.exp(scores - scores.max(-1, keepdims=True))
             probs /= probs.sum(-1, keepdims=True)
             o = (probs @ v).transpose(1, 0, 2).reshape(n, nh * hd) * (1 / (1 + np.exp(-gate)))
@@ -117,27 +133,31 @@ def forward(
             b = mm(h, g_ + "in_proj_b.weight")
             a = mm(h, g_ + "in_proj_a.weight")
             conv_w = w[g_ + "conv1d.weight"][:, 0, :]  # [channels, kernel]
-            padded = np.concatenate([np.zeros((kern - 1, qkv.shape[1])), qkv], 0)
-            conv = sum((padded[j : j + n] * conv_w[:, j] for j in range(kern)), np.zeros_like(qkv))
-            conv = silu(conv)
             kd = hk * dk
-            q = conv[:, :kd].reshape(n, hk, dk)
-            k = conv[:, kd : 2 * kd].reshape(n, hk, dk)
-            v = conv[:, 2 * kd :].reshape(n, hv, dv)
-            q = q / np.sqrt((q * q).sum(-1, keepdims=True) + 1e-6) * dk**-0.5
-            k = k / np.sqrt((k * k).sum(-1, keepdims=True) + 1e-6)
             rep = hv // hk
-            q, k = np.repeat(q, rep, 1), np.repeat(k, rep, 1)
-            beta = 1 / (1 + np.exp(-b))
-            g = -np.exp(w[g_ + "A_log"]) * np.log1p(np.exp(a + w[g_ + "dt_bias"]))
-            state = np.zeros((hv, dk, dv))
             out = np.zeros((n, hv, dv))
-            for t in range(n):
-                state = state * np.exp(g[t])[:, None, None]
-                kv_mem = (state * k[t][:, :, None]).sum(1)
-                delta = (v[t] - kv_mem) * beta[t][:, None]
-                state = state + k[t][:, :, None] * delta[:, None, :]
-                out[t] = (state * q[t][:, :, None]).sum(1)
+            for run in runs:
+                count = len(run)
+                padded = np.concatenate([np.zeros((kern - 1, qkv.shape[1])), qkv[run]], 0)
+                conv = silu(sum((padded[j : j + count] * conv_w[:, j] for j in range(kern)), np.zeros_like(qkv[run])))
+                q = conv[:, :kd].reshape(count, hk, dk)
+                k = conv[:, kd : 2 * kd].reshape(count, hk, dk)
+                v = conv[:, 2 * kd :].reshape(count, hv, dv)
+                q = q / np.sqrt((q * q).sum(-1, keepdims=True) + 1e-6) * dk**-0.5
+                k = k / np.sqrt((k * k).sum(-1, keepdims=True) + 1e-6)
+                q, k = np.repeat(q, rep, 1), np.repeat(k, rep, 1)
+                beta = 1 / (1 + np.exp(-b[run]))
+                g = -np.exp(w[g_ + "A_log"]) * np.log1p(np.exp(a[run] + w[g_ + "dt_bias"]))
+                state = np.zeros((hv, dk, dv))
+                ran = np.zeros((count, hv, dv))
+                for t in range(count):
+                    state = state * np.exp(g[t])[:, None, None]
+                    kv_mem = (state * k[t][:, :, None]).sum(1)
+                    delta = (v[t] - kv_mem) * beta[t][:, None]
+                    state = state + k[t][:, :, None] * delta[:, None, :]
+                    ran[t] = (state * q[t][:, :, None]).sum(1)
+                mine = run if run is runs[0] else run[isolated[0] if isolated else 0 :]
+                out[mine] = ran[count - len(mine) :]
             y = rms(out, eps) * w[g_ + "norm.weight"] * silu(z)
             mixed = mm(y.reshape(n, hv * dv), g_ + "out_proj.weight")
         x = x + mixed

@@ -387,7 +387,7 @@ its inputs and download size, including the base model for Kev.
 
 | Model | Pull | Inputs | Creator | Parameters | Download | Licence |
 |---|---|---|---|---:|---:|---|
-| [pplx-decider flash v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) | `pplx-flash` | text, images | Perplexity | 4B | 9.1 GB | Apache-2.0 |
+| [pplx-decider flash v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) | `pplx-flash` | text, images | Perplexity | 4B | 9.6 GB | Apache-2.0 |
 | [elephant-1](https://huggingface.co/baselabs/elephant-1) | `elephant` | text, images | Base Labs | 9B | 18.8 GB | MIT |
 | [Torchcast Decision 4B](https://huggingface.co/torchcast-ai/torchcast-decision-4b) | `torchcast` | text, images | Torchcast AI | 4B | 10.4 GB | Apache-2.0 |
 | [H2O-Lightning-4B](https://huggingface.co/h2oai/h2o-lightning-4b) | `h2o` | text, images | H2O.ai | 4B | 9.3 GB | Apache-2.0 |

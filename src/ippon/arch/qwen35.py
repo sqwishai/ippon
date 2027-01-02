@@ -22,6 +22,11 @@ three times, once per axis (`_mrope`).
 
 Matrices that read the same input are merged at load: q (with its gate), k and v; the Gated DeltaNet's four
 input projections; the MLP's gate and up.
+
+A set prompt (`plan.Prompt.groups`: the state, then each question's tokens) reads as Perplexity's isolated questions
+(pplx_decider's `question_layout` and `IsolatedQuestions`): on the full-attention layers the state reads every token
+and a question the state and itself; each question's Gated DeltaNet runs from the state's end, and its positions go
+on from the state's last. That is a branch pass whose head, the state, sees its tails (`Rows.branch`).
 """
 
 from __future__ import annotations
@@ -314,8 +319,29 @@ class Qwen35(Hybrid):
         layer's MLP output is added to the residual together with the next norm (`ops.add_norm`)."""
         at = self._places(ids, cache, r)
         plain = at.axes is None and at.start == r.start and at.positions is r.positions  # the pass's own positions
-        x = embed(self.embed, ids, self.media)
+        x = self.adapted_rows(ids, embed(self.embed, ids, self.media))
         return self._decoder(x, cache, r, keep, self.final_norm, self.config.eps, at=None if plain else at)
+
+    def batch(
+        self,
+        prompts: Sequence[Sequence[int]],
+        rows: Sequence[Sequence[int]],
+        groups: Sequence[Sequence[int]] | None = None,
+    ) -> list[mx.array]:
+        """Whole prompts in one padded pass (`Passes.batch`), but each set prompt of two questions or more in a pass
+        of its own: its state the head of a branch pass that sees its tails, each question a tail (the module
+        docstring). A set prompt of one question reads as a plain prompt does."""
+        if groups is None or all(len({g for g in gs if g >= 0}) < 2 for gs in groups):
+            return super().batch(prompts, rows, groups)
+        out = []
+        for p, rs, gs in zip(prompts, rows, groups, strict=True):
+            sizes = [len(list(run)) for _, run in itertools.groupby(gs)]
+            head = sizes.pop(0) if gs[0] < 0 else 0
+            if list(gs) != [-1] * head + [g for g, size in enumerate(sizes) for _ in range(size)]:
+                raise ValueError("a set prompt is its state, then each question's tokens in turn")
+            r = Rows.branch(sizes, 0, head, both_ways=True, head_sees_tails=True)
+            out.append(self._forward(mx.array([list(p)]), None, r, Read.of([list(rs)]))[0])
+        return out
 
     def _mixer(
         self,

@@ -120,7 +120,9 @@ class ToyBackbone:
             self.prefill(head, cache, (), marks)
         return [self.prefill(tail, cache.fork(), r) for tail, r in zip(tails, rows, strict=True)]
 
-    def add_adapter(self, name: str, factors: Sequence[Mapping[str, Any]]) -> None:
+    def add_adapter(
+        self, name: str, factors: Sequence[Mapping[str, Any]], rows: Mapping[int, mx.array] | None = None
+    ) -> None:
         raise NotImplementedError("a toy backbone has no layers to adapt")
 
     def adapters(self) -> frozenset[str]:

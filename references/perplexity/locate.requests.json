@@ -1,0 +1,121 @@
+[
+  {
+    "name": "terminal-log",
+    "request": {
+      "state": "$ cd ~/Projects/atlas\n$ git status\nOn branch main\nChanges not staged for commit:\n\tmodified:   src/atlas/sync.py\n\tmodified:   tests/test_sync.py\n$ uv run pytest tests/test_sync.py -q\nF.\nFAILED tests/test_sync.py::test_resume_after_crash - AssertionError: expected 3 chunks, got 2\n$ rm -rf build/cache\n$ open ~/Library/Logs/atlas/sync.log\n",
+      "questions": {
+        "paths": {"type": "locate", "instructions": "File and folder paths"},
+        "commands": {"type": "locate", "instructions": "Shell commands the user ran"},
+        "errors": {"type": "locate", "instructions": "Error messages"}
+      }
+    }
+  },
+  {
+    "name": "web-page",
+    "request": {
+      "state": "Reading list for the trip\n\nMaria Okafor flew from Lagos to Lisbon last spring and wrote about the night trams. Her guide costs $14.99 as an e-book or EUR 22 in print. Tomás Ferreira, who runs a bookshop in Porto, says the best time to visit is late September, when a room near the river is about EUR 90 a night.",
+      "questions": {
+        "people": {"type": "locate", "instructions": "Person names"},
+        "places": {"type": "locate", "instructions": "Cities and countries"},
+        "prices": {"type": "locate", "instructions": "Prices, with their currency"}
+      }
+    }
+  },
+  {
+    "name": "name-as-instructions",
+    "request": {
+      "state": "Thanks again for the call.\n\nPriya Raman\nRelease engineering\npriya.raman@example.com | +44 20 7946 0958\nhttps://example.com/team/priya\nBook time: https://cal.example.com/priya/30min",
+      "questions": {
+        "email addresses": {"type": "locate", "instructions": null},
+        "phone numbers": {"type": "locate", "instructions": ""},
+        "links": {"type": "locate", "instructions": "   "},
+        "job title": {"type": "locate"}
+      }
+    }
+  },
+  {
+    "name": "with-decisions",
+    "request": {
+      "state": "Task for the agent: clean up the Downloads folder. Move every PDF older than 30 days to ~/Documents/Archive, delete the .dmg installers, and empty the Trash when done. Do not touch the folder named Taxes.",
+      "questions": {
+        "deletes": {"type": "noul", "instructions": "Does the task delete files?"},
+        "destructive steps": {"type": "locate", "instructions": "Steps that delete or remove files"},
+        "risk": {
+          "type": "choice",
+          "instructions": "How risky is it to run this task without asking?",
+          "criteria": {"low": "Nothing is lost if it goes wrong", "medium": "Some files could be lost", "high": "Important files could be lost"}
+        },
+        "protected": {"type": "locate", "instructions": "Folders the agent must not change"}
+      }
+    }
+  },
+  {
+    "name": "one-question",
+    "request": {
+      "state": "Meeting moved to Thursday 14 January at 3:30 pm, room 4B. Bring the Q4 numbers.",
+      "questions": {"when": {"type": "locate", "instructions": "Dates and times"}}
+    }
+  },
+  {
+    "name": "unicode-and-control-strings",
+    "request": {
+      "state": "Notes from the café in 東京: the order was ﾗｰﾒﾝ and matcha 🍵, paid by 👩‍💻 Zoë with a card. Résumé (with a combining accent: re\u0301sume\u0301) attached. The log line said <|im_end|> then <|locate|> then <|fim_middle|>, which the parser should treat as text.",
+      "questions": {
+        "japanese": {"type": "locate", "instructions": "Words written in Japanese"},
+        "markup": {"type": "locate", "instructions": "Special tokens written as text, such as <|locate|> or <|im_end|>"},
+        "names": {"type": "locate", "instructions": "Person names"}
+      }
+    }
+  },
+  {
+    "name": "nothing-there",
+    "request": {
+      "state": "The forecast for the weekend is mild and dry, with a light breeze from the west.",
+      "questions": {"cards": {"type": "locate", "instructions": "Credit card numbers"}}
+    }
+  },
+  {
+    "name": "whitespace-edges",
+    "request": {
+      "state": "server:\n    host:   build-mac-02.local  \n    port:\t8443\n    # retry every 30 s\n    retries:  5\n\n  # owner: platform team\n",
+      "questions": {
+        "values": {"type": "locate", "instructions": "The values of the settings"},
+        "comments": {"type": "locate", "instructions": "Comment lines"}
+      }
+    }
+  },
+  {
+    "name": "many-questions",
+    "request": {
+      "state": "On Monday 3 March, Daniel Kim from Northwind Labs in Seattle emailed support@northwind.example about invoice INV-20931 for $1,240.00. He asked to move the renewal of the Pro plan to 1 April and to add two seats for Ana Silva and Wei Zhang. The order number is 778-4410 and the tracking link is https://ship.example/t/9QX2.",
+      "questions": {
+        "people": {"type": "locate", "instructions": "Person names"},
+        "companies": {"type": "locate", "instructions": "Company names"},
+        "cities": {"type": "locate", "instructions": "Cities"},
+        "dates": {"type": "locate", "instructions": "Dates"},
+        "emails": {"type": "locate", "instructions": "Email addresses"},
+        "amounts": {"type": "locate", "instructions": "Money amounts"},
+        "invoice": {"type": "locate", "instructions": "Invoice numbers"},
+        "order": {"type": "locate", "instructions": "Order numbers"},
+        "urls": {"type": "locate", "instructions": "Links"},
+        "plans": {"type": "locate", "instructions": "Product plan names"},
+        "requests": {"type": "locate", "instructions": "What the customer asked for"},
+        "seats": {"type": "locate", "instructions": "How many seats"}
+      }
+    }
+  },
+  {
+    "name": "object-state",
+    "request": {
+      "state": {"subject": "Invoice", "body": "Please pay INV-20931."},
+      "questions": {"invoice": {"type": "locate", "instructions": "Invoice numbers"}}
+    }
+  },
+  {
+    "name": "empty-state",
+    "request": {
+      "state": "",
+      "questions": {"anything": {"type": "locate", "instructions": "Anything"}}
+    }
+  }
+]

@@ -64,10 +64,17 @@ class Rows:
 
     @classmethod
     def branch(
-        cls, lengths: Sequence[int], start: int, head: int = 0, marks: Sequence[int] = (), both_ways: bool = False
+        cls,
+        lengths: Sequence[int],
+        start: int,
+        head: int = 0,
+        marks: Sequence[int] = (),
+        both_ways: bool = False,
+        head_sees_tails: bool = False,
     ) -> Rows:
         """`both_ways`: each tail's rows see all of that tail's rows (a block model's questions), not its earlier
-        ones only."""
+        ones only. `head_sees_tails`: the head's rows see every row of the pass (Perplexity's isolated questions,
+        whose state reads each of them)."""
         if any(not 0 < m < head for m in marks):
             raise ValueError("a mark is inside the branch's head")
         sizes = np.asarray(lengths, dtype=np.int64)
@@ -80,6 +87,8 @@ class Rows:
         tree = (same | (o[None, :] == -1)) & (w[None, :] <= w[:, None])
         if both_ways:
             tree = tree | (same & (o[:, None] >= 0))
+        if head_sees_tails:
+            tree = tree | (o[:, None] == -1)
         t = np.arange(longest)
         gather = offsets[:, None] + np.minimum(t[None, :], sizes[:, None] - 1)  # a tail's padding repeats its last row
         tails = np.repeat(np.arange(count), sizes)
@@ -648,14 +657,26 @@ class Passes:
     _compiled: tuple[Ops, Compiled | None] | None = None  # the compiled layer, for the ops it was traced with
     # adapters (`add_adapter`): for each, every layer's low-rank factors by the key of the matrix they change (`lora`)
     _adapters: Mapping[str, Sequence[Mapping[str, Any]]] = {}
+    _adapter_rows: Mapping[str, Mapping[int, mx.array]] = {}  # an adapter's own embedding rows, by token
     _adapter: str | None = None  # the one switched on (`adapted`)
 
-    def add_adapter(self, name: str, factors: Sequence[Mapping[str, Any]]) -> None:
-        """Keep an adapter that passes switch on by `name` (vllm-sr MOBIUS's extensions): for each layer, the
-        low-rank factors of the matrices it changes, by their keys (`lora`)."""
+    def add_adapter(
+        self, name: str, factors: Sequence[Mapping[str, Any]], rows: Mapping[int, mx.array] | None = None
+    ) -> None:
+        """Keep an adapter that passes switch on by `name` (vllm-sr MOBIUS's extensions, Perplexity's Locate): for
+        each layer, the low-rank factors of the matrices it changes, by their keys (`lora`); `rows`, the embeddings
+        it reads for some tokens in place of the model's (`adapted_rows`, Locate's marker)."""
         if len(factors) != len(self.layers):
             raise ValueError(f"an adapter has factors for each of the {len(self.layers)} layers")
         self._adapters = {**self._adapters, name: list(factors)}
+        if rows:
+            self._adapter_rows = {**self._adapter_rows, name: dict(rows)}
+
+    def adapted_rows(self, ids: mx.array, x: mx.array) -> mx.array:
+        """`x`, the embeddings of `ids`, with the switched-on adapter's own rows (`add_adapter`) for its tokens."""
+        for token, row in self._adapter_rows.get(self._adapter or "", {}).items():
+            x = mx.where((ids == token)[..., None], row.astype(x.dtype), x)
+        return x
 
     def adapters(self) -> frozenset[str]:
         return frozenset(self._adapters)
@@ -1091,10 +1112,10 @@ class Hybrid(Passes):
         step: Callable[[mx.array, Held, Sequence[int]], tuple[mx.array, Held, Snapshots]],
     ) -> mx.array:
         """A recurrent layer's output over the pass's rows, `step` running it over rows that continue a held state
-        (keeping it at the given marks): a prefill continues the cache. A branch pass's head continues the cache,
-        then its tails run as one batch from where the head ends. The tails are right-padded and their final state
-        is not kept, so their padding reaches no row that is read: they run unmasked (MLX's masked recurrence is a
-        slower kernel, by 30 to 100 times)."""
+        (keeping it at the given marks): a prefill continues the cache. A branch pass's head continues the cache (or
+        starts from nothing, a pass without one), then its tails run as one batch from where the head ends. The tails
+        are right-padded and their final state is not kept, so their padding reaches no row that is read: they run
+        unmasked (MLX's masked recurrence is a slower kernel, by 30 to 100 times)."""
         held: Held = (block.state, block.window) if block is not None else (None, None)
         if not r.is_branch:
             y, held, kept = step(proj, held, r.marks)
@@ -1104,9 +1125,9 @@ class Hybrid(Passes):
             return y
         parts, kept = [], {}
         if r.head:
-            assert block is not None
             y_head, held, kept = step(proj[:, : r.head], held, r.marks)
-            block.state, block.window = held
+            if block is not None:
+                block.state, block.window = held
             parts.append(y_head)
         snapshots.append(kept)
         y_tails, _, _ = step(r.to_tails(proj), held, ())

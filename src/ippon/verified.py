@@ -380,10 +380,10 @@ _MODELS = (
         released="2026-11-12",  # https://community.perplexity.ai/c/announcements/9
         builds=(
             Build(
-                "perplexity-ai/pplx-decider-flash-v1.3@3df8d577c17facbdc995536bfb65785f1582a1e6",
-                Size(9.1, "bf16"),
+                "perplexity-ai/pplx-decider-flash-v1.3@aaccb835b1a2c7ebd23be1a78b0104c89f0a8f3d",
+                Size(9.6, "bf16"),  # Locate's adapter and span head (locate-span/) included
                 "verified",
-                "0.0014, bound 0.031. Images 0.0030, bound 0.033",
+                "0.0014, bound 0.031. Images 0.0030, bound 0.033. Locate 0.011, bound 0.023 (bf16 0.061, past it)",
                 name="pplx-flash:bf16",
                 reference="perplexity/pplx-decider-flash-v1.3.json.gz",
                 media=(("images", "verified"),),

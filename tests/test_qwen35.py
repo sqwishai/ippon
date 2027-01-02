@@ -229,6 +229,47 @@ def test_an_adapter_runs_where_its_plan_says_as_if_merged(tmp_path: Path, own: b
     np.testing.assert_allclose(np.array(again[0]), plain[[core[0].readouts[0].position]], atol=2e-4, rtol=2e-4)
 
 
+def test_set_prompts_read_as_isolated_questions_with_an_adapter(tmp_path: Path) -> None:
+    """Perplexity's Locate: a set prompt (the state, then each question) read as its isolated questions, with an
+    adapter's low-rank term on every projection and its own embedding for the marker, against the numpy model with the
+    adapter merged and the marker's row in place: prompts of different lengths in one plan, one of them a single
+    question. A prompt without the adapter, read after, reads the marker's own row again."""
+    layers = ENDS_IN_ATTENTION
+    m, config, weights = model(tmp_path, layers, causal=False)
+    rng = np.random.default_rng(5)
+    factors: dict[str, mx.array] = {}
+    deltas: dict[str, np.ndarray] = {}
+    for name, w in weights.items():
+        module = name.removesuffix(".weight")
+        if any(module.endswith(part) for parts in qwen35.JOINED.values() for part in parts):
+            a, b = rng.normal(0, 0.05, (4, w.shape[1])), rng.normal(0, 0.05, (w.shape[0], 4))
+            factors |= {f"{module}.lora_a": mx.array(a, dtype=mx.float32), f"{module}.lora_b": mx.array(b, mx.float32)}
+            deltas[name] = 2.0 * b @ a
+    marker = 63
+    row = rng.normal(0, 0.5, config["hidden_size"]).astype(np.float32)
+    m.add_adapter("x", qwen35.low_rank(factors, 2.0, len(layers)), {marker: mx.array(row)})
+    state = tokens(12, 3)
+    prompts, sizes = [], []
+    for asked in ([tokens(3, 4), tokens(5, 6), tokens(2, 8)], [tokens(4, 9)]):
+        chunks = [[*q, marker] for q in asked]
+        ids = state + [t for c in chunks for t in c]
+        groups = [-1] * len(state) + [k for k, c in enumerate(chunks) for _ in c]
+        ends = np.cumsum([len(state)] + [len(c) for c in chunks])[1:] - 1
+        reads = [Readout("state", i) for i in (0, 5, 11)] + [Readout(f"q{k}", int(e)) for k, e in enumerate(ends)]
+        prompts.append(Prompt(tuple(ids), tuple(reads), groups=tuple(groups), adapter="x"))
+        sizes.append([len(state)] + [len(c) for c in chunks])
+    got = run(m, plan(prompts))
+    for p, size, g in zip(prompts, sizes, got, strict=True):
+        rows = weights["embed_tokens.weight"][list(p.tokens)].copy()
+        rows[np.array(p.tokens) == marker] = row
+        want = forward(config, weights, list(p.tokens), False, rows, adapter=(deltas, 0), isolated=size)
+        np.testing.assert_allclose(np.array(g), want[[r.position for r in p.readouts]], atol=2e-4, rtol=2e-4)
+    plain = Prompt((*state, marker), (Readout("p", len(state)),))
+    again = run(m, plan([plain]))[0]
+    want = forward(config, weights, list(plain.tokens), False)[[len(state)]]
+    np.testing.assert_allclose(np.array(again), want, atol=2e-4, rtol=2e-4)
+
+
 @pytest.mark.parametrize("bits", [8, 4])
 def test_quantized_weights_stay_close_to_full_precision(tmp_path: Path, bits: int) -> None:
     full, config, _ = model(tmp_path, ENDS_IN_ATTENTION)

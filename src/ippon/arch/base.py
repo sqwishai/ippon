@@ -162,8 +162,11 @@ class Backbone(Layered, Protocol):
         of the head (kept at `marks` inside it too); the attention buffers may hold the tails' keys past `length`."""
         ...
 
-    def add_adapter(self, name: str, factors: Sequence[Mapping[str, Any]]) -> None:
-        """Keep an adapter that `adapted` switches on: each layer's low-rank factors of the matrices it changes."""
+    def add_adapter(
+        self, name: str, factors: Sequence[Mapping[str, Any]], rows: Mapping[int, mx.array] | None = None
+    ) -> None:
+        """Keep an adapter that `adapted` switches on: each layer's low-rank factors of the matrices it changes, and
+        the embeddings it reads for some tokens in place of the model's (`rows`, by token)."""
         ...
 
     def adapters(self) -> frozenset[str]:
@@ -172,7 +175,7 @@ class Backbone(Layered, Protocol):
 
     def adapted(self, name: str) -> AbstractContextManager[None]:
         """The adapter `name` (`add_adapter`) switched on for the passes inside: a low-rank term on the projections
-        of the tokens those passes read (vllm-sr MOBIUS's extensions)."""
+        of the tokens those passes read (vllm-sr MOBIUS's extensions, Perplexity's Locate)."""
         ...
 
     def batch(

@@ -151,6 +151,8 @@ def _instructions(q: Question) -> list[Finding]:
     text = q.instructions
     if q.type in NO_INSTRUCTIONS:  # a verify or a relation is asked in its roles, head and tail
         return []
+    if q.type == "locate":  # names what to find ("Person names"), else its name does, as Perplexity's code reads it
+        return []
     if text is None or (isinstance(text, str) and not text.strip()):
         example = "Is the customer asking for money back?" if q.type == "noul" else "Which team should handle this?"
         return [Finding(q.id, f"no instructions: write the question the model answers, in full ('{example}')")]

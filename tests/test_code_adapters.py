@@ -22,14 +22,19 @@ from ippon.adapters.mobius_extensions import EXTENSIONS, Extension
 from ippon.adapters.mobius_values import normalize
 from ippon.adapters.perplexity import (
     DEFAULT_MAX_LENGTH,
+    LOCATE_FILES,
     MARKER,
     PROTOCOL,
     SEPARATOR,
+    Located,
     Perplexity,
     PerplexityFormat,
+    SpanHead,
     descriptions,
     escapes,
+    located,
     sequence_limit,
+    spans,
 )
 from ippon.answers import Answers
 from ippon.arch.common import media_of
@@ -167,6 +172,85 @@ def test_prompts_and_escapes_match_the_makers_path() -> None:
     fmt, reference = real_format()
     assert set(fmt.neutralized) == set(reference["maker"]["escapes"])
     renderings(fmt, reference["requests"], 12)
+
+
+def test_locate_prompts_rows_and_offsets_match_the_makers_path() -> None:
+    """flash v1.3's Locate code (references/perplexity/make_locate_reference.py): the decision questions' sequences,
+    then the Locate questions in one, halved where they do not fit the window (a 180-token one), each half with the
+    whole state; the rows the span head reads (the state's tokens, then each marker) and their characters in the
+    state; the marker neutralized in the state and in the instructions; the usage. A request the creator refuses is
+    refused, a lone question past the window too."""
+    for name in ("pplx-decider-flash-v1.3-locate.json.gz", "locate-split.tokens.json.gz"):
+        fmt, reference = real_format(FULL.with_name(name))
+        folder = hub_files(reference["model"], (LOCATE_FILES[0],))[LOCATE_FILES[0]].parents[1]
+        loaded = located(ModelDir.open(folder), None, None, fmt.tokenizer, fmt.neutralized)  # type: ignore[arg-type]
+        fmt.locate = dataclasses.replace(loaded, load=lambda: SpanHead({}, 128, 128))  # rendering reads no weights
+        assert set(fmt.locate.neutralized) == set(reference["maker"]["escapes"])
+        for case in reference["requests"]:
+            request = parse_request(case["request"])
+            if "error" in case:
+                with pytest.raises(DecisionError):
+                    fmt.render(request)
+                continue
+            rendering = fmt.render(request)
+            assert isinstance(rendering.meta, Located)
+            assert [list(p.tokens) for p in rendering.prompts] == case["prompts"], case["name"]
+            rows = [[r.position for r in p.readouts] for p in rendering.prompts if p.adapter]
+            assert rows == case["locate_rows"], case["name"]
+            assert [list(pair) for pair in rendering.meta.offsets] == case["locate_offsets"], case["name"]
+            assert fmt.input_tokens(rendering) == case["input_tokens"], case["name"]
+
+
+def test_locate_spans_follow_the_makers_span_head() -> None:
+    """Locate's span head and spans against a numpy port of the creator's SpanHead.predict (recipe v3) and of how
+    LocateAdapter._forward reads its spans: each question's best starts and ends (fewer than the state's tokens), the
+    spans no longer than max_span, past the question's threshold, as characters less the whitespace at their ends, one
+    span for the same characters at its best score, in order."""
+    rng = np.random.default_rng(7)
+    hidden, width, proposals, max_span = 24, 16, 8, 6
+    shapes = {"ts": width, "te": width, "qs": width, "qe": width, "qp": width, "thresholds": 3}
+    w = {f"{k}.weight": rng.normal(0, 0.4, (n, hidden)) for k, n in shapes.items()}
+    w |= {f"{k}.bias": rng.normal(0, 0.1, n) for k, n in shapes.items()}
+    w |= {"start_bias": np.array(0.3), "end_bias": np.array(-0.2), "width_bias.weight": rng.normal(1.0, 0.5, (32, 1))}
+    w["thresholds.bias"][2] = -2.0  # most spans pass: those that trim to the same characters keep the best score
+    words = ["Ana", " ", "met", "  ", "Wei", " in", " Oslo", "\n", " on", " 1", " May", " ", "."]
+    text = "".join(words)
+    ends = np.cumsum([len(word) for word in words])
+    offsets = [(int(e) - len(word), int(e)) for word, e in zip(words, ends, strict=True)]
+    document, labels = rng.normal(0, 1, (len(words), hidden)), rng.normal(0, 1, (3, hidden))
+
+    def linear(x: np.ndarray, name: str) -> np.ndarray:
+        return np.asarray(x @ w[f"{name}.weight"].T + w[f"{name}.bias"])
+
+    ts, te, qs, qe, qp = (linear(document if k[0] == "t" else labels, k) for k in ("ts", "te", "qs", "qe", "qp"))
+    start = qs @ ts.T / np.sqrt(width) + w["start_bias"]
+    end = qe @ te.T / np.sqrt(width) + w["end_bias"]
+    thresholds = linear(labels, "thresholds")
+    head = SpanHead({k: mx.array(v, dtype=mx.float32) for k, v in w.items()}, proposals, max_span)
+    found = np.array(head.candidates(mx.array(document, mx.float32), mx.array(labels, mx.float32)))
+    kept = 0
+    for i in range(len(labels)):
+        firsts, lasts = np.argsort(-start[i])[:proposals], np.argsort(-end[i])[:proposals]
+        grid = (ts[firsts] * np.tanh(qp[i])) @ te[lasts].T / np.sqrt(width)
+        widths = lasts[None, :] - firsts[:, None] + 1
+        buckets = np.clip(np.floor(np.log2(np.maximum(widths, 1))), 0, 31).astype(int)
+        grid += start[i][firsts][:, None] + end[i][lasts][None, :] + w["width_bias.weight"][buckets, 0]
+        grid = np.where((widths <= 0) | (widths > max_span), -np.inf, grid)
+        probabilities = 1 / (1 + np.exp(-(grid - thresholds[i, 2])))
+        assert not np.any(np.abs(probabilities - 0.5) < 1e-3)  # no span this close to the cutoff
+        best: dict[tuple[int, int], float] = {}
+        for r, c in zip(*np.nonzero(probabilities >= 0.5), strict=True):
+            a, b = offsets[firsts[r]][0], offsets[lasts[c]][1]
+            a += len(text[a:b]) - len(text[a:b].lstrip())
+            b -= len(text[a:b]) - len(text[a:b].rstrip())
+            if a < b:
+                best[a, b] = max(probabilities[r, c], best.get((a, b), 0.0))
+        got = spans(text, offsets, found[i], proposals, 0.5)
+        assert [(s["start"], s["end"]) for s in got] == sorted(best)
+        assert [s["text"] for s in got] == [text[a:b] for a, b in sorted(best)]
+        np.testing.assert_allclose([s["score"] for s in got], [best[k] for k in sorted(best)], atol=1e-5)
+        kept += len(got)
+    assert kept > 5
 
 
 def test_image_prompts_and_positions_match_the_makers_path() -> None:

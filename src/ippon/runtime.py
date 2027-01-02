@@ -14,7 +14,8 @@ The strategy follows from the plan and the backbone; nobody chooses it:
 - **non-causal backbone**: every prompt is read whole, since each token reads the ones after it, and several are
   read together in batched passes of up to DEFAULT_BATCH_TOKENS padded tokens (`Backbone.batch`), with their
   tokens' groups (set prompts); a lone prompt is a batch of one, which fills no cache (nothing could reuse it) and
-  pads nothing;
+  pads nothing. Prompts may run with an adapter on all their tokens (Perplexity's Locate), read apart from the
+  prompts without it;
 - **block backbone** (`Backbone.block`): the prefix the prompts mark, once and in one pass (it reads itself both
   ways), then the tails as branches from it, each reading itself both ways (`blocks`). Prompts may mark a second
   block, read after the first and before the tails (what stands between a state and its questions), and run with an
@@ -213,15 +214,16 @@ def run(
     """The hidden states of every tail's readouts, [readouts, hidden] per tail, in the plan's order, by the strategy
     the module docstring describes."""
     go_on()
-    if plan.adapter is not None and not backbone.block:
-        raise ValueError("an adapter runs on a block model's plans only")
+    if plan.adapter is not None and not backbone.block and (backbone.causal or plan.adapt_from != 0):
+        raise ValueError("an adapter runs on a block model's plans, or on a non-causal model's whole prompts")
     if backbone.block:
         return blocks(backbone, plan, chunk, None if strategy == "reference" else prefixes, strategy == "reference")
     if not backbone.causal or (strategy != "reference" and whole_in_batches(plan, backbone, chunk, prefixes)):
         prompts = [plan.prefix + t.tokens for t in plan.tails]
         rows = [[len(plan.prefix) + r.position for r in t.readouts] for t in plan.tails]
         groups = [t.groups for t in plan.tails] if any(t.groups for t in plan.tails) else None
-        return batched(backbone, prompts, rows, 0 if strategy == "reference" else DEFAULT_BATCH_TOKENS, groups)
+        with adapted(backbone, plan.adapter):
+            return batched(backbone, prompts, rows, 0 if strategy == "reference" else DEFAULT_BATCH_TOKENS, groups)
     if strategy == "reference" or (plan.prefix == () and len(plan.tails) > 1):
         return [each_whole(backbone, plan.prefix + t.tokens, len(plan.prefix), t, chunk) for t in plan.tails]
     return from_prefix(backbone, plan, chunk, prefixes)
@@ -495,14 +497,15 @@ def together(
     """Which requests to read as one plan: on a causal or block backbone, those whose prompts start the same up to the
     first mark (the end of the state; a block backbone's last, the end of its blocks), or that share the whole prefix
     (`alone(i)`, request i's own plan) when unmarked, and run with the same adapter; on a non-causal one, all of them
-    (in batches); with the reference strategy, none."""
+    that run with the same adapter (in batches); with the reference strategy, none."""
     if strategy == "reference":
         return [[i] for i in range(len(requests))]
-    if not backbone.causal and not backbone.block:
-        return [list(range(len(requests)))] if requests else []
     groups: dict[tuple[object, ...], list[int]] = {}
     for i, prompts in enumerate(requests):
         first = prompts[0]
+        if not backbone.causal and not backbone.block:
+            groups.setdefault((first.adapter, first.adapt_from), []).append(i)
+            continue
         start = (max if backbone.block else min)(first.marks) if first.marks else len(alone(i).prefix)
         key = (first.adapter, first.adapt_from, first.marks if backbone.block else (), first.tokens[:start])
         groups.setdefault(key, []).append(i)

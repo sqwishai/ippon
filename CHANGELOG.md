@@ -27,6 +27,10 @@
   `ippon.json` configures it, and a fingerprint that is the same for the same model on every Mac. Its Hub id is sent
   only when Hugging Face shows the model to anyone. The name of a private model or a folder is never sent
   ([docs/usage-data.md](docs/usage-data.md)).
+- **Perplexity Locate** - pplx-decider flash v1.3 (`pplx-flash`) answers `locate` questions, as its creator's code
+  does. A locate question gives every exact part of a text state that its instructions name, each with its
+  characters and a score. ippon now pins the newest revision of the model, and the download includes its Locate
+  adapter and span head, about 530 MB more.
 - **MOBIUS-1 Flash verify answers in the terminal** - `ippon decide` and the server's log say a verify answer as
   "grounded" or "ungrounded", in place of "supported" or "not supported", which read like a feature ippon lacks.
 

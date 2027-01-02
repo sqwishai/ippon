@@ -64,15 +64,15 @@ from .media.decode import AUDIO_FORMATS, MAX_IMAGES, VIDEO_FORMATS, Media, Media
 
 QuestionType = Literal[
     "noul", "choice", "score", "text", "number", "date", "box", "boxes", "set", "extract", "span", "verify",
-    "relation", "track",
+    "relation", "track", "locate",
 ]  # fmt: skip
 QUESTION_TYPES: tuple[QuestionType, ...] = (
     "noul", "choice", "score", "text", "number", "date", "box", "boxes", "set", "extract", "span", "verify",
-    "relation", "track",
+    "relation", "track", "locate",
 )  # fmt: skip
 NO_INSTRUCTIONS = ("verify", "relation")  # question types whose creator's code asks nothing in words
 # the typed question types, which take no criteria
-TYPED_TYPES = ("text", "number", "date", "box", "boxes", "extract", "verify", "relation", "track")
+TYPED_TYPES = ("text", "number", "date", "box", "boxes", "extract", "verify", "relation", "track", "locate")
 # the kinds (`Question.kind`) only some models answer (`Format.typed`)
 TYPED = (*TYPED_TYPES, "estimate", "multiple", "set", "span")
 ROLES = ("user", "context", "answer")  # what a key of an object state holds (`Request.roles`, vllm-sr's MOBIUS)
@@ -116,7 +116,8 @@ QUESTION: dict[str, Any] = {
     "MOBIUS's extensions: extract, the value the instructions ask for and where it stands; span, every stretch of the "
     "text each label of criteria names; verify, whether the state's answer part is supported by its context parts "
     "(roles) and the parts that are not; relation, which of the model's relation types holds from head to tail; box, "
-    "where the target is in the state's image (or at `at` seconds of its video); track, where it is through the video.",
+    "where the target is in the state's image (or at `at` seconds of its video); track, where it is through the video. "
+    "locate (Perplexity's pplx-decider v1.3): every verbatim stretch of the text state that its instructions name.",
     "properties": {
         "type": {"type": "string", "enum": list(QUESTION_TYPES)},
         "instructions": {
@@ -639,6 +640,8 @@ def _parse_question(qid: object, body: object) -> Question:
         raise InvalidRequest(f"{qid}: a {kind} question takes no instructions")
     if kind in ("box", "track", "extract") and instructions in (None, "", {}, []):
         raise InvalidRequest(f"{qid}: a {kind} question needs instructions")
+    if kind == "locate" and instructions is not None and not isinstance(instructions, str):
+        raise InvalidRequest(f"{qid}: a locate question's instructions are text or null")
     if has_image_parts(instructions) or any(has_image_parts(value) for _, value in pairs):
         # Perplexity's Decisions API documents images in the state only; the creator's code would read a part here as
         # JSON text, its base64 included.
